@@ -293,6 +293,7 @@
 
 "use client";
 
+import { learningTool } from "@/lib/nexatage";
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -555,11 +556,16 @@ export default function CoursesPage() {
     );
   }
 
+  const atlas = learningTool("atlasroom");
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       {loadError && <div role="alert" className="mb-4 rounded-xl border border-destructive p-4"><p>{loadError}</p><button onClick={loadData} className="mt-2 underline">Try again</button></div>}
       {!loadError && subjects.length === 0 && <p className="mb-4 rounded-xl border p-4 text-sm">Your class library is waiting for its first subject. Your class head can add subjects and share the materials here.</p>}
       <WorkspaceHeader symbol="library" className="mb-6" eyebrow="Your class library" title="My courses" description={<>Make connections across your subjects. {courseCards.length} course{courseCards.length === 1 ? "" : "s"} ready to explore.</>} />
+
+      {atlas && <a href={atlas.href} target="_blank" rel="noopener noreferrer" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline">
+        <studyIcons.anatomy className="size-5" />Explore anatomy in {atlas.name} ↗
+      </a>}
 
       {/* Filters. The per-subject pills used to carry their own saturated gradient
           (orange, fuchsia, violet), so the page never matched the rest of the app. */}
