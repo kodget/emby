@@ -1,6 +1,7 @@
 "use client";
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { useHydrated } from "@/store/hooks";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -16,6 +17,7 @@ const rows = (data: any): Item[] => Array.isArray(data) ? data : data.results ??
 
 export default function MockExamPage() {
   const router = useRouter();
+  const hydrated = useHydrated();
   const { isPremium } = useFeatureAccess();
   const [subjects, setSubjects] = useState<Item[]>([]);
   const [blocks, setBlocks] = useState<Item[]>([]);
@@ -106,6 +108,7 @@ export default function MockExamPage() {
     }
   };
   const selectClass = "block min-h-11 w-full rounded-xl border border-input bg-card px-3 py-2 mt-2";
+  if (!hydrated) return <div className="mx-auto max-w-2xl p-6" role="status">Loading mock exams…</div>;
   if (!isPremium) return <main className="mx-auto max-w-2xl p-6 space-y-4">
     <WorkspaceHeader symbol="written" tone="lime" eyebrow="Rehearse for the real thing" title="Mock exams" />
     <p>Mock exams are included with Premium. Single-deck practice and your class assessments remain available.</p>

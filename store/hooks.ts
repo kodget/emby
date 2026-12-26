@@ -10,9 +10,13 @@ const subscribeToHydration = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
+// Streamed pages can hydrate after the parent has already restored a session.
+export const useHydrated = () =>
+  useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot);
+
 /** Returns true if the current user can upload slides/past questions (uploader role or class representative) */
 export function useCanUpload(): boolean {
-  const hydrated = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot);
+  const hydrated = useHydrated();
   const allowed = useAppSelector(
     (s) => s.user.role === "uploader" || (s.user.role === "class-rep" && s.user.isVerifiedClassHead),
   );

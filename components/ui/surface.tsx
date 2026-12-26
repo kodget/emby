@@ -119,13 +119,13 @@ export function StatTile({
   }[tone];
 
   return (
-    <div className={cn("card-3d flex items-center gap-3 p-3.5", className)}>
+    <div className={cn("card-3d flex items-center gap-2 p-3 sm:gap-3 sm:p-3.5", className)}>
       {icon && <span className="shrink-0">{icon}</span>}
       <div className="min-w-0">
-        <p className="truncate text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+        <p className="text-balance text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
           {label}
         </p>
-        <p className={cn("font-display text-xl font-semibold leading-tight tabular", accent)}>
+        <p className={cn("font-display break-words text-xl font-bold leading-tight tabular", accent)}>
           {value}
         </p>
         {hint && (
