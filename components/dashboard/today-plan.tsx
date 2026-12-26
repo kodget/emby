@@ -1,5 +1,6 @@
 "use client";
 
+import { useStudyTools } from "@/components/pathways/tools";
 import { useMemo, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -27,6 +28,7 @@ const hrefFor = {
 } as const;
 
 export function TodayPlan() {
+  const { stage } = useStudyTools();
   const dispatch = useAppDispatch();
   const [items, setItems] = useState<ApiScheduleItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -174,7 +176,8 @@ export function TodayPlan() {
             const href =
               item.activity_type === "read" && item.slide
                 ? `/read/${item.topic || item.block}/${item.slide}`
-                : hrefFor[item.activity_type];
+                : item.activity_type === "steeplechase" && stage !== "bms"
+                  ? "/study-path" : hrefFor[item.activity_type];
 
             return (
               <li key={item.id} className="group flex items-center gap-4 py-3">

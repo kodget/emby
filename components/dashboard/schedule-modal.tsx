@@ -1,6 +1,7 @@
 // components/dashboard/schedule-modal.tsx
 "use client";
 
+import { useStudyTools } from "@/components/pathways/tools";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { StudyIcon, type StudyIconName } from "@/components/brand/study-icon";
@@ -38,6 +39,7 @@ const typeLabels: Record<ScheduleItemType, string> = {
 };
 
 export function ScheduleModal() {
+  const { stage } = useStudyTools();
   const dispatch = useAppDispatch();
   const { isModalOpen, editingItem } = useAppSelector((s) => s.schedule);
 
@@ -205,7 +207,7 @@ export function ScheduleModal() {
                   Activity Type
                 </label>
                 <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {(Object.keys(typeIcons) as ScheduleItemType[]).map((t) => (
+                  {(Object.keys(typeIcons) as ScheduleItemType[]).filter(t => stage === "bms" || !["steeplechase","histology"].includes(t)).map((t) => (
                     <button
                       key={t}
                       type="button"
