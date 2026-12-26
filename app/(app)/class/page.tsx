@@ -6,7 +6,8 @@ import Link from "next/link";
 import { authApi, classApi, ClassGroup, UserProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { canAccessAdmin } from "@/lib/guards";
-import { BookOpen, Calendar, ClipboardList, Megaphone, Users, BarChart3, Loader2 } from "lucide-react";
+import { Megaphone, BarChart3, Loader2 } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -33,12 +34,12 @@ export default function ClassPage() {
   const canManage = canAccessAdmin(profile) || (profile?.class_role === "class_head" && profile.class_head_verified);
   const links = [
     { href: "/class/announcements", title: "Announcements", description: "Read updates from your class heads.", icon: Megaphone },
-    { href: "/class/roster", title: "Class roster", description: "Find classmates and class heads.", icon: Users },
-    { href: "/courses", title: "Class subjects", description: "Open your subjects, modules and uploaded slides.", icon: BookOpen },
-    { href: "/class/exams", title: "Exam countdowns", description: "See upcoming exam dates and time remaining.", icon: Calendar },
-    { href: "/quiz/assessments", title: "Assessments", description: "Open formal class assessments.", icon: ClipboardList },
+    { href: "/class/roster", title: "Class roster", description: "Find classmates and class heads.", icon: studyIcons.class },
+    { href: "/courses", title: "Class subjects", description: "Open your subjects, modules and uploaded slides.", icon: studyIcons.library },
+    { href: "/class/exams", title: "Exam countdowns", description: "See upcoming exam dates and time remaining.", icon: studyIcons.calendar },
+    { href: "/quiz/assessments", title: "Assessments", description: "Open formal class assessments.", icon: studyIcons.written },
     ...(canManage ? [
-      { href: "/class/curriculum", title: "Manage curriculum", description: "Organize subjects, modules and class materials.", icon: BookOpen },
+      { href: "/class/curriculum", title: "Manage curriculum", description: "Organize subjects, modules and class materials.", icon: studyIcons.library },
       { href: "/class/analytics", title: "Class analytics", description: "Review class participation and progress.", icon: BarChart3 },
     ] : []),
   ];

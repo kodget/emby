@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useInView, useSpring, useTransform } from "framer-motion";
-import { ArrowRight, BookOpen, Flame, Play, Upload } from "lucide-react";
+import { ArrowRight, Flame, Play } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { useAppSelector } from "@/store/hooks";
 import { progressApi, curriculumApi } from "@/lib/api";
 import { canUploadMaterials } from "@/lib/guards";
@@ -79,7 +80,7 @@ export function DashboardHero() {
               transition={{ delay: 0.1 }}
               className="inline-flex items-center gap-2 rounded-full border border-learning/30 bg-learning/10 px-2.5 py-1 text-[11px] font-medium text-learning"
             >
-              <Upload className="size-3" aria-hidden="true" />
+              <studyIcons.upload className="size-3" aria-hidden="true" />
               Get Started
             </motion.div>
 
@@ -104,7 +105,7 @@ export function DashboardHero() {
                   href="/materials/upload"
                   className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 transition-shadow hover:shadow-primary/40"
                 >
-                  <Upload className="size-4" aria-hidden="true" />
+                  <studyIcons.upload className="size-5" aria-hidden="true" />
                   Upload Material
                 </Link>
               </motion.div>
@@ -112,7 +113,7 @@ export function DashboardHero() {
                 href="/materials"
                 className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm text-muted-foreground transition-colors hover:text-foreground hover:border-primary/50"
               >
-                <BookOpen className="size-4" aria-hidden="true" />
+                <studyIcons.read className="size-5" aria-hidden="true" />
                 Browse Materials
               </Link>
             </div>
@@ -169,7 +170,7 @@ export function DashboardHero() {
               transition={{ delay: 0.1 }}
               className="inline-flex items-center gap-2 rounded-full border border-learning/30 bg-learning/10 px-2.5 py-1 text-[11px] font-medium text-learning"
             >
-              <BookOpen className="size-3" aria-hidden="true" />
+              <studyIcons.read className="size-3" aria-hidden="true" />
               Get Started
             </motion.div>
 
@@ -194,7 +195,7 @@ export function DashboardHero() {
                   href="/materials"
                   className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/25 transition-shadow hover:shadow-primary/40"
                 >
-                  <BookOpen className="size-4" aria-hidden="true" />
+                  <studyIcons.read className="size-5" aria-hidden="true" />
                   Browse Materials
                 </Link>
               </motion.div>
@@ -318,7 +319,7 @@ export function DashboardHero() {
               href="/read"
               className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm text-muted-foreground transition-colors hover:text-foreground hover:border-primary/50"
             >
-              <BookOpen className="size-4" aria-hidden="true" />
+              <studyIcons.read className="size-5" aria-hidden="true" />
               All materials
             </Link>
           </div>

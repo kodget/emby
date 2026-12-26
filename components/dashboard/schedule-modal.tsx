@@ -3,16 +3,8 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faXmark,
-  faCalendar,
-  faClock,
-  faBook,
-  faListCheck,
-  faClone,
-  faTrophy,
-} from "@fortawesome/free-solid-svg-icons";
+import { StudyIcon, type StudyIconName } from "@/components/brand/study-icon";
+import { Clock, X } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   closeScheduleModal,
@@ -21,20 +13,19 @@ import {
   type ScheduleItem,
   type ScheduleItemType,
 } from "@/store/schedule-slice";
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { getSlidesForCourse } from "@/lib/slides";
 import { curriculumApi } from "@/lib/api";
 
 // Every activity type the backend accepts needs an entry here, otherwise picking one
 // renders an undefined icon and label. Typing the maps to ScheduleItemType means a new
 // activity type fails the build rather than failing silently at runtime.
-const typeIcons: Record<ScheduleItemType, IconDefinition> = {
-  read: faBook,
-  quiz: faListCheck,
-  theory: faListCheck,
-  flashcards: faClone,
-  steeplechase: faTrophy,
-  histology: faTrophy,
+const typeIcons: Record<ScheduleItemType, StudyIconName> = {
+  read: "read",
+  quiz: "quiz",
+  theory: "written",
+  flashcards: "flashcards",
+  steeplechase: "steeplechase",
+  histology: "histology",
 };
 
 const typeLabels: Record<ScheduleItemType, string> = {
@@ -203,7 +194,7 @@ export function ScheduleModal() {
                 className="flex size-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:text-foreground"
                 aria-label="Close"
               >
-                <FontAwesomeIcon icon={faXmark} className="size-4" />
+                <X className="size-4" />
               </button>
             </div>
 
@@ -225,7 +216,7 @@ export function ScheduleModal() {
                           : "border-border bg-background hover:border-primary/50"
                       }`}
                     >
-                      <FontAwesomeIcon icon={typeIcons[t]} className="size-5" />
+                      <StudyIcon name={typeIcons[t]} className="size-5" />
                       <span className="text-xs font-medium">
                         {typeLabels[t]}
                       </span>
@@ -362,8 +353,7 @@ export function ScheduleModal() {
                       className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary"
                       required
                     />
-                    <FontAwesomeIcon
-                      icon={faCalendar}
+                    <StudyIcon name="calendar"
                       className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                     />
                   </div>
@@ -384,8 +374,7 @@ export function ScheduleModal() {
                       onChange={(e) => setTime(e.target.value)}
                       className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary"
                     />
-                    <FontAwesomeIcon
-                      icon={faClock}
+                    <Clock
                       className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                     />
                   </div>

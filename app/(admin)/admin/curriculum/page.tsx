@@ -5,7 +5,8 @@ import { adminApi } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, Building, GraduationCap, BookOpen, ChevronRight } from "lucide-react";
+import { Building, GraduationCap, ChevronRight } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { Input } from "@/components/ui/input";
 
 type CurriculumData = {
@@ -71,7 +72,7 @@ export default function CurriculumAdminPage() {
       </div>
 
       <div className="relative w-full sm:max-w-md">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+        <studyIcons.search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
         <Input 
           placeholder="Search schools or classes..." 
           className="pl-9"
@@ -169,7 +170,7 @@ export default function CurriculumAdminPage() {
       <Card className="border-none shadow-sm">
         <CardHeader className="pb-4">
           <div className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-amber-600" />
+            <studyIcons.read className="h-5 w-5 text-amber-600" />
             <CardTitle className="text-lg">Platform Subjects ({data.subjects.length})</CardTitle>
           </div>
         </CardHeader>

@@ -7,15 +7,8 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { authApi, adminApi } from "@/lib/api";
 import { UserProfile } from "@/lib/api";
-import { 
-  LayoutDashboard, 
-  Users, 
-  BookOpen, 
-  CreditCard,
-  LogOut,
-  Menu,
-  X
-} from "lucide-react";
+import { LayoutDashboard, CreditCard, LogOut, Menu, X } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -72,8 +65,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const coreNavigation = [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
-    { name: "Users", href: "/admin/users", icon: Users },
-    { name: "Curriculum", href: "/admin/curriculum", icon: BookOpen },
+    { name: "Users", href: "/admin/users", icon: studyIcons.class },
+    { name: "Curriculum", href: "/admin/curriculum", icon: studyIcons.read },
     { name: "Payments", href: "/admin/payments", icon: CreditCard },
   ];
 

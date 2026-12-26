@@ -4,14 +4,8 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import api from "@/lib/api";
 import { uploadIntent, uploadOwner, type UploadIntent } from "@/lib/upload-intent";
 import { motion, AnimatePresence } from "framer-motion";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faCloudArrowUp,
-  faXmark,
-  faFileLines,
-  faTriangleExclamation,
-  faLock,
-} from "@fortawesome/free-solid-svg-icons";
+import { StudyIcon } from "@/components/brand/study-icon";
+import { Lock, TriangleAlert, X } from "lucide-react";
 import {
   useAppDispatch,
   useAppSelector,
@@ -247,7 +241,7 @@ export function SlideUploadModal() {
                 className="flex size-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:text-foreground"
                 aria-label="Close"
               >
-                <FontAwesomeIcon icon={faXmark} className="size-4" />
+                <X className="size-4" />
               </button>
             </div>
 
@@ -255,7 +249,7 @@ export function SlideUploadModal() {
               /* ── Locked state for regular students ── */
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-background/60 py-10 text-center">
                 <span className="flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  <FontAwesomeIcon icon={faLock} className="size-6" />
+                  <Lock className="size-6" />
                 </span>
                 <div>
                   <p className="font-serif text-lg">
@@ -279,7 +273,7 @@ export function SlideUploadModal() {
               /* ── Error state ── */
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-destructive/20 bg-destructive/5 py-10 text-center">
                 <span className="flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                  <FontAwesomeIcon icon={faTriangleExclamation} className="size-6" />
+                  <TriangleAlert className="size-6" />
                 </span>
                 <div className="space-y-1">
                   <p role="alert" className="font-semibold text-destructive">{errorMsg}</p>
@@ -408,8 +402,7 @@ export function SlideUploadModal() {
                       />
                       {file ? (
                         <>
-                          <FontAwesomeIcon
-                            icon={faFileLines}
+                          <StudyIcon name="slides"
                             className="size-8 text-primary"
                           />
                           <p className="text-center text-sm font-medium">
@@ -422,8 +415,7 @@ export function SlideUploadModal() {
                         </>
                       ) : (
                         <>
-                          <FontAwesomeIcon
-                            icon={faCloudArrowUp}
+                          <StudyIcon name="upload"
                             className="size-8 text-muted-foreground"
                           />
                           <p className="text-center text-sm text-muted-foreground">
@@ -439,8 +431,7 @@ export function SlideUploadModal() {
 
                     {errorMsg && (
                       <p role="alert" className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
-                        <FontAwesomeIcon
-                          icon={faTriangleExclamation}
+                        <TriangleAlert
                           className="size-3.5 shrink-0"
                         />
                         {errorMsg}

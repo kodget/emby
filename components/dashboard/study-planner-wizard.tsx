@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Calendar, Clock, BookOpen, Wand2, Target } from "lucide-react";
+import { X, Clock, Wand2, Target } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { Button } from "@/components/ui/button";
 import { studyPlannerApi, curriculumApi, StudyProfile, Subject } from "@/lib/api";
 import { useToast } from "@/components/ui/use-toast";
@@ -137,7 +138,7 @@ export function StudyPlannerWizard({ isOpen, onClose, onSuccess }: StudyPlannerW
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium flex items-center gap-2">
-                    <Calendar className="size-4 text-primary" /> Target Exam Date
+                    <studyIcons.calendar className="size-5 text-primary" /> Target Exam Date
                   </label>
                   <input
                     type="date"
@@ -168,7 +169,7 @@ export function StudyPlannerWizard({ isOpen, onClose, onSuccess }: StudyPlannerW
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium flex items-center gap-2">
-                    <BookOpen className="size-4 text-primary" /> Target Subjects
+                    <studyIcons.read className="size-5 text-primary" /> Target Subjects
                   </label>
                   <p className="text-xs text-muted-foreground">
                     Select the subjects you want to focus on. Leave empty to include all subjects.

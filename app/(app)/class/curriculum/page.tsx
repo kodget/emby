@@ -14,7 +14,6 @@ import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-heade
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen,
   ChevronDown,
   ChevronRight,
   Edit2,
@@ -30,6 +29,7 @@ import {
   Image,
   FolderOpen,
 } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import AuthGuard from "@/components/auth/auth-guard";
 import { isClassHead } from "@/lib/guards";
 import { curriculumApi } from "@/lib/api";
@@ -426,7 +426,7 @@ export default function CurriculumManagementPage() {
                         className="flex flex-1 items-center gap-3 text-left"
                       >
                         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                          <BookOpen className="size-4" />
+                          <studyIcons.library className="size-5" />
                         </div>
                         <div>
                           <p className="font-semibold">{subject.name}</p>

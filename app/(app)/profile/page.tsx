@@ -7,19 +7,8 @@ import { UserProfile, UserStats, GamificationProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { updateUserProfile } from "@/store/user-slice";
-import {
-  Upload,
-  Mail,
-  Calendar,
-  Award,
-  Edit2,
-  Check,
-  X,
-  Loader2,
-  Crown,
-  Shield,
-  Users,
-} from "lucide-react";
+import { Mail, Award, Edit2, Check, X, Loader2, Crown, Shield } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { FeatureIcon } from "@/components/brand/feature-icon";
 import { StatTile } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
@@ -266,9 +255,9 @@ export default function ProfilePage() {
   }[profile.subscription_tier];
 
   const ROLE_BADGES = {
-    student: { label: "Student", icon: Users },
+    student: { label: "Student", icon: studyIcons.class },
     class_head: { label: "Class Head", icon: Shield },
-    material_uploader: { label: "Material Uploader", icon: Upload },
+    material_uploader: { label: "Material Uploader", icon: studyIcons.upload },
   };
   const roleBadge = ROLE_BADGES[profile.class_role] || ROLE_BADGES.student;
 
@@ -312,7 +301,7 @@ export default function ProfilePage() {
                     {uploading ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
-                      <Upload className="w-5 h-5" />
+                      <studyIcons.upload className="w-5 h-5" />
                     )}
                     <input
                       type="file"

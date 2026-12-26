@@ -7,7 +7,8 @@ import { classApi, authApi } from "@/lib/api";
 import { Announcement, UserProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { isClassHead } from "@/lib/guards";
-import { Plus, Edit2, Trash2, Calendar, User, ArrowLeft } from "lucide-react";
+import { Plus, Edit2, Trash2, User, ArrowLeft } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 
 export default function AnnouncementsPage() {
   const router = useRouter();
@@ -106,7 +107,7 @@ export default function AnnouncementsPage() {
           {/* Announcements List */}
           {announcements.length === 0 ? (
             <div className="workspace-empty">
-              <Calendar className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+              <studyIcons.calendar className="w-16 h-16 text-gray-400 mx-auto mb-4" />
               <h2 className="text-2xl font-bold text-gray-900 mb-2">No Announcements Yet</h2>
               <p className="text-gray-600">
                 {isHead
@@ -127,7 +128,7 @@ export default function AnnouncementsPage() {
                           <span>{announcement.created_by_name}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4" />
+                          <studyIcons.calendar className="w-4 h-4" />
                           <span>{new Date(announcement.created_at).toLocaleDateString()}</span>
                         </div>
                       </div>

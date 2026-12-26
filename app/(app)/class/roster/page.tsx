@@ -7,7 +7,8 @@ import { authApi, classApi } from "@/lib/api";
 import { UserProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { isClassHead } from "@/lib/guards";
-import { Users, Crown, Award, TrendingUp, ArrowLeft, Search } from "lucide-react";
+import { Crown, Award, TrendingUp, ArrowLeft } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 
 type ClassMember = {
   id: number;
@@ -124,7 +125,7 @@ export default function RosterPage() {
           {/* Search */}
           <div className="rounded-2xl border border-border bg-card p-5 mb-6">
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <studyIcons.search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 type="text"
                 value={searchQuery}
@@ -138,7 +139,7 @@ export default function RosterPage() {
           {/* Members List */}
           {filteredMembers.length === 0 ? (
             <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
-              <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+              <studyIcons.class className="w-16 h-16 text-gray-400 mx-auto mb-4" />
               <h2 className="text-2xl font-bold text-gray-900 mb-2">No Members Found</h2>
               <p className="text-gray-600">
                 {searchQuery ? "Try a different search term" : "No members in this class yet"}

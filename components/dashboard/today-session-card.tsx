@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, Clock, History, Layers, ListTodo, Play, Sparkles, Target } from "lucide-react";
+import { ArrowUpRight, Clock, History, Play, Sparkles } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { aiApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
@@ -24,11 +25,11 @@ export function TodaySessionCard() {
     return () => { active = false; };
   }, [retry]);
   const steps = [
-    { label: "Read", value: stats?.slideToRead, href: "/courses", icon: BookOpen },
-    { label: "Recall", value: stats ? stats.dueCards ? `${stats.dueCards} cards due` : "No cards due" : "", href: "/flashcards", icon: Layers },
-    { label: "Practise", value: stats?.weakTopic, href: "/quiz", icon: Target },
+    { label: "Read", value: stats?.slideToRead, href: "/courses", icon: studyIcons.read },
+    { label: "Recall", value: stats ? stats.dueCards ? `${stats.dueCards} cards due` : "No cards due" : "", href: "/flashcards", icon: studyIcons.recall },
+    { label: "Practise", value: stats?.weakTopic, href: "/quiz", icon: studyIcons.quiz },
     { label: "Revisit", value: stats ? stats.staleCount ? `${stats.staleCount} slides to revisit` : "Explore your library" : "", href: "/courses", icon: History },
-    { label: "Plan", value: stats ? stats.tasksCount ? `${stats.tasksCount} activities` : "Make room for study" : "", href: "/study-plan", icon: ListTodo },
+    { label: "Plan", value: stats ? stats.tasksCount ? `${stats.tasksCount} activities` : "Make room for study" : "", href: "/study-plan", icon: studyIcons.calendar },
   ];
   return <section className="overflow-hidden rounded-[24px] border border-[#b7c59b]/60 bg-[#edf1e2] p-5 sm:p-7" aria-labelledby="today-session-heading">
     <div className="flex flex-wrap items-center justify-between gap-5">

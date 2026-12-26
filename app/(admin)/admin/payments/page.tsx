@@ -5,7 +5,8 @@ import { adminApi } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Search, CreditCard, Download, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { CreditCard, Download, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 
@@ -136,7 +137,7 @@ export default function PaymentsAdminPage() {
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
             <div className="relative w-full sm:max-w-xs">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <studyIcons.search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input 
                 placeholder="Search reference or user..." 
                 className="pl-9"

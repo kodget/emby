@@ -3,16 +3,8 @@
 import { useMemo, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  BookOpenText,
-  Check,
-  Layers,
-  ListChecks,
-  Trophy,
-  Plus,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { Check, Plus, Pencil, Trash2 } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   openScheduleModal,
@@ -21,10 +13,10 @@ import { scheduleApi, type ScheduleItem as ApiScheduleItem } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const iconFor = {
-  read: BookOpenText,
-  quiz: ListChecks,
-  flashcards: Layers,
-  steeplechase: Trophy,
+  read: studyIcons.read,
+  quiz: studyIcons.quiz,
+  flashcards: studyIcons.flashcards,
+  steeplechase: studyIcons.steeplechase,
 } as const;
 
 const hrefFor = {

@@ -3,18 +3,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, CalendarDays, Clock, FileText, Layers, ListChecks, Megaphone, Search, X } from 'lucide-react';
+import { ArrowRight, Clock, Megaphone, X } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { Command, CommandInput, CommandList, CommandGroup, CommandItem } from '@/components/ui/command';
 import { Button } from '@/components/ui/button';
 import { searchLibrary, searchTypes, searchUrl, type SearchResponse, type SearchType } from '@/lib/search';
 import { useContentSessionKey } from '@/store/hooks';
 
-const icons = { course: BookOpen, topic: BookOpen, slide: FileText, deck: FileText,
-  flashcard: Layers, question: ListChecks, material: BookOpen, announcement: Megaphone, exam: CalendarDays, page: ArrowRight };
+const icons = { course: studyIcons.library, topic: studyIcons.library, slide: studyIcons.slides, deck: studyIcons.slides,
+  flashcard: studyIcons.flashcards, question: studyIcons.quiz, material: studyIcons.library, announcement: Megaphone, exam: studyIcons.calendar, page: ArrowRight };
 const shortcuts = [
-  { title: 'Browse class materials', url: '/courses', icon: BookOpen },
-  { title: 'Review flashcards', url: '/flashcards', icon: Layers },
-  { title: 'Practice questions', url: '/quiz', icon: ListChecks },
+  { title: 'Browse class materials', url: '/courses', icon: studyIcons.library },
+  { title: 'Review flashcards', url: '/flashcards', icon: studyIcons.flashcards },
+  { title: 'Practice questions', url: '/quiz', icon: studyIcons.quiz },
   { title: 'Class announcements', url: '/class/announcements', icon: Megaphone },
 ];
 
@@ -136,7 +137,7 @@ export function SearchPanel({ compact = false, initialQuery = '', initialType = 
       {loading && <div role="status" className="p-5"><p className="mb-4 text-sm text-muted-foreground">Searching your library…</p>{[1, 2, 3].map(i => <div key={i} className="mb-3 h-16 animate-pulse rounded-xl bg-muted" />)}</div>}
       {error && <div role="alert" className="p-6"><p className="text-sm">{error}</p><Button variant="outline" className="mt-4" onClick={() => setRetry(n => n + 1)}>Try again</Button></div>}
       {data && data.total === 0 && <div className="px-5 py-10 text-center">
-        <Search className="mx-auto mb-4 size-7 text-muted-foreground" aria-hidden="true" />
+        <studyIcons.search className="mx-auto mb-4 size-7 text-muted-foreground" aria-hidden="true" />
         <h2 className="text-lg">No matches for “{normalized}”</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Try fewer words, check the spelling, or search the document title. Text becomes searchable after processing.</p>
         {data.suggestions?.map(suggestion => <Button key={suggestion} variant="outline" className="mt-4" onClick={() => changeQuery(suggestion)}>Search “{suggestion}” instead</Button>)}

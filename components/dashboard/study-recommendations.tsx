@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Brain, Layers, ListChecks, ArrowRight, RefreshCw, ChevronRight } from "lucide-react";
+import { Brain, ArrowRight, RefreshCw, ChevronRight } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { Button } from "@/components/ui/button";
 import { statsApi } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,10 +38,10 @@ export function StudyRecommendations() {
 
   const getIcon = (type: string) => {
     switch (type) {
-      case "flashcard": return <Layers className="w-5 h-5 text-violet-500" />;
+      case "flashcard": return <studyIcons.flashcards className="w-5 h-5 text-violet-500" />;
       case "quiz_missed": return <RefreshCw className="w-5 h-5 text-amber-500" />;
       case "quiz_weak": return <ArrowRight className="w-5 h-5 text-rose-500" />;
-      case "mixed": return <ListChecks className="w-5 h-5 text-emerald-500" />;
+      case "mixed": return <studyIcons.quiz className="w-5 h-5 text-emerald-500" />;
       default: return <Brain className="w-5 h-5 text-primary" />;
     }
   };

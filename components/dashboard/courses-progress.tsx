@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { curriculumApi, progressApi } from "@/lib/api";
 import type { Subject } from "@/lib/api";
 
@@ -73,7 +74,7 @@ export function CoursesProgress() {
 
       {subjects.length === 0 ? (
         <div className="mt-6 text-center py-8">
-          <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+          <studyIcons.library className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
           <p className="text-sm text-muted-foreground mb-4">
             Course materials will appear here once they're uploaded
           </p>
@@ -100,7 +101,7 @@ export function CoursesProgress() {
                       className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
                       aria-hidden="true"
                     >
-                      <BookOpen className="size-5" />
+                      <studyIcons.library className="size-5" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Users, BookOpen, CreditCard, Presentation } from "lucide-react";
+import { CreditCard } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   LineChart, Line
@@ -59,9 +60,9 @@ export default function AdminDashboard() {
   }
 
   const statCards = [
-    { title: "Total Users", value: data.total_users, icon: Users, desc: `${data.total_premium_users} premium users` },
-    { title: "Active Classes", value: data.total_classes, icon: BookOpen, desc: "Created across all schools" },
-    { title: "Content Slides", value: data.total_slides, icon: Presentation, desc: `Across ${data.total_subjects} subjects` },
+    { title: "Total Users", value: data.total_users, icon: studyIcons.class, desc: `${data.total_premium_users} premium users` },
+    { title: "Active Classes", value: data.total_classes, icon: studyIcons.read, desc: "Created across all schools" },
+    { title: "Content Slides", value: data.total_slides, icon: studyIcons.slides, desc: `Across ${data.total_subjects} subjects` },
     { title: "Revenue", value: `₦${Number(data.revenue_summary.monthly).toLocaleString()}`, icon: CreditCard, desc: "Last 30 days" },
   ];
 

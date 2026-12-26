@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, Calendar } from "lucide-react";
+import { Clock } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { classApi, ExamCountdown } from "@/lib/api";
 
 export function ExamCountdownWidget() {
@@ -46,7 +47,7 @@ export function ExamCountdownWidget() {
     <div className="rounded-2xl border border-border bg-card p-6">
       <div className="mb-4 flex items-center gap-2">
         <span className="flex size-7 items-center justify-center rounded-lg bg-review/15 text-review">
-          <Calendar className="size-4" />
+          <studyIcons.calendar className="size-5" />
         </span>
         <h3 className="font-serif text-base font-semibold tracking-tight">Upcoming Exams</h3>
       </div>

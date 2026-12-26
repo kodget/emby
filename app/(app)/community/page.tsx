@@ -20,10 +20,8 @@ import {
 import {
   ArrowUp,
   MessageCircle,
-  Search,
   Plus,
   Megaphone,
-  BookOpen,
   Stethoscope,
   CheckCheck,
   Send,
@@ -33,6 +31,7 @@ import {
   Trash2,
   MoreVertical,
 } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { cn } from "@/lib/utils";
 
 const roleMeta: Record<
@@ -56,12 +55,12 @@ const roleMeta: Record<
   student: {
     label: "Student",
     className: "bg-secondary text-secondary-foreground",
-    icon: BookOpen,
+    icon: studyIcons.read,
   },
   teacher: {
     label: "Teacher",
     className: "bg-primary/10 text-primary",
-    icon: BookOpen,
+    icon: studyIcons.read,
   },
 };
 
@@ -234,7 +233,7 @@ export default function CommunityPage() {
         <WorkspaceHeader className="mb-5" tone="peach" eyebrow="You don’t have to figure it out alone" title="Community" description="Questions, discoveries and conversations with students at your school." action={<div className="flex gap-2">
             <InputGroup className="w-full md:w-64">
               <InputGroupAddon>
-                <Search className="h-4 w-4" />
+                <studyIcons.search className="h-4 w-4" />
               </InputGroupAddon>
               <InputGroupInput placeholder="Search threads…" />
             </InputGroup>

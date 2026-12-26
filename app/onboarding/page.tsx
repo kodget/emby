@@ -4,14 +4,8 @@ import { EmbyLogo } from "@/components/brand/emby-logo";
 import { MONTHLY_PRICE_LABEL, YEARLY_PRICE_LABEL, formatNaira, yearlySavings } from "@/lib/pricing";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Loader2,
-  Users,
-  GraduationCap,
-  Upload,
-  Sparkles,
-  Check,
-} from "lucide-react";
+import { Loader2, GraduationCap, Sparkles, Check } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,13 +35,13 @@ const roles = [
     title: "Class Head",
     description:
       "Manage your class, make announcements, and get full premium access",
-    icon: Users,
+    icon: studyIcons.class,
   },
   {
     value: "material_uploader",
     title: "Material Uploader",
     description: "Upload and share study materials with your classmates",
-    icon: Upload,
+    icon: studyIcons.upload,
   },
 ];
 

@@ -6,7 +6,8 @@ import { adminApi } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Plus, Trash2, Edit2, ArrowLeft } from "lucide-react";
+import { Plus, Trash2, Edit2, ArrowLeft } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import Link from "next/link";
 import { format } from "date-fns";
 
@@ -147,7 +148,7 @@ export default function UniversalAdminPage() {
         <CardHeader className="pb-4 border-b border-gray-100">
           <div className="flex items-center justify-between">
             <div className="relative w-full max-w-sm">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <studyIcons.search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input placeholder="Search records..." className="pl-9" />
             </div>
             <div className="text-sm text-gray-500 font-medium">

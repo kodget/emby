@@ -7,7 +7,8 @@ import { authApi, classApi } from "@/lib/api";
 import { UserProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { isClassHead } from "@/lib/guards";
-import { TrendingUp, Users, Award, BookOpen, Clock, Target, ArrowLeft } from "lucide-react";
+import { TrendingUp, Award, Clock, Target, ArrowLeft } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 
 type ClassMember = {
   id: number;
@@ -122,7 +123,7 @@ export default function AnalyticsPage() {
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between mb-4">
                 <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                  <Users className="w-6 h-6 text-purple-600" />
+                  <studyIcons.class className="w-6 h-6 text-purple-600" />
                 </div>
               </div>
               <div className="text-3xl font-bold text-gray-900 mb-1">{analytics.totalMembers}</div>

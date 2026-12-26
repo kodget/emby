@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
 import { UserProfile } from "@/lib/api";
-import { Users, School, Hash, Crown, Calendar, ArrowRight } from "lucide-react";
+import { School, Hash, Crown, ArrowRight } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { isClassHead } from "@/lib/guards";
 
 export function ClassInfoWidget() {
@@ -44,7 +45,7 @@ export function ClassInfoWidget() {
       <div className="rounded-2xl border border-border bg-card p-6">
         <div className="mb-4 flex items-center gap-2">
           <span className="flex size-7 items-center justify-center rounded-lg bg-learning/12 text-learning">
-            <Users className="size-4" />
+            <studyIcons.class className="size-5" />
           </span>
           <h3 className="font-serif text-base font-semibold tracking-tight">My Class</h3>
         </div>
@@ -72,7 +73,7 @@ export function ClassInfoWidget() {
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="flex size-7 items-center justify-center rounded-lg bg-learning/12 text-learning">
-            <Users className="size-4" />
+            <studyIcons.class className="size-5" />
           </span>
           <h3 className="font-serif text-base font-semibold tracking-tight">My Class</h3>
         </div>
@@ -104,7 +105,7 @@ export function ClassInfoWidget() {
           className="group flex w-full items-center justify-between rounded-xl border border-border bg-background/50 px-4 py-2.5 transition-colors hover:border-learning/40 hover:bg-learning/5"
         >
           <div className="flex items-center gap-2">
-            <Calendar className="size-4 text-learning" />
+            <studyIcons.calendar className="size-5 text-learning" />
             <span className="text-sm font-medium text-foreground">Announcements</span>
           </div>
           <ArrowRight className="size-4 text-learning transition-transform group-hover:translate-x-0.5" />
@@ -114,7 +115,7 @@ export function ClassInfoWidget() {
           className="group flex w-full items-center justify-between rounded-xl border border-border bg-background/50 px-4 py-2.5 transition-colors hover:border-mastery/40 hover:bg-mastery/5"
         >
           <div className="flex items-center gap-2">
-            <Users className="size-4 text-mastery" />
+            <studyIcons.class className="size-5 text-mastery" />
             <span className="text-sm font-medium text-foreground">Class Roster</span>
           </div>
           <ArrowRight className="size-4 text-mastery transition-transform group-hover:translate-x-0.5" />
