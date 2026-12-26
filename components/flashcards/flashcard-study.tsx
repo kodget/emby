@@ -59,7 +59,11 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
   // Keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isRating || sessionComplete) return;
+      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]")) return;
       if (e.key === " " || e.key === "Enter") {
+        // A focused control already handles Space and Enter, including the card itself.
+        if (e.target instanceof Element && e.target.closest("button, a, [role=button]")) return;
         e.preventDefault();
         setIsFlipped((f) => !f);
       }
@@ -73,7 +77,7 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFlipped, isRating, currentIndex, cards]);
+  }, [isFlipped, isRating, sessionComplete, currentIndex, cards]);
 
   const handleRate = async (rating: FlashcardRating) => {
     if (isRating || cards.length === 0) return;
@@ -99,13 +103,13 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
   const currentCard = cards[currentIndex];
   const progress = cards.length > 0 ? Math.round((currentIndex / cards.length) * 100) : 0;
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-[calc(100dvh-9rem)] flex-col md:min-h-[calc(100dvh-4.5rem)]">
       {/* Top bar */}
-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 pt-5 sm:px-6">
+      <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 pt-2 sm:px-6">
         <button
           id="back-to-flashcards"
           onClick={() => router.push("/flashcards")}
-          className="press flex items-center gap-2 text-sm text-muted-foreground"
+          className="press flex min-h-11 items-center gap-2 text-sm text-muted-foreground"
         >
           <ArrowLeft className="size-4" />
           Back
@@ -189,7 +193,7 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
               <button
                 id="reveal-answer-btn"
                 onClick={() => setIsFlipped(true)}
-                className="press rounded-full border border-border bg-card px-10 py-3.5 text-sm font-medium"
+                className="press rounded-full bg-primary px-10 py-3.5 font-bold text-white hover:bg-foreground"
               >
                 Reveal answer
               </button>

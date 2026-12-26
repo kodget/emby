@@ -4682,3 +4682,66 @@ test("production repair: profile privacy controls save and survive reload", asyn
     page.getByRole("checkbox", { name: "Public ranking", exact: true }),
   ).not.toBeChecked();
 });
+
+test("mobile study screens use the compact mark and keep patterns outside active review", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 320, height: 860 });
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/api/learning/practice/options/") {
+      await route.fulfill({
+        json: {
+          mode: "HISTOLOGY",
+          seconds_per_station: 30,
+          sections: [{ code: "A", label: "Connective tissue", count: 12 }],
+          entitlement: {
+            is_premium: false,
+            max_stations: 5,
+            rounds_used: 1,
+            rounds_limit: 5,
+            rounds_remaining: 4,
+            stations_available: 12,
+          },
+        },
+      });
+      return true;
+    }
+    if (url.pathname === "/api/flashcards/due/") {
+      await route.fulfill({
+        json: [
+          {
+            id: 11,
+            front: "First prompt",
+            back: "First answer",
+            explanation: "A longer explanation. ".repeat(12),
+          },
+        ],
+      });
+      return true;
+    }
+  });
+  await page.goto("/histology");
+  const home = page.getByRole("link", { name: "Emby home", exact: true });
+  await expect(home.locator("img")).toHaveAttribute("src", "/brand/logo/E-primary.svg");
+  await expect(page.locator('[data-pattern="practical"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start 5-station round" })).toBeEnabled();
+  await page.goto("/class/announcements");
+  await expect(page.locator('[data-pattern="announcement"]')).toBeVisible();
+
+  await page.goto("/flashcards/study");
+  const card = page.getByRole("button", { name: /First prompt/ });
+  await expect(card).toBeVisible();
+  await expect(page.locator("[data-pattern]")).toHaveCount(0);
+  await card.press("Space");
+  const answer = page.getByRole("button", { name: /First answer/ });
+  await expect(answer).toHaveAttribute("aria-expanded", "true");
+  const ratings = page.getByRole("group", { name: "Rate this flashcard" });
+  await expect(ratings).toBeVisible();
+  expect((await ratings.boundingBox())!.y).toBeGreaterThanOrEqual(
+    await answer.evaluate((el) => el.getBoundingClientRect().bottom),
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await answer.press("Enter");
+  await expect(card).toHaveAttribute("aria-expanded", "false");
+});
