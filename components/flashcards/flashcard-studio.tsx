@@ -61,7 +61,7 @@ export function FlashcardStudio() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader tone="peach" eyebrow="A little recall goes a long way" title="Flashcards" description="Keep the ideas that matter close. Make cards from your notes, revisit mistakes, and review what’s due." />
+      <WorkspaceHeader symbol="flashcards" tone="paper" eyebrow="A little recall goes a long way" title="Flashcards" description="Keep the ideas that matter close. Make cards from your notes, revisit mistakes, and review what’s due." />
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <CreateFlashcardModal onCreated={loadData} />

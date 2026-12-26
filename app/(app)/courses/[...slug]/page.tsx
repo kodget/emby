@@ -3,7 +3,8 @@
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, BookOpen, FileText, Loader2, Play } from "lucide-react";
+import { ArrowLeft, FileText, Loader2, Play } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { curriculumApi } from "@/lib/api";
@@ -109,7 +110,7 @@ export default function CourseMaterialsPage() {
         Back to courses
       </button>
 
-      <WorkspaceHeader className="mb-6" eyebrow="Follow the subject" title={pageTitle} description={error ? "Materials are temporarily unavailable." : hasContent ? "Open a material, follow a concept, and start making connections." : "Your class materials will appear here once they’re shared."} />
+      <WorkspaceHeader symbol="slides" className="mb-6" eyebrow="Follow the subject" title={pageTitle} description={error ? "Materials are temporarily unavailable." : hasContent ? "Open a material, follow a concept, and start making connections." : "Your class materials will appear here once they’re shared."} />
 
       {error ? (
         <div role="alert" className="rounded-xl border border-destructive p-4">
@@ -124,7 +125,7 @@ export default function CourseMaterialsPage() {
         </div>
       ) : !hasContent ? (
         <div className="text-center py-12 rounded-2xl border border-border bg-card">
-          <BookOpen className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+          <studyIcons.read className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
           <h3 className="font-serif text-xl mb-2">No materials available</h3>
           <p className="text-sm text-muted-foreground mb-6">
             Materials will appear here once they're uploaded by class heads
@@ -181,7 +182,7 @@ export default function CourseMaterialsPage() {
           {materials.length > 0 && (
             <section>
               <h2 className="font-serif text-2xl font-semibold mb-4 flex items-center gap-2">
-                <BookOpen className="size-6 text-primary" />
+                <studyIcons.read className="size-6 text-primary" />
                 Additional Materials
               </h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Layers, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import type { FlashcardDeckStat } from "@/lib/api";
 
 interface FlashcardDeckCardProps {
@@ -20,7 +21,7 @@ export function FlashcardDeckCard({ deck }: FlashcardDeckCardProps) {
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
-            <Layers className="w-5 h-5 text-primary" />
+            <studyIcons.flashcards className="w-5 h-5 text-primary" />
           </div>
           <div>
             <h3 className="font-semibold text-foreground text-sm leading-tight">{deck.subject_name}</h3>

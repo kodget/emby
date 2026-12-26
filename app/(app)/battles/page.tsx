@@ -23,7 +23,7 @@ export const metadata = {
 export default function BattlesPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader tone="ink" eyebrow="Learn together. Think faster." title="Brain Battles" description="Bring your classmates, pick a topic, and see what sticks. Faster correct answers score more." />
+      <WorkspaceHeader symbol="battle" tone="ink" eyebrow="Learn together. Think faster." title="Brain Battles" description="Bring your classmates, pick a topic, and see what sticks. Faster correct answers score more." />
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_1.3fr]">
         <div className="space-y-4">

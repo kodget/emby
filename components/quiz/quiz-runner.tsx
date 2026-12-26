@@ -2,18 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Check,
-  Flame,
-  Focus,
-  ListChecks,
-  Minimize2,
-  RotateCcw,
-  Timer,
-  Trophy,
-  X,
-} from "lucide-react";
+import { ArrowRight, Check, Flame, Focus, Minimize2, RotateCcw, Timer, Trophy, X } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import type { MCQ } from "@/lib/content-types";
 import { cn } from "@/lib/utils";
 import { useFeatureAccess } from "@/hooks/use-feature-access";
@@ -328,7 +318,7 @@ function QuizIntro({ quiz, onStart }: { quiz: Quiz; onStart: () => void }) {
           <Stat
             label="Questions"
             value={String(quiz.questions.length)}
-            icon={<ListChecks className="size-4" />}
+            icon={<studyIcons.quiz className="size-5" />}
           />
           <Stat
             label="Time"

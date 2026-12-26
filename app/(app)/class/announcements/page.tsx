@@ -102,7 +102,7 @@ export default function AnnouncementsPage() {
       <div className="min-h-screen py-6 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto">
           {/* Header */}
-          <WorkspaceHeader className="mb-6" tone="peach" eyebrow="From your class" title="Announcements" description={profile?.set_name || "Updates, shared plans and things to know before your next lecture."} action={isHead && <button onClick={handleCreate} className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-white"><Plus className="size-4" />New Announcement</button>} />
+          <WorkspaceHeader symbol="class" divider="announcement" className="mb-6" tone="paper" eyebrow="From your class" title="Announcements" description={profile?.set_name || "Updates, shared plans and things to know before your next lecture."} action={isHead && <button onClick={handleCreate} className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-white"><Plus className="size-4" />New Announcement</button>} />
 
           {/* Announcements List */}
           {announcements.length === 0 ? (

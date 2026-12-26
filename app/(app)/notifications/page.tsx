@@ -40,7 +40,7 @@ export default function NotificationsPage() {
     <AuthGuard>
       <div className="min-h-screen px-4 py-6 sm:px-6">
         <div className="max-w-4xl mx-auto">
-          <WorkspaceHeader className="mb-6" tone="peach" eyebrow="Stay in the loop" title="Notifications" description={unreadCount ? `You have ${unreadCount} unread update${unreadCount === 1 ? "" : "s"}.` : "Class updates, reminders and moments worth returning to."} action={unreadCount > 0 && <Button variant="outline" onClick={handleMarkAllRead}><Check className="size-4" />Mark all as read</Button>} />
+          <WorkspaceHeader className="mb-6" tone="paper" eyebrow="Stay in the loop" title="Notifications" description={unreadCount ? `You have ${unreadCount} unread update${unreadCount === 1 ? "" : "s"}.` : "Class updates, reminders and moments worth returning to."} action={unreadCount > 0 && <Button variant="outline" onClick={handleMarkAllRead}><Check className="size-4" />Mark all as read</Button>} />
 
           <div className="bg-white rounded-2xl shadow-sm border border-border overflow-hidden">
             {status === "loading" && items.length === 0 ? (

@@ -9,7 +9,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpenText, Brain, Lightbulb, Loader2, Play, Send, Sparkles, Stethoscope } from "lucide-react";
+import { Brain, Lightbulb, Loader2, Play, Send, Stethoscope } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { cn } from "@/lib/utils";
 import { useSlideStore, type ChatMessage } from "@/store/slide-store";
 
@@ -95,7 +96,7 @@ export function AiChatPanel({
       {currentSlide && (
         <div className="border-b border-border bg-background px-4 py-3 flex items-center justify-between text-xs text-muted-foreground shrink-0">
           <span className="flex items-center gap-1.5 truncate">
-            <BookOpenText className="size-4 shrink-0 text-primary" />
+            <studyIcons.read className="size-5 shrink-0 text-primary" />
             Page {slideIndex + 1} <span aria-hidden="true">/</span> <strong className="text-foreground truncate font-medium">{currentSlide.title}</strong>
           </span>
         </div>
@@ -107,14 +108,14 @@ export function AiChatPanel({
         className="flex-1 min-h-0 space-y-3 overflow-y-auto px-4 py-4"
       >
         {messages.length === 0 ? <div className="py-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-[11px] font-medium text-primary"><Sparkles className="size-3" /> Your reading companion</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-[11px] font-medium text-primary"><studyIcons.tutor className="size-3" /> Your reading companion</span>
           <h3 className="mt-4 max-w-64 font-serif text-3xl leading-tight tracking-tight">Make this page<br />make sense.</h3>
           <p className="mt-3 max-w-72 text-sm leading-relaxed text-muted-foreground">Start with what feels unclear. Your tutor uses this document to explain, connect, and help you recall.</p>
           <div className="mt-5 grid grid-cols-2 gap-2">
             {[
               { icon: Lightbulb, title: "Explain simply", detail: "Break it into small steps", prompt: quickActions[1].prompt },
               { icon: Brain, title: "Test me", detail: "One question at a time", prompt: quickActions[3].prompt },
-              { icon: BookOpenText, title: "Summarise", detail: "Find the key ideas", prompt: quickActions[0].prompt },
+              { icon: studyIcons.read, title: "Summarise", detail: "Find the key ideas", prompt: quickActions[0].prompt },
               { icon: Stethoscope, title: "Clinical relevance", detail: "Make useful connections", prompt: quickActions[2].prompt },
             ].map(action => <button key={action.title} type="button" aria-label={action.title} disabled={isLoading} onClick={() => onSend(action.prompt)} className="group rounded-2xl border border-border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50">
               <action.icon className="mb-3 size-5 text-primary" /><span className="block text-xs font-semibold">{action.title}</span><span className="mt-1 block text-[11px] leading-relaxed text-muted-foreground">{action.detail}</span>
@@ -127,7 +128,7 @@ export function AiChatPanel({
         {isLoading && (
           <div role="status" aria-label="Tutor is responding" className="flex gap-2 justify-start">
             <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Sparkles className="size-3.5" />
+              <studyIcons.tutor className="size-5" />
             </span>
             <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-muted px-3.5 py-2.5">
               <span className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-4 motion-safe:animate-spin" /> Working on your question…</span>
@@ -192,7 +193,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
     <div className={cn("flex gap-2", isUser ? "justify-end" : "justify-start")}>
       {!isUser && (
         <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Sparkles className="size-3.5" />
+          <studyIcons.tutor className="size-5" />
         </span>
       )}
       <div
@@ -214,7 +215,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
                 key={s}
                 className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-[10.5px] text-muted-foreground"
               >
-                <BookOpenText className="size-3" />
+                <studyIcons.read className="size-3" />
                 {s}
               </span>
             ))}

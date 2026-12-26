@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpenText, Play, Highlighter } from "lucide-react";
+import { Play, Highlighter } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { aiApi } from "@/lib/api";
 
 // Textbook Panel with AI Integration
@@ -114,7 +115,7 @@ export function TextbookPanel({ slideId }: { slideId: string }) {
             className="flex items-start gap-3 rounded-2xl border border-border bg-background p-3"
           >
             <div className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <BookOpenText className="size-5" aria-hidden="true" />
+              <studyIcons.read className="size-5" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-serif text-base leading-tight">

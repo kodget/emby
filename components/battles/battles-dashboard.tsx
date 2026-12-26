@@ -13,7 +13,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Clock, Users } from "lucide-react";
+import { Clock } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 
 import { AxoEmpty } from "@/components/brand/axo";
 import { SurfaceSkeleton } from "@/components/ui/surface";
@@ -130,7 +131,7 @@ export function BattlesDashboard() {
                     </span>
                   )}
                   <span className="inline-flex items-center gap-1 tabular">
-                    <Users className="size-3" />
+                    <studyIcons.class className="size-3" />
                     {battle.participants_count}
                   </span>
                   <span className="inline-flex items-center gap-1 tabular">

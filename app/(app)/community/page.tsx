@@ -230,7 +230,7 @@ export default function CommunityPage() {
           anything else, and the free-tier notice took a further full card. On a phone
           that was two screens of chrome before the first thread. */}
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-        <WorkspaceHeader className="mb-5" tone="peach" eyebrow="You don’t have to figure it out alone" title="Community" description="Questions, discoveries and conversations with students at your school." action={<div className="flex gap-2">
+        <WorkspaceHeader className="mb-5" tone="paper" eyebrow="You don’t have to figure it out alone" title="Community" description="Questions, discoveries and conversations with students at your school." action={<div className="flex gap-2">
             <InputGroup className="w-full md:w-64">
               <InputGroupAddon>
                 <studyIcons.search className="h-4 w-4" />

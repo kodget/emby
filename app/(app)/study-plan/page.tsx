@@ -57,7 +57,7 @@ export default function StudyPlanPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
-      <WorkspaceHeader tone="lime" eyebrow="Make time for what matters" title="Your study plan" description="A little structure for the week ahead. Balance reading, recall and practice around your day." action={<>
+      <WorkspaceHeader symbol="calendar" tone="lime" eyebrow="Make time for what matters" title="Your study plan" description="A little structure for the week ahead. Balance reading, recall and practice around your day." action={<>
             <button
               type="button"
               onClick={() => setWizardOpen(true)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { studyIcons } from "@/components/brand/study-icon";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from 'next/navigation';
 import {
@@ -7,9 +8,7 @@ import {
   ChevronRight,
   Download,
   Eye,
-  FileText,
   Loader2,
-  MessageCircle,
   X,
   ZoomIn,
   ZoomOut,
@@ -317,7 +316,7 @@ export function DeckReader({
       <div className="border-b border-gray-700 bg-gray-800 px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <FileText className="h-6 w-6 text-blue-400" />
+            <studyIcons.slides className="size-6 text-lilac" />
             <div>
               <h1 className="text-lg font-semibold text-white">{deck.title || title}</h1>
               <p className="text-sm text-gray-400">
@@ -336,7 +335,7 @@ export function DeckReader({
               aria-label={chatOpen ? "Close document AI chat" : "Ask AI about this document"}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-500"
             >
-              <MessageCircle className="size-4" />
+              <studyIcons.tutor className="size-5" />
               <span>{chatOpen ? "Close Emby" : "Ask Emby"}</span>
             </button>
           </div>

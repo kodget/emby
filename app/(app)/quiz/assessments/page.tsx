@@ -107,7 +107,7 @@ export default function AssessmentsPage() {
 
   return <main className="mx-auto max-w-4xl space-y-6 p-4 py-8">
     <Link href="/quiz" className="text-sm text-primary">Back to practice</Link>
-    <WorkspaceHeader tone="lime" eyebrow="Ready when you are" title="Class assessments" description="Your class head sets each paper and time limit. You get one attempt; returning resumes the same timer." />
+    <WorkspaceHeader symbol="written" tone="lime" eyebrow="Ready when you are" title="Class assessments" description="Your class head sets each paper and time limit. You get one attempt; returning resumes the same timer." />
     {error && <div role="alert" className="rounded-md border border-destructive p-3 text-destructive">{error}</div>}
     {notice && <p role="status" className="rounded-md border p-3">{notice}</p>}
     {loading ? <p>Loading assessments…</p> : <>

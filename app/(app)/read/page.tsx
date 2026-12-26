@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpenText, FileText, Sparkles, Loader2, Clock } from "lucide-react";
+import { FileText, Sparkles, Loader2, Clock } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { useContentSessionKey } from "@/store/hooks";
 import {
   curriculumApi,
@@ -157,7 +158,7 @@ export default function ReaderPage() {
                     <div
                       className={`flex size-12 items-center justify-center rounded-xl ${c.icon} text-white`}
                     >
-                      <BookOpenText className="size-6" aria-hidden="true" />
+                      <studyIcons.read className="size-6" aria-hidden="true" />
                     </div>
                     <div>
                       <h3
@@ -259,7 +260,7 @@ export default function ReaderPage() {
               href="/courses"
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
-              <BookOpenText className="size-4" aria-hidden="true" />
+              <studyIcons.read className="size-5" aria-hidden="true" />
               Browse all courses
             </Link>
           </div>

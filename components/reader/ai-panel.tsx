@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { BookOpenText, Play, Send, Sparkles } from "lucide-react"
+import { Play, Send } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { cn } from "@/lib/utils"
 
 export type YoutubeSuggestion = {
@@ -92,7 +93,7 @@ function MessageBubble({ message }: { message: Message }) {
     <div className={cn("flex gap-2", isUser ? "justify-end" : "justify-start")}>
       {!isUser && (
         <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <studyIcons.tutor className="size-5" aria-hidden="true" />
         </span>
       )}
       <div
@@ -114,7 +115,7 @@ function MessageBubble({ message }: { message: Message }) {
                 key={s}
                 className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-[10.5px] text-muted-foreground"
               >
-                <BookOpenText className="size-3" aria-hidden="true" />
+                <studyIcons.read className="size-3" aria-hidden="true" />
                 {s}
               </span>
             ))}

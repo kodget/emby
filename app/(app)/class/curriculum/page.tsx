@@ -379,7 +379,7 @@ export default function CurriculumManagementPage() {
     <AuthGuard>
       <div className="min-h-screen">
         {/* Header */}
-        <div className="mx-auto max-w-3xl px-6 pt-6"><WorkspaceHeader eyebrow="Build the class library" title="Curriculum" description="Give every subject, module and shared slide a place." action={<button onClick={openAddSubject} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"><Plus className="size-4" />Add Subject</button>} /></div>
+        <div className="mx-auto max-w-3xl px-6 pt-6"><WorkspaceHeader symbol="library" eyebrow="Build the class library" title="Curriculum" description="Give every subject, module and shared slide a place." action={<button onClick={openAddSubject} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"><Plus className="size-4" />Add Subject</button>} /></div>
 
           <div className="mx-auto max-w-3xl px-6 py-8">
           {error && (

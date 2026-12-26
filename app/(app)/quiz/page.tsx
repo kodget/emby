@@ -7,7 +7,6 @@ import {
   Clock,
   Target,
   Brain,
-  BookOpen,
   Zap,
   Trophy,
   Sparkles,
@@ -21,6 +20,7 @@ import {
   Flame,
   Loader2,
 } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import Link from "next/link";
 import {
   Card,
@@ -78,7 +78,7 @@ const examTypes = [
     type: "practice" as const,
     title: "Practice Quiz",
     description: "Saved questions from one deck",
-    icon: BookOpen,
+    icon: studyIcons.read,
     color: "bg-emerald-500",
     features: ["Up to 20 MCQs", "Choose your difficulty", "Review after submission"],
     premium: false,
@@ -412,7 +412,7 @@ function QuizConfigContent() {
               <Card className="border-2 border-dashed border-primary/20 bg-linear-to-br from-primary/5 to-transparent">
                 <CardHeader className="text-center">
                   <CardTitle className="text-2xl flex items-center justify-center gap-3">
-                    <BookOpen className="w-8 h-8 text-primary" />
+                    <studyIcons.read className="w-8 h-8 text-primary" />
                     Choose Your Study Area
                   </CardTitle>
                   <CardDescription>
@@ -424,7 +424,7 @@ function QuizConfigContent() {
                     <p className="text-sm font-medium">Question Source</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       {[
-                        { id: "hierarchy", label: "Specific Topic", icon: BookOpen, desc: "Choose a subject or block" },
+                        { id: "hierarchy", label: "Specific Topic", icon: studyIcons.read, desc: "Choose a subject or block" },
                         { id: "missed_questions", label: "Missed Questions", icon: Flame, desc: "Review what you got wrong" },
                         { id: "weak_areas", label: "Weak Areas", icon: Brain, desc: "Target lowest accuracy topics" },
                         { id: "mixed_revision", label: "Mixed Revision", icon: Zap, desc: "Random practice" }

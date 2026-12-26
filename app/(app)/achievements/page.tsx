@@ -5,7 +5,8 @@ import { gamificationApi, GamificationAchievement, GamificationProfile } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Star, Medal, Zap, BookOpen, Crown, Sword, Flame, CalendarCheck } from "lucide-react";
+import { Trophy, Star, Medal, Zap, Crown, Sword, Flame, CalendarCheck } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AchievementsPage() {
@@ -34,9 +35,9 @@ export default function AchievementsPage() {
   const getIcon = (iconName: string) => {
     switch (iconName) {
       case "graduation-cap": return <Star className="h-6 w-6" />;
-      case "compass": return <BookOpen className="h-6 w-6" />;
+      case "compass": return <studyIcons.read className="h-6 w-6" />;
       case "crown": return <Crown className="h-6 w-6" />;
-      case "book-open": return <BookOpen className="h-6 w-6" />;
+      case "book-open": return <studyIcons.read className="h-6 w-6" />;
       case "sword": return <Sword className="h-6 w-6" />;
       case "flame": return <Flame className="h-6 w-6" />;
       case "calendar-check": return <CalendarCheck className="h-6 w-6" />;

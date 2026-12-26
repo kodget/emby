@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AlertTriangle, Highlighter, Sparkles } from "lucide-react";
+import { AlertTriangle, Highlighter } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import type { ReaderBlock } from "@/lib/content-types";
 import { SelectableImagePage } from "./selectable-image-page";
 import { SlideViewer } from "./slide-viewer";
@@ -237,7 +238,7 @@ function Block({ block }: { block: ReaderBlock }) {
         },
         highyield: {
           label: "High yield",
-          Icon: Sparkles,
+          Icon: studyIcons.tutor,
           className: "border-primary/30 bg-primary/5 text-foreground",
           labelClass: "text-primary",
         },

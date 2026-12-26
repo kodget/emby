@@ -11,7 +11,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookOpenText, Loader2, Play, RefreshCw, ChevronRight, ChevronDown } from "lucide-react";
+import { Loader2, Play, RefreshCw, ChevronRight, ChevronDown } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { aiApi, flashcardApi, type Flashcard } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
@@ -135,7 +136,7 @@ export function ResourcePanel({
     return (
       <div className="p-5">
         <div className="rounded-3xl border border-border bg-gradient-to-br from-primary/5 to-background p-5">
-          <span className="mb-5 flex size-12 items-center justify-center rounded-2xl border border-primary/15 bg-background text-primary">{activeTab === 'videos' ? <Play className="size-5" /> : <BookOpenText className="size-5" />}</span>
+          <span className="mb-5 flex size-12 items-center justify-center rounded-2xl border border-primary/15 bg-background text-primary">{activeTab === 'videos' ? <Play className="size-5" /> : <studyIcons.read className="size-5" />}</span>
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Go a little deeper</p>
           <h3 className="mt-2 font-serif text-2xl leading-tight tracking-tight">Another explanation.<br />A clearer understanding.</h3>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -401,7 +402,7 @@ function TextbookTab({ books }: { books: TextbookResource[] }) {
             className="flex items-start gap-3 rounded-2xl border border-border bg-background p-3"
           >
             <div className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <BookOpenText className="size-5" />
+              <studyIcons.read className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-serif text-base leading-tight">{book.title}</p>

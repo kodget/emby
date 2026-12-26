@@ -11,7 +11,7 @@ function SearchPageContent() {
   const identity = useContentSessionKey();
   const type = params.get('type') ?? 'all';
   return <AuthGuard><div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:py-12">
-    <WorkspaceHeader className="mb-6" eyebrow="Follow a thought" title="Less searching. More studying." description="Find a concept inside your slides, pick up a flashcard, or check what your class has planned." />
+    <WorkspaceHeader symbol="search" className="mb-6" eyebrow="Follow a thought" title="Less searching. More studying." description="Find a concept inside your slides, pick up a flashcard, or check what your class has planned." />
     <SearchPanel key={identity} initialQuery={params.get('q') ?? ''} initialType={type in searchTypes ? type as SearchType : 'all'}
       initialSubject={params.get('subject') ?? ''} initialSort={params.get('sort') === 'recent' ? 'recent' : 'relevance'} />
   </div></AuthGuard>;

@@ -296,17 +296,8 @@
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  BookOpen,
-  ChevronRight,
-  FileText,
-  Loader2,
-  Brain,
-  Microscope,
-  Baby,
-  Activity,
-  Beaker,
-} from "lucide-react";
+import { ChevronRight, FileText, Loader2, Baby, Activity, Beaker } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { curriculumApi } from "@/lib/api";
 import type { Subject, Block, SubBlock, Topic, Section } from "@/lib/api";
 
@@ -327,7 +318,7 @@ type CourseTheme = {
   bgDark: string;
   text: string;
   border: string;
-  icon: typeof BookOpen;
+  icon: typeof studyIcons.library;
 };
 
 // Available visual themes.
@@ -339,7 +330,7 @@ const availableThemes: CourseTheme[] = [
     bgDark: "bg-rose-500/10",
     text: "text-rose-600",
     border: "border-rose-200",
-    icon: BookOpen,
+    icon: studyIcons.library,
   },
   {
     color: "from-blue-500 to-cyan-600",
@@ -347,7 +338,7 @@ const availableThemes: CourseTheme[] = [
     bgDark: "bg-blue-500/10",
     text: "text-blue-600",
     border: "border-blue-200",
-    icon: BookOpen,
+    icon: studyIcons.library,
   },
   {
     color: "from-emerald-500 to-teal-600",
@@ -355,7 +346,7 @@ const availableThemes: CourseTheme[] = [
     bgDark: "bg-emerald-500/10",
     text: "text-emerald-600",
     border: "border-emerald-200",
-    icon: BookOpen,
+    icon: studyIcons.library,
   },
   {
     color: "from-violet-500 to-purple-600",
@@ -363,7 +354,7 @@ const availableThemes: CourseTheme[] = [
     bgDark: "bg-violet-500/10",
     text: "text-violet-600",
     border: "border-violet-200",
-    icon: BookOpen,
+    icon: studyIcons.library,
   },
   {
     color: "from-orange-500 to-amber-600",
@@ -371,7 +362,7 @@ const availableThemes: CourseTheme[] = [
     bgDark: "bg-orange-500/10",
     text: "text-orange-600",
     border: "border-orange-200",
-    icon: BookOpen,
+    icon: studyIcons.library,
   },
   {
     color: "from-indigo-500 to-blue-600",
@@ -379,7 +370,7 @@ const availableThemes: CourseTheme[] = [
     bgDark: "bg-indigo-500/10",
     text: "text-indigo-600",
     border: "border-indigo-200",
-    icon: BookOpen,
+    icon: studyIcons.library,
   },
   {
     color: "from-fuchsia-500 to-pink-600",
@@ -387,7 +378,7 @@ const availableThemes: CourseTheme[] = [
     bgDark: "bg-fuchsia-500/10",
     text: "text-fuchsia-600",
     border: "border-fuchsia-200",
-    icon: BookOpen,
+    icon: studyIcons.library,
   },
   {
     color: "from-cyan-500 to-sky-600",
@@ -395,7 +386,7 @@ const availableThemes: CourseTheme[] = [
     bgDark: "bg-cyan-500/10",
     text: "text-cyan-600",
     border: "border-cyan-200",
-    icon: BookOpen,
+    icon: studyIcons.library,
   },
 ];
 
@@ -404,13 +395,13 @@ const availableThemes: CourseTheme[] = [
 function getBlockIcon(blockName: string) {
   const name = blockName.toLowerCase();
 
-  if (name.includes("gross anatomy")) return Brain;
-  if (name.includes("histology")) return Microscope;
+  if (name.includes("histology")) return studyIcons.histology;
+  if (name.includes("anatomy")) return studyIcons.anatomy;
   if (name.includes("embryology")) return Baby;
   if (name.includes("physiology")) return Activity;
   if (name.includes("biochemistry")) return Beaker;
 
-  return BookOpen;
+  return studyIcons.library;
 }
 
 // Randomly select a theme.
@@ -568,7 +559,7 @@ export default function CoursesPage() {
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       {loadError && <div role="alert" className="mb-4 rounded-xl border border-destructive p-4"><p>{loadError}</p><button onClick={loadData} className="mt-2 underline">Try again</button></div>}
       {!loadError && subjects.length === 0 && <p className="mb-4 rounded-xl border p-4 text-sm">Your class library is waiting for its first subject. Your class head can add subjects and share the materials here.</p>}
-      <WorkspaceHeader className="mb-6" eyebrow="Your class library" title="My courses" description={<>Make connections across your subjects. {courseCards.length} course{courseCards.length === 1 ? "" : "s"} ready to explore.</>} />
+      <WorkspaceHeader symbol="library" className="mb-6" eyebrow="Your class library" title="My courses" description={<>Make connections across your subjects. {courseCards.length} course{courseCards.length === 1 ? "" : "s"} ready to explore.</>} />
 
       {/* Filters. The per-subject pills used to carry their own saturated gradient
           (orange, fuchsia, violet), so the page never matched the rest of the app. */}
@@ -612,7 +603,7 @@ export default function CoursesPage() {
 
       {/* Course Cards */}
       {filteredCards.length === 0 ? (
-        <WorkspaceEmpty icon={BookOpen} title="Room for something new." description="Your class materials will appear here when your class head adds them. Try another subject if you have a filter selected." />
+        <WorkspaceEmpty icon={studyIcons.library} title="Room for something new." description="Your class materials will appear here when your class head adds them. Try another subject if you have a filter selected." />
       ) : (
         /* These were half-screen cards on a phone: two filled the viewport, and each
            carried one real word. The hierarchy was also inverted — every card shouted

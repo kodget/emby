@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Search, Pencil, Trash2, RotateCcw } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, RotateCcw } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { flashcardApi, type Flashcard } from "@/lib/api";
 import { loadCurriculum, type SubjectId, type BlockId, type Subject } from "@/lib/curriculum";
 import { CreateFlashcardModal } from "@/components/flashcards/create-flashcard-modal";
@@ -161,7 +162,7 @@ function ManageFlashcardsContent() {
       <div className="px-6 pb-8 max-w-4xl mx-auto space-y-5">
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <studyIcons.search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             id="flashcard-search"
             placeholder="Search cards..."

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileUp, Loader2, Upload, X } from "lucide-react";
+import { FileUp, Loader2, X } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { deckApi } from "@/lib/api";
 import { uploadIntent, uploadOwner, type UploadIntent } from "@/lib/upload-intent";
 
@@ -180,7 +181,7 @@ export function DeckUpload({ onSuccess, onError }: DeckUploadProps) {
             </>
           ) : (
             <>
-              <Upload className="h-4 w-4" />
+              <studyIcons.upload className="h-4 w-4" />
               Upload Document
             </>
           )}

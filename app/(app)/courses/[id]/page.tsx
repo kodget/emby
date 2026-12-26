@@ -3,16 +3,8 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import {
-  ArrowLeft,
-  BookOpen,
-  FileText,
-  ListChecks,
-  Sparkles,
-  Video,
-  Link as LinkIcon,
-  FileQuestion,
-} from "lucide-react"
+import { ArrowLeft, FileText, Link as LinkIcon } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { curriculumApi, progressApi, type Topic, type Block, type Slide, type Material, type UserProgress } from "@/lib/api"
 import { ModuleUploadButton } from "@/components/app/module-upload-button"
 import { MaterialFileLink } from "@/components/app/material-file-link"
@@ -197,14 +189,14 @@ export default function CourseDetailPage() {
                   href={`/read/${courseData.id}/${slides[0].id}`}
                   className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
                 >
-                  <Sparkles className="size-4" aria-hidden="true" />
+                  <studyIcons.read className="size-5" aria-hidden="true" />
                   Start reading
                 </Link>
                 <Link
                   href={`/quiz?topic=${courseData.id}`}
                   className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium hover:border-primary"
                 >
-                  <ListChecks className="size-4" aria-hidden="true" />
+                  <studyIcons.quiz className="size-5" aria-hidden="true" />
                   Take a quiz
                 </Link>
               </>
@@ -276,7 +268,7 @@ export default function CourseDetailPage() {
                     href={`/quiz?subject=${courseData.subjectId}&${courseData.isTopic ? 'topic' : 'block'}=${courseData.id}&slide=${slide.id}`}
                     className="shrink-0 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-all flex items-center gap-1"
                   >
-                    <ListChecks className="size-3" />
+                    <studyIcons.quiz className="size-3" />
                     Quiz me
                   </Link>
                   <span className="hidden sm:inline-block shrink-0 rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
@@ -299,9 +291,9 @@ export default function CourseDetailPage() {
             {materials.map((material) => {
               const materialType = material.material_type as string;
               const Icon = 
-                materialType === 'video' ? Video :
+                materialType === 'video' ? studyIcons.video :
                 materialType === 'link' ? LinkIcon :
-                materialType === 'past_question' ? FileQuestion :
+                materialType === 'past_question' ? studyIcons.written :
                 FileText
               
               return (

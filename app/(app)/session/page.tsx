@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Trophy,
   ArrowRight,
-  BookOpen,
   CheckCircle,
   XCircle,
   Sparkles,
@@ -20,8 +19,9 @@ import {
   Square,
   RefreshCw,
   History,
-  ListTodo
+  ListTodo,
 } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { FlashcardStudy } from "@/components/flashcards/flashcard-study";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -168,7 +168,7 @@ function SessionContent() {
               <Card className="border-border bg-card text-foreground p-6 md:p-8 rounded-3xl shadow-2xl">
                 <CardContent className="space-y-6 pt-6">
                   <div className="w-16 h-16 rounded-full bg-blue-500/10 border border-blue-500/25 flex items-center justify-center mx-auto text-blue-500">
-                    <BookOpen className="size-8" />
+                    <studyIcons.read className="size-8" />
                   </div>
                   
                   <div className="space-y-2">
@@ -257,7 +257,7 @@ function SessionContent() {
                       <span className="text-mastery font-semibold uppercase tracking-wider">Practice Quiz</span>
                     </div>
                     <h3 className="font-semibold text-foreground flex items-center gap-1.5">
-                      <BookOpen className="size-4 text-primary" />
+                      <studyIcons.read className="size-5 text-primary" />
                       Saved questions from one deck
                     </h3>
                     <p className="text-xs text-zinc-500">

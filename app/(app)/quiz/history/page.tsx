@@ -32,7 +32,7 @@ export default function AssessmentHistoryPage() {
   useEffect(() => { void load("/api/quiz-attempts/", true); }, [load]);
   return <main className="mx-auto max-w-3xl space-y-4 p-6">
     <Link href="/quiz">Back to practice</Link>
-    <WorkspaceHeader tone="lime" eyebrow="Every attempt is part of the story" title="Assessment history" description="Resume an active attempt or look back at a saved result. Historical records without question versions are read-only." />
+    <WorkspaceHeader symbol="quiz" tone="lime" eyebrow="Every attempt is part of the story" title="Assessment history" description="Resume an active attempt or look back at a saved result. Historical records without question versions are read-only." />
     {error && <div role="alert"><p>{error}</p><Button disabled={loading} onClick={() => load(failedPath)}>Retry history</Button></div>}
     {!loading && !error && !records.length && <WorkspaceEmpty title="Your story starts with an attempt." description="Completed assessments and any active attempts will appear here. Head to Practice when you’re ready." />}
     {records.map(record => <article key={record.id} className="space-y-3 rounded-2xl border border-border bg-card p-5">

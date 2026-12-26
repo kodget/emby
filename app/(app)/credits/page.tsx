@@ -43,7 +43,7 @@ export default function CreditsPage() {
 
   return (
     <div className="mx-auto max-w-4xl p-4 sm:p-6 lg:p-8 space-y-8">
-      <WorkspaceHeader tone="peach" eyebrow="Keep your curiosity going" title="AI Credits" description="Check your balance, see how credits are used, and top up when you need more AI study support." />
+      <WorkspaceHeader tone="paper" eyebrow="Keep your curiosity going" title="AI Credits" description="Check your balance, see how credits are used, and top up when you need more AI study support." />
 
       <div className="grid gap-6 md:grid-cols-2">
         {/* Balance Card */}

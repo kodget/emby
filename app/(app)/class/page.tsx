@@ -47,7 +47,7 @@ export default function ClassPage() {
   return (
     <AuthGuard>
       <main className="mx-auto max-w-5xl space-y-6 p-4 py-8 sm:p-8">
-        <WorkspaceHeader tone="peach" eyebrow="A class, connected" title="My class" description="The people, plans and shared discoveries that make learning better together." />
+        <WorkspaceHeader symbol="class" tone="paper" eyebrow="A class, connected" title="My class" description="The people, plans and shared discoveries that make learning better together." />
         {loading ? <p role="status" className="flex items-center gap-2"><Loader2 className="h-5 w-5 animate-spin" />Loading your class…</p> : error ? (
           <Card><CardContent className="space-y-4 pt-6"><p role="alert">{error}</p><Button onClick={loadData}>Try again</Button></CardContent></Card>
         ) : !classData ? (

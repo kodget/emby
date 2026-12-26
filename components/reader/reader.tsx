@@ -20,18 +20,15 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
-  BookOpenText,
   ChevronLeft,
   ChevronRight,
-  ListChecks,
   PanelRightClose,
   PanelRightOpen,
   Play,
-  Sparkles,
   X,
   Highlighter,
-  Layers,
 } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 
 import type { Slide } from "@/lib/api";
 import axios from "axios";
@@ -431,7 +428,7 @@ function ReaderToolbar({
       </p>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <span className="hidden items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary md:inline-flex">
-          <Sparkles className="size-3.5" />
+          <studyIcons.tutor className="size-5" />
           Emby tutor
         </span>
         <button
@@ -470,11 +467,11 @@ function PanelTabs({
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: "ai", label: "Emby", icon: Sparkles },
-    { id: "textbook", label: "Books", icon: BookOpenText },
-    { id: "videos", label: "Videos", icon: Play },
-    { id: "quiz", label: "Quiz", icon: ListChecks },
-    { id: "flashcards", label: "Cards", icon: Layers },
+    { id: "ai", label: "Emby", icon: studyIcons.tutor },
+    { id: "textbook", label: "Books", icon: studyIcons.read },
+    { id: "videos", label: "Videos", icon: studyIcons.video },
+    { id: "quiz", label: "Quiz", icon: studyIcons.quiz },
+    { id: "flashcards", label: "Cards", icon: studyIcons.flashcards },
   ];
   return (
     <div className="flex items-center justify-between border-b border-border px-3 py-2 gap-2">
@@ -562,7 +559,7 @@ function SelectionFab({
         onClick={onExplain}
         className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-[12px] font-medium text-primary-foreground hover:opacity-90"
       >
-        <Sparkles className="size-3.5" />
+        <studyIcons.tutor className="size-5" />
         Explain
       </button>
       <button
@@ -576,7 +573,7 @@ function SelectionFab({
         onClick={onQuiz}
         className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted"
       >
-        <ListChecks className="size-3.5" />
+        <studyIcons.quiz className="size-5" />
         Quiz me
       </button>
       <button

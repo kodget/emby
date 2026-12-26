@@ -116,7 +116,7 @@ export function PracticeSetup({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <WorkspaceHeader tone={mode === "HISTOLOGY" ? "peach" : "lime"} eyebrow={mode === "HISTOLOGY" ? "Look closer. See more." : "Find your rhythm under pressure"} title={copy.title} description={copy.blurb} />
+      <WorkspaceHeader symbol={copy.icon} divider="practical" tone="lime" eyebrow={mode === "HISTOLOGY" ? "Look closer. See more." : "Find your rhythm under pressure"} title={copy.title} description={copy.blurb} />
 
       {/* Allowance — the server's number, not a guess */}
       <div

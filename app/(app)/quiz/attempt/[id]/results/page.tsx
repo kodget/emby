@@ -3,7 +3,21 @@
 import { useEffect, useState, use, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Trophy, Target, Brain, ArrowRight, RefreshCw, BookOpen, Crown, CheckCircle, XCircle, AlertCircle, Clock, Layers, Sparkles } from "lucide-react";
+import {
+  Trophy,
+  Target,
+  Brain,
+  ArrowRight,
+  RefreshCw,
+  Crown,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Clock,
+  Layers,
+  Sparkles,
+} from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -301,7 +315,7 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
                 <Clock className="w-4 h-4" /> Class-head time limit
               </Badge>
               <Badge variant="secondary" className="px-3 py-1.5 text-sm gap-2 bg-primary/10 text-primary border-primary/20">
-                <BookOpen className="w-4 h-4" /> Saved answers
+                <studyIcons.saved className="w-4 h-4" /> Saved answers
               </Badge>
             </div>
           </motion.div>

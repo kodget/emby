@@ -94,7 +94,7 @@ export default function RosterPage() {
       <div className="min-h-screen py-6 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           {/* Header */}
-          <WorkspaceHeader className="mb-6" tone="peach" eyebrow="The people learning with you" title="Class Roster" description={profile?.set_name || "Find your classmates and the people keeping your class connected."} />
+          <WorkspaceHeader symbol="class" className="mb-6" tone="paper" eyebrow="The people learning with you" title="Class Roster" description={profile?.set_name || "Find your classmates and the people keeping your class connected."} />
 
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">

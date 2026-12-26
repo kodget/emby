@@ -81,7 +81,7 @@ export default function DecksPage() {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"><WorkspaceHeader eyebrow="The source of your next idea" title="Documents" description="A home for your class PDFs, presentations and notes. Open a document to read, ask questions and begin revising." /></div>
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"><WorkspaceHeader symbol="slides" eyebrow="The source of your next idea" title="Documents" description="A home for your class PDFs, presentations and notes. Open a document to read, ask questions and begin revising." /></div>
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className={`grid gap-8 ${canUpload ? "lg:grid-cols-3" : ""}`}>

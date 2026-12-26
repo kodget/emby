@@ -89,7 +89,7 @@ export function PracticeArena({
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader tone="lime" eyebrow="Turn knowing into doing" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `Your accuracy is ${Math.round(stats.accuracy * 100)}% over the last 30 days. Choose your next challenge.` : "Try a question, revisit a mistake, or step into a timed station. Every attempt tells you something."} />
+      <WorkspaceHeader symbol="quiz" tone="lime" eyebrow="Turn knowing into doing" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `Your accuracy is ${Math.round(stats.accuracy * 100)}% over the last 30 days. Choose your next challenge.` : "Try a question, revisit a mistake, or step into a timed station. Every attempt tells you something."} />
 
       {/* Coverage — the single most useful thing to know before practising. */}
       <section className="card-3d mt-5 flex items-center gap-4 p-4">

@@ -13,7 +13,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Users } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 
 import { Axo } from "@/components/brand/axo";
 import { FeatureIcon } from "@/components/brand/feature-icon";
@@ -136,7 +136,7 @@ export function JoinBattle({ className }: { className?: string }) {
                 {preview.host_name} · {preview.total_questions} question
                 {preview.total_questions === 1 ? "" : "s"} ·{" "}
                 <span className="inline-flex items-center gap-1">
-                  <Users className="size-3" />
+                  <studyIcons.class className="size-3" />
                   {preview.participants}
                 </span>
               </p>

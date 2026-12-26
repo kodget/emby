@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Loader2, Send, Sparkles } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { aiApi } from "@/lib/api";
 
 type Message = {
@@ -71,7 +72,7 @@ export function DeckAiChat({ deckId, title, pageNumber }: { deckId: string; titl
     <section className="flex h-full min-h-0 flex-col border-l border-gray-700 bg-gray-800 text-white" aria-label="Ask AI about this document">
       <header className="border-b border-gray-700 px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Sparkles className="size-4 text-blue-400" />
+          <studyIcons.tutor className="size-5 text-blue-400" />
           Ask Emby about this whole document
         </h2>
         <p className="mt-1 truncate text-xs text-gray-400">{title}</p>

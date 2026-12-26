@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Swords, Trophy, Sparkles, Plus } from "lucide-react";
+import { Trophy, Sparkles, Plus } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
 import { motion } from "framer-motion";
 
 export default function BrainstormingPage() {
@@ -51,7 +52,7 @@ export default function BrainstormingPage() {
               <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-indigo-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               
               <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                <Swords className="w-12 h-12 text-primary" />
+                <studyIcons.battle className="w-12 h-12 text-primary" />
               </div>
               
               <div className="space-y-2 relative z-10">
