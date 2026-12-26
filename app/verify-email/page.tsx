@@ -1,5 +1,7 @@
 "use client";
 
+import { AuthStudio } from "@/components/auth/auth-studio";
+
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -115,10 +117,10 @@ function VerificationContent() {
 
 export default function VerifyEmailPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+    <AuthStudio mode="account">
       <Suspense fallback={<p role="status">Loading email verification...</p>}>
         <VerificationContent />
       </Suspense>
-    </main>
+    </AuthStudio>
   );
 }
