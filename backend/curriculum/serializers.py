@@ -441,7 +441,7 @@ class SlideDeckListSerializer(ClassScopedRelationsMixin, serializers.ModelSerial
     class Meta:
         model = SlideDeck
         fields = [
-            'id', 'title', 'file_type', 'file_size',
+            'id', 'class_group', 'title', 'file_type', 'file_size',
             'processing_status', 'page_count',
             'uploaded_by', 'uploaded_by_name', 'created_at'
         ]

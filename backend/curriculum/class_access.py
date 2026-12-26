@@ -34,7 +34,9 @@ def upload_class(user):
 def visible(model, user):
     """A queryset that can safely be further narrowed by an endpoint."""
     qs = model.objects.all()
-    if content_admin(user):
+    # Platform administration has separate review endpoints. The ordinary
+    # study library, search and tutor always use one active class.
+    if model.__name__ == 'SpotStation' and content_admin(user):
         return qs
     group = member_class(user)
     if group is None:
@@ -62,6 +64,15 @@ def visible(model, user):
     direct = {'Subject', 'Slide', 'Material', 'SlideDeck'}
     if name in direct:
         qs = qs.filter(class_group=group)
+        if name != 'Subject':
+            qs = qs.filter(Q(asset__isnull=True) | Q(asset__class_group=group))
+        if name == 'SlideDeck':
+            from .models import Slide, SlidePage
+            # Exclude the whole document if any linked page or bank points
+            # outside its owner. Nested serializers also read deck.pages.
+            bad_pages = SlidePage.objects.filter(asset__isnull=False).exclude(asset__class_group=group)
+            return qs.exclude(pk__in=bad_pages.values('deck_id')).filter(
+                Q(curriculum_slide__isnull=True) | Q(curriculum_slide__in=visible(Slide, user)))
         if name in {'Slide', 'Material'}:
             for path in ('subject', 'block__subject', 'sub_block__block__subject'):
                 qs = qs.filter(Q(**{path + '__isnull': True}) | Q(**{path + '__class_group': group}))
@@ -75,6 +86,9 @@ def visible(model, user):
         'UserProgress': 'slide__class_group', 'UpcomingTest': 'subject__class_group',
     }
     if name in paths:
+        if name == 'SlidePage':
+            from .models import SlideDeck
+            return qs.filter(deck__in=visible(SlideDeck, user))
         if paths[name].startswith('slide__'):
             from .models import Slide
             return qs.filter(slide__in=visible(Slide, user))
@@ -88,11 +102,12 @@ def visible(model, user):
                          Q(sub_block__isnull=True, block__subject__class_group=group)).filter(
                              Q(block__isnull=True) | Q(block__subject__class_group=group))
     if name == 'QuizQuestion':
+        from .models import Slide, Material
         return qs.filter(subject__class_group=group).filter(
             Q(block__isnull=True) | Q(block__subject__class_group=group)
         ).filter(Q(sub_block__isnull=True) | Q(sub_block__block__subject__class_group=group)).filter(
-            Q(source_slide__isnull=True) | Q(source_slide__class_group=group)
-        ).filter(Q(source_material__isnull=True) | Q(source_material__class_group=group))
+            Q(source_slide__isnull=True) | Q(source_slide__in=visible(Slide, user))
+        ).filter(Q(source_material__isnull=True) | Q(source_material__in=visible(Material, user)))
     raise ValueError(f'No class scope defined for {name}')
 
 
@@ -147,8 +162,8 @@ def visible_attempts(user):
     """Fail closed for historical attempts containing foreign source questions."""
     from .models import QuizAttempt, QuizQuestion, Subject, Slide, Block, SubBlock, Topic
     qs = QuizAttempt.objects.filter(user=user)
-    if content_admin(user):
-        return qs
+    # Platform administration has separate review endpoints. The ordinary
+    # study library, search and tutor always use one active class.
     group = member_class(user)
     formal_ids = list(qs.filter(assessment__class_group=group).values_list('pk', flat=True)) if group else []
     snapshot_ids = list(qs.filter(snapshot_class=group).values_list('pk', flat=True)) if group else []

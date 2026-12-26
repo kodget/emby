@@ -9,7 +9,7 @@ import cloudinary.uploader
 import cloudinary.utils
 from rest_framework import serializers
 
-from .class_access import content_admin, member_class
+from .class_access import member_class
 from .models import MediaAsset
 
 logger = logging.getLogger(__name__)
@@ -116,9 +116,8 @@ class PrivateAssetSerializerMixin:
         request = self.context.get('request')
         if request and 'asset_id' in fields:
             qs = MediaAsset.objects.filter(delivery_type='authenticated')
-            if not content_admin(request.user):
-                group = member_class(request.user)
-                qs = qs.filter(class_group=group) if group else qs.none()
+            group = member_class(request.user)
+            qs = qs.filter(class_group=group) if group else qs.none()
             fields['asset_id'].queryset = qs
         return fields
 
