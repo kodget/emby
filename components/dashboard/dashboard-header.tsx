@@ -74,7 +74,7 @@ export function DashboardHeader({
             {mounted ? greeting() : "Welcome back"}
           </p>
 
-          <h1 className="mt-3 max-w-2xl font-editorial text-4xl font-medium leading-tight tracking-[-.04em] sm:text-5xl">
+          <h1 className="mt-3 max-w-2xl font-display text-4xl font-bold leading-tight tracking-[-.04em] sm:text-5xl">
             {message?.headline || fallbackHeadline}
           </h1>
 
@@ -94,7 +94,7 @@ export function DashboardHeader({
               </motion.p>
             )
           )}
-          <Link href="/courses" className="mt-5 inline-flex min-h-11 items-center gap-4 rounded-full bg-[#302843] py-2 pl-5 pr-3 text-xs font-semibold text-white hover:bg-primary">Open your library <ArrowUpRight className="size-6 rounded-full bg-white/15 p-1" /></Link>
+          <Link href="/courses" className="mt-5 inline-flex min-h-11 items-center gap-4 rounded-full bg-primary py-2 pl-5 pr-3 text-xs font-semibold text-white hover:bg-foreground">Open your library <ArrowUpRight className="size-6 rounded-full bg-white/15 p-1" /></Link>
         </div>
 
         {/* Axo waves from the corner at a size that suits the viewport, so the

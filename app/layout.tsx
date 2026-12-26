@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Sora, Geist_Mono, Fraunces } from "next/font/google";
+import localFont from "next/font/local";
 import { ReduxProvider } from "@/store/redux-provider";
 import { GoogleAuthProvider } from "@/components/auth/google-auth-provider";
 import { PwaRegister } from "@/components/pwa/pwa-register";
@@ -10,29 +10,28 @@ import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 import "./studio.css";
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: [
+    { path: "./fonts/Inter_400Regular.woff2", weight: "400" },
+    { path: "./fonts/Inter_700Bold.woff2", weight: "700" },
+  ],
   variable: "--font-inter",
   display: "swap",
 });
-const sora = Sora({
-  subsets: ["latin"],
-  variable: "--font-sora",
+
+const fraunces = localFont({
+  src: "./fonts/Fraunces_400Regular_Italic.woff2",
+  weight: "400",
+  style: "italic",
+  variable: "--font-fraunces",
   display: "swap",
-  weight: ["500", "600", "700"],
+  adjustFontFallback: "Times New Roman",
 });
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-  display: "swap",
-});
-const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap',
-  weight: ['400', '500', '600'], style: ['normal', 'italic'] });
 
 export const metadata: Metadata = {
-  title: "Emby, the study OS for medical students",
+  title: "Emby | Study tools for medical students",
   description:
-    "Course slides, an AI tutor that reads alongside you, past questions, timed quizzes, flashcards, and steeplechase practice. All in one place, made for BMS students.",
+    "Study your class slides, ask the AI tutor, make flashcards and practise for quizzes, histology and steeplechase exams with Emby.",
   icons: {
     icon: [{ url: "/favicon.ico" }, { url: "/icon.svg", type: "image/svg+xml" }],
     apple: "/apple-icon.png",
@@ -57,7 +56,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${sora.variable} ${geistMono.variable} ${fraunces.variable} bg-background`}
+      className={`${inter.variable} ${fraunces.variable} bg-background`}
     >
       <head>
         <script src="https://accounts.google.com/gsi/client" async defer></script>

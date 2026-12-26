@@ -9,7 +9,7 @@ export function AuthStudio({ children, mode = 'signin' }: { children: ReactNode;
       <Link href="/" className="flex w-fit items-center gap-3" aria-label="Emby home"><EmbyLogo /></Link>
       <div className="relative my-auto py-14">
         <p className="studio-eyebrow">A little clarity. Every day.</p>
-        <h2 className="mt-6 font-editorial text-[clamp(2.7rem,4.5vw,4.7rem)] font-normal leading-[1.06] tracking-[-.055em]">{mode === 'signup' ? <>A fresh page.<br /><em className="text-primary">A place to grow.</em></> : <>Good to have<br /><em className="text-primary">you here.</em></>}</h2>
+        <h2 className="mt-6 font-display text-[clamp(2.7rem,4.5vw,4.7rem)] font-bold leading-[1.06] tracking-[-.055em]">{mode === 'signup' ? <>A fresh page.<br /><em className="font-editorial text-primary">A place to grow.</em></> : <>Good to have<br /><em className="font-editorial text-primary">you here.</em></>}</h2>
         <p className="mt-6 max-w-sm text-sm leading-7 text-muted-foreground">Bring your curiosity. We’ll keep your notes, questions and next small steps together.</p>
         <div className="auth-notebook mt-10">
           <div className="flex items-center justify-between border-b border-foreground/10 pb-4"><span className="studio-eyebrow">Your study desk</span><span className="size-2 rounded-full bg-primary" /></div>

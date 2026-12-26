@@ -3,46 +3,30 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
-  Emby — "Bright Editorial".
-  A calm, warm paper canvas with crisp ink and one confident accent.
-  Reads like a beautifully set study journal, not a clinical terminal.
-  A strict semantic palette keeps color meaningful:
-
-    Indigo  -> Learning   (primary actions, focus, brand)
-    Emerald -> Mastery    (strong topics, correct answers)
-    Rose    -> Weakness   (wrong, weak topics, urgent timer)
-    Amber   -> Review     (needs-review, spaced-repetition due)
-
-  Display: Sora. Body: Inter. Data: Geist Mono.
-*/
-
+/* Emby, second edition. Keep colours for learning outcomes separate from brand accents. */
 :root {
-  /* Warm paper canvas + cool ink */
-  --background: oklch(0.986 0.005 95);    /* warm near-white */
-  --foreground: oklch(0.24 0.03 282);     /* cool ink, near-black */
+  --emby-ink: #1D1E2D;
+  --emby-violet: #594EDA;
+  --emby-paper: #F8F6EF;
+  --emby-lime: #E1EDB0;
+  --emby-lilac: #E9E5FA;
+  --emby-pencil: #5B5B68;
+  --emby-white: #FFFFFF;
 
-  /* Cards: clean white that lifts off the warm canvas */
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.03 282);
-
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.03 282);
-
-  /* Primary: confident indigo-violet (deliberately NOT medical blue) */
-  --primary: oklch(0.52 0.205 280);
-  --primary-foreground: oklch(0.99 0.004 280);
-
-  /* Secondary: soft lavender chip */
-  --secondary: oklch(0.955 0.013 285);
-  --secondary-foreground: oklch(0.32 0.04 285);
-
-  --muted: oklch(0.962 0.007 95);
-  --muted-foreground: oklch(0.475 0.022 285);
-
-  /* Accent: a quiet tinted surface for hovers (NOT a loud color) */
-  --accent: oklch(0.955 0.016 285);
-  --accent-foreground: oklch(0.3 0.045 285);
+  --background: var(--emby-paper);
+  --foreground: var(--emby-ink);
+  --card: var(--emby-white);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: var(--emby-violet);
+  --primary-foreground: var(--emby-white);
+  --secondary: var(--emby-lilac);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--foreground) 4%, var(--background));
+  --muted-foreground: var(--emby-pencil);
+  --accent: var(--emby-lilac);
+  --accent-foreground: var(--foreground);
 
   /* Destructive: rose-red (also "weakness") */
   --destructive: oklch(0.555 0.215 25);
@@ -51,16 +35,16 @@
   /* Hairline borders, ink at low alpha so they read on paper */
   --border: oklch(0.32 0.03 285 / 0.13);
   --input: oklch(0.32 0.03 285 / 0.2);
-  --ring: oklch(0.52 0.205 280);
+  --ring: var(--primary);
 
   /* Semantic learning-state tokens (tuned for contrast on light) */
-  --learning: oklch(0.52 0.205 280);   /* indigo (== primary) */
+  --learning: var(--primary);   /* violet (== primary) */
   --mastery:  oklch(0.55 0.13 162);    /* emerald */
   --weakness: oklch(0.555 0.215 25);   /* rose-red */
   --review:   oklch(0.62 0.15 66);     /* amber */
 
-  /* Chart palette: indigo, emerald, amber, rose, slate */
-  --chart-1: oklch(0.52 0.205 280);
+  /* Chart palette: violet, emerald, amber, rose, slate */
+  --chart-1: var(--primary);
   --chart-2: oklch(0.55 0.13 162);
   --chart-3: oklch(0.62 0.15 66);
   --chart-4: oklch(0.555 0.215 25);
@@ -69,25 +53,27 @@
   /* Generous radius — premium, soft surfaces */
   --radius: 1.1rem;
 
-  /* Sidebar: a faint lavender plane, distinct from the paper canvas */
-  --sidebar: oklch(0.975 0.009 286);
-  --sidebar-foreground: oklch(0.24 0.03 282);
-  --sidebar-primary: oklch(0.52 0.205 280);
-  --sidebar-primary-foreground: oklch(0.99 0.004 280);
-  --sidebar-accent: oklch(0.945 0.016 286);
-  --sidebar-accent-foreground: oklch(0.27 0.04 285);
+  /* Navigation */
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--primary);
   --sidebar-border: oklch(0.32 0.03 285 / 0.11);
-  --sidebar-ring: oklch(0.52 0.205 280);
+  --sidebar-ring: var(--primary);
 }
 
 @theme inline {
   /* Keep long study sessions readable; all pages share the same type system. */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), Arial, sans-serif;
+  --font-mono: var(--font-inter), Arial, sans-serif;
+  --font-serif: var(--font-inter), Arial, sans-serif;
+  --font-display: var(--font-inter), Arial, sans-serif;
   --font-editorial: var(--font-fraunces), Georgia, serif;
 
+  --color-lilac: var(--emby-lilac);
+  --color-highlight: var(--emby-lime);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -148,19 +134,18 @@
     @apply bg-background text-foreground antialiased;
     /* Comfortable body rhythm */
     font-size: 16px;
-    line-height: 1.6;
-    /* Atmospheric mesh: faint indigo + warm amber washes fixed behind all */
-    background-image:
-      radial-gradient(56% 42% at 84% -10%, color-mix(in oklab, var(--learning) 9%, transparent), transparent 62%),
-      radial-gradient(48% 40% at -6% 104%, color-mix(in oklab, var(--review) 8%, transparent), transparent 56%);
-    background-attachment: fixed;
-    background-repeat: no-repeat;
+    line-height: 1.5;
   }
   h1, h2, h3 {
-    font-family: var(--font-display);
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-family: var(--font-inter), Arial, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.03em;
     line-height: 1.2;
+  }
+  .font-editorial {
+    font-family: var(--font-fraunces), Georgia, serif;
+    font-weight: 400;
+    font-style: italic;
   }
   :where(button, a, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--ring);
@@ -251,7 +236,7 @@
     animation: shimmer 3s linear infinite;
   }
 
-  /* Ink -> indigo gradient text for hero headlines / accents */
+  /* Ink -> violet gradient text for hero headlines / accents */
   .text-gradient {
     background: linear-gradient(
       120deg,
@@ -286,7 +271,7 @@
     box-shadow: 0 0 10px 1px color-mix(in oklab, var(--primary) 50%, transparent);
   }
 
-  /* Reader highlight uses indigo */
+  /* Reader highlight uses violet */
   .ai-highlight {
     background: color-mix(in oklab, var(--learning) 16%, transparent);
     box-shadow: inset 0 -2px 0 0 color-mix(in oklab, var(--learning) 70%, transparent);
