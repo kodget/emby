@@ -4794,6 +4794,36 @@ test("practice validates topic, preselects class materials and resets dependent 
   await expect(start).toBeDisabled();
 });
 
+test("practice rejects conflicting links and offers an available difficulty in the same topic", async ({ page }) => {
+  let checks = 0;
+  await fixtures(page, async (route, url) => {
+    if (url.pathname !== "/api/quiz-attempts/practice-options/") return;
+    checks++;
+    await route.fulfill({ json: {
+      scope_label: "Anatomy · Upper limb · Hand · Bones",
+      available: { easy: 5, medium: 0, hard: 0 },
+    } });
+    return true;
+  });
+  const start = page.getByRole("button", { name: "Start practice", exact: true });
+  for (const query of [
+    "slide=practice-deck&subject=physiology",
+    "topic=missing&sub_block=hand",
+    "topic=" + topic.id + "&block=other",
+    "material=hand-notes&class_group=2",
+    "slide=practice-deck&slide=other",
+  ]) {
+    await page.goto("/quiz?" + query);
+    await expect(page.getByText(/unavailable in your class/)).toBeVisible();
+    await expect(start).toBeDisabled();
+  }
+  expect(checks).toBe(0);
+  await page.goto("/quiz?subject=anatomy&topic=" + topic.id + "&slide=practice-deck");
+  await page.getByRole("button", { name: "Try easy (5 available)" }).click();
+  await expect(page.getByRole("combobox", { name: "Uploaded material" })).toHaveValue("slide:practice-deck");
+  await expect(start).toBeEnabled();
+});
+
 const clinicalProfile = { ...profile, study_phase: "clinical", study_stage: "path_pharm", on_posting: true };
 test("study stage personalises desktop and mobile tools, and a posting stays independent", async ({
   page,

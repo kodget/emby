@@ -41,6 +41,7 @@ export function DeckPractice({
   const [duration, setDuration] = useState("10");
   const [options, setOptions] = useState<{ params: typeof params; data: Counts } | null>(null);
   const [error, setError] = useState("");
+  const [invalidLink, setInvalidLink] = useState(false);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const source = missed ? "missed_questions" : "hierarchy";
@@ -56,10 +57,7 @@ export function DeckPractice({
           const initial = selectionFrom(c, new URLSearchParams(initialQuery));
           setCatalogue(c);
           select(initial || emptySelection);
-          if (c.group && !initial)
-            setError(
-              "This selection is unavailable in your class. Choose a course below or ask your class head to check the file’s course.",
-            );
+          setInvalidLink(Boolean(c.group && !initial));
         })
         .catch(() => {
           if (!controller.signal.aborted) setError("Could not load your class materials.");
@@ -143,6 +141,7 @@ export function DeckPractice({
     ) ?? [];
   function change(next: Selection) {
     setError("");
+    setInvalidLink(false);
     select(next);
   }
   return (
@@ -184,6 +183,11 @@ export function DeckPractice({
                 Manage class
               </Link>
             </div>
+            {invalidLink && (
+              <p role="alert" className="text-sm leading-6 sm:col-span-2">
+                This selection is unavailable in your class or the link has conflicting details. Choose a course to start again.
+              </p>
+            )}
             {!catalogue.subjects.length && (
               <p className="sm:col-span-2">Your class has no courses yet. Ask your class head to add one.</p>
             )}
@@ -332,7 +336,24 @@ export function DeckPractice({
                   : "Select a course, block and topic to see available questions."
                 : `${available} ${difficulty} question${available === 1 ? "" : "s"} available ${params?.slide ? "in this deck" : "for this selection"}.`}
             </p>
-            {available === 0 ? (
+            {available === 0 && summary && Object.values(summary.available).some((n) => n > 0) ? (
+              <div className="flex flex-wrap gap-x-4">
+                {(["easy", "medium", "hard"] as const).map((level) => {
+                  const total = summary.available[level];
+                  if (!total) return null;
+                  return (
+                    <button
+                      key={level}
+                      className="min-h-11 font-semibold underline"
+                      disabled={busy}
+                      onClick={() => setDifficulty(level)}
+                    >
+                      Try {level} ({total} available)
+                    </button>
+                  );
+                })}
+              </div>
+            ) : available === 0 ? (
               <p>
                 {missed
                   ? "No missed questions here. Try a different topic."
