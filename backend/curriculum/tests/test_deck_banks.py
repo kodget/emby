@@ -107,9 +107,11 @@ class DeckBankTests(DeckFixture, TestCase):
         asset = MediaAsset.objects.create(class_group=group, uploaded_by=self.user, public_id='foreign/page',
                                          resource_type='image', delivery_type='authenticated')
         self.deck.pages.update(asset=asset)
+        # A foreign asset makes the whole document invisible, even by direct ID.
+        self.assertEqual(self.endpoint(method='get', action='retrieve').status_code, 404)
         with patch('curriculum.tasks.generate_question_bank_task.delay') as queue, self.captureOnCommitCallbacks(execute=True):
             response = self.endpoint(data=self.selection)
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 404)
         self.deck.refresh_from_db()
         self.assertIsNone(self.deck.curriculum_slide_id)
         self.assertEqual(Slide.objects.count(), 1)
