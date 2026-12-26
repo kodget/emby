@@ -170,15 +170,30 @@ def visible_attempts(user):
     qs = qs.filter(assessment__isnull=True, snapshot_class__isnull=True)
     qs = scoped_optional_parents(qs, user, {'subject': Subject, 'block': Block,
         'sub_block': SubBlock, 'topic': Topic, 'slide': Slide})
-    question_ids = set(visible(QuizQuestion, user).values_list('pk', flat=True))
-    foreign_ids = set(QuizQuestion.objects.exclude(pk__in=question_ids).values_list('pk', flat=True))
-    allowed = []
-    for pk, ids, snapshots in qs.values_list('pk', 'question_ids', 'question_snapshots'):
-        if isinstance(ids, list) and all(isinstance(i, str) and (
-                i in question_ids if snapshots else i not in foreign_ids) for i in ids):
-            allowed.append(pk)
+    # Only check identifiers from this student's attempts. Avoid transferring
+    # the entire question bank (including other classes) on every answer.
+    candidates = []
+    referenced = set()
+    for pk, ids, snapshots in qs.values_list('pk', 'question_ids', 'question_snapshots').iterator():
+        if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+            continue
+        # The serializer displays snapshots, so they must describe exactly
+        # the authorized question list, in the order the attempt saved.
+        if snapshots and (not isinstance(snapshots, list)
+                          or not all(isinstance(q, dict) for q in snapshots)
+                          or [q.get('id') for q in snapshots] != ids):
+            continue
+        candidates.append((pk, ids, bool(snapshots)))
+        referenced.update(ids)
+    permitted = visible(QuizQuestion, user)
+    existing = set(QuizQuestion.objects.filter(pk__in=referenced).values_list('pk', flat=True))
+    allowed_ids = set(permitted.filter(pk__in=referenced).values_list('pk', flat=True))
+    foreign_ids = existing - allowed_ids
+    # Older read-only records may reference deleted questions.
+    allowed = [pk for pk, ids, saved in candidates
+               if (allowed_ids.issuperset(ids) if saved else foreign_ids.isdisjoint(ids))]
     ordinary = qs.filter(pk__in=allowed).exclude(
-        responses__question__in=QuizQuestion.objects.exclude(pk__in=question_ids))
+        responses__question__in=QuizQuestion.objects.exclude(pk__in=permitted))
     return QuizAttempt.objects.filter(user=user).filter(Q(pk__in=ordinary) | Q(pk__in=formal_ids) | Q(pk__in=snapshot_ids))
 
 

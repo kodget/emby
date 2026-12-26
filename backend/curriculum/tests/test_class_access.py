@@ -252,6 +252,14 @@ class ClassAccessTests(TestCase):
         self.assertEqual(self.request(QuizAttemptViewSet, action='retrieve', pk='old-attempt').status_code, 404)
         self.assertEqual(self.request(QuizAttemptViewSet, action='list').data, [])
 
+    def test_attempt_snapshots_must_match_the_authorized_question_list(self):
+        for i, ids in enumerate(([], ['question-0'])):
+            attempt = QuizAttempt.objects.create(id=f'mixed-{i}', user=self.users[0], question_ids=ids,
+                question_snapshots=[{'id': 'question-1', 'question_text': 'Other class'}])
+            response = self.request(QuizAttemptViewSet, action='retrieve', pk=attempt.pk)
+            self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.request(QuizAttemptViewSet, action='list').data, [])
+
     def test_malformed_cross_class_question_source_is_excluded(self):
         self.questions[0].source_slide = self.slides[1]
         self.questions[0].save()
