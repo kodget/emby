@@ -147,12 +147,14 @@ class ProductionRepairsTests(BankFixture, TestCase):
         reserve.assert_not_called()
         provider.assert_not_called()
 
-    @patch('curriculum.ai_views.slide_ai.generate_resources', return_value={'mcqs': [{'question': 'Practice'}], 'total_tokens': 1000})
+    @patch('curriculum.ai_views.slide_ai.generate_resources', return_value={
+        'textbooks': [{'title': 'Class reference'}], 'mcqs': [{'question': 'Practice'}], 'total_tokens': 1000})
     def test_purchased_credits_unlock_generation_until_exhausted(self, provider):
         CreditLot.objects.create(user=self.user, source=CreditSource.PURCHASE, original_amount=1, remaining_amount=1)
         with patch.object(CreditManager, 'ensure_daily_allocation'):
             response = self.request(ai_views.generate_mcqs, {'slide_id': self.slide.pk})
             self.assertEqual(response.status_code, 200, response.data)
+            self.assertEqual(response.data['mcqs'][0]['question'], 'Practice')
             self.assertEqual(response.data['balance'], 0)
             response = self.request(ai_views.generate_mcqs, {'slide_id': self.slide.pk, 'refresh': True})
             self.assertEqual(response.status_code, 402, response.data)

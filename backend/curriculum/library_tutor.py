@@ -5,7 +5,7 @@ from .class_access import visible
 from .models import SlideContent, SlideDeck, SlidePage
 
 
-def library_context(user, query, *, slide_filters=None):
+def library_context(user, query, *, slide_filters=None, matching_only=False):
     terms = set(re.findall(r"[a-z0-9]{3,}", query.lower())) - {
         'the', 'and', 'for', 'that', 'this', 'with', 'what', 'how', 'explain', 'please',
     }
@@ -20,10 +20,20 @@ def library_context(user, query, *, slide_filters=None):
             excerpt = text[start:start + 2200]
             words = set(re.findall(r"[a-z0-9]{3,}", (title + ' ' + excerpt).lower()))
             score = len(terms & words)
+            if matching_only and not score:
+                continue
             sequence += 1
             entry = (score, -sequence, {'kind': kind, 'id': str(pk), 'title': title,
                                       'page': page, 'text': excerpt})
-            if len(candidates) < 12:
+            if matching_only:
+                same = next((i for i, item in enumerate(candidates)
+                             if item[2]['kind'] == kind and item[2]['id'] == str(pk)), None)
+                if same is not None:
+                    if entry[:2] > candidates[same][:2]:
+                        candidates[same] = entry
+                        heapq.heapify(candidates)
+                    continue
+            if len(candidates) < (4 if matching_only else 12):
                 heapq.heappush(candidates, entry)
             elif entry[:2] > candidates[0][:2]:
                 heapq.heapreplace(candidates, entry)
