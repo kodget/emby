@@ -1601,6 +1601,10 @@ export const quizApi = {
 
   // Create a new quiz attempt with full configuration
   createQuizAttempt: async (config: {
+    class_group?: number;
+    sub_block?: string;
+    all_topics?: boolean;
+    material?: string;
     subject?: string;
     block?: string;
     topic?: string;
@@ -1617,6 +1621,10 @@ export const quizApi = {
   }): Promise<{ id: string; message: string }> => {
     // Transform the config to match backend expectations
     const payload = {
+      class_group: config.class_group,
+      sub_block: config.sub_block,
+      all_topics: config.all_topics,
+      material: config.material,
       subject: config.subject || null,
       block: config.block || null,
       topic: config.topic || null,

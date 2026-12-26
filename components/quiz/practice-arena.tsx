@@ -37,13 +37,9 @@ type Stats = {
 
 export function PracticeArena({
   onMissedQuestions,
-  creatingMissed,
-  onAdvanced,
   onPractice,
 }: {
   onMissedQuestions: () => void;
-  creatingMissed: boolean;
-  onAdvanced: () => void;
   onPractice: () => void;
 }) {
   const [stats, setStats] = useState<Partial<Stats>>({});
@@ -112,7 +108,7 @@ export function PracticeArena({
       </section>
 
       <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-        <ActionTile icon="quiz" title="Practise one deck" detail="Saved MCQs at your chosen difficulty" onClick={onPractice} />
+        <ActionTile icon="quiz" title="Choose what to practise" detail="By course, block, topic or file" onClick={onPractice} />
         <ActionTile
           icon="target"
           title="Your mistakes"
@@ -124,15 +120,7 @@ export function PracticeArena({
                 : "Nothing missed yet"
           }
           disabled={!loading && !stats.missed}
-          busy={creatingMissed}
           onClick={onMissedQuestions}
-        />
-
-        <ActionTile
-          icon="quiz"
-          title="Custom quiz"
-          detail="Pick subject, type and length"
-          onClick={onAdvanced}
         />
 
         <ActionTile
@@ -173,14 +161,7 @@ export function PracticeArena({
       <Link href="/quiz/mock" className="mt-3 block rounded-full border border-border bg-card py-3 text-center text-sm font-medium">
         Mock exam — course, module or submodule
       </Link>
-      <button
-        type="button"
-        onClick={onAdvanced}
-        className="press mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-border bg-card py-3 text-sm text-muted-foreground"
-      >
-        <Settings className="size-4" />
-        Advanced quiz configurator
-      </button>
+
     </div>
   );
 }

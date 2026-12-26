@@ -148,10 +148,10 @@ export default function CourseMaterialsPage() {
               </h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {slides.map((slide) => (
+                  <div key={slide.id} className="flex min-w-0 flex-col">
                   <Link
-                    key={slide.id}
                     href={`/read/${subjectId}/${slide.id}`}
-                    className="group rounded-2xl border border-border bg-card p-5 hover:border-primary/50 hover:shadow-lg transition-all"
+                    className="group block grow rounded-2xl border border-border bg-card p-5 hover:border-primary/50 hover:shadow-lg transition-all"
                   >
                     <div className="flex items-start gap-3 mb-3">
                       <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
@@ -174,6 +174,10 @@ export default function CourseMaterialsPage() {
                       </span>
                     </div>
                   </Link>
+                  <Link className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-primary hover:underline" href={`/quiz?slide=${encodeURIComponent(slide.id)}`}>
+                    <studyIcons.quiz className="size-4" /> Practise this file<span className="sr-only"> {slide.title}</span>
+                  </Link>
+                  </div>
                 ))}
               </div>
             </section>
@@ -187,10 +191,10 @@ export default function CourseMaterialsPage() {
               </h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {materials.map((material) => (
+                  <div key={material.id} className="flex min-w-0 flex-col">
                   <MaterialFileLink
-                    key={material.id}
                     id={material.id}
-                    className="group rounded-2xl border border-border bg-card p-5 hover:border-primary/50 hover:shadow-lg transition-all"
+                    className="group block grow rounded-2xl border border-border bg-card p-5 hover:border-primary/50 hover:shadow-lg transition-all"
                   >
                     <div className="flex items-start gap-3 mb-3">
                       <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
@@ -221,6 +225,10 @@ export default function CourseMaterialsPage() {
                       </span>
                     </div>
                   </MaterialFileLink>
+                  <Link className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-primary hover:underline" href={`/quiz?material=${encodeURIComponent(material.id)}`}>
+                    <studyIcons.quiz className="size-4" /> Practise this file<span className="sr-only"> {material.title}</span>
+                  </Link>
+                  </div>
                 ))}
               </div>
             </section>

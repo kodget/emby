@@ -177,7 +177,7 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
     <div className="min-h-screen bg-background flex flex-col">
       {/* Top Nav */}
       <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b px-4 py-3">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Sheet>
               <SheetTrigger asChild>
@@ -218,6 +218,7 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
             </AlertDialog>
           </div>
         </div>
+        {currentAttempt.configuration?.scope_label && <p className="mx-auto mt-2 max-w-6xl text-xs leading-5 text-muted-foreground wrap-anywhere">{currentAttempt.configuration.scope_label}</p>}
       </header>
       {error && <p role="alert" className="mx-auto max-w-3xl p-3 text-destructive">{error} Your last change was not saved. Select your answer again or retry submission.
         {Object.keys(drafts.current).length > 0 && <button className="ml-2 underline" onClick={() => void flushTheory()}>Retry saving written answers</button>}

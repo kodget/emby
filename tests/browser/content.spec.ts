@@ -41,6 +41,16 @@ const topic = {
   name: "Bones",
 };
 
+const catalogue = {
+  group: { id: 1, name: "Test School · Year 1" },
+  subjects: [subject, { id: "physiology", name: "Physiology" }],
+  blocks: [block], sub_blocks: [sub], topics: [topic],
+  files: [
+    { kind: "slide", id: "practice-deck", title: "Saved anatomy deck", subject: subject.id, block: block.id, sub_block: sub.id, topic: topic.id },
+    { kind: "material", id: "hand-notes", title: "Tutorial handout", subject: subject.id, block: block.id, sub_block: sub.id, topic: topic.id },
+  ],
+};
+
 async function fixtures(
   page: Page,
   handler?: (route: Route, url: URL) => Promise<boolean | void>,
@@ -69,6 +79,7 @@ async function fixtures(
     if (await handler?.(route, url)) return;
     const data: Record<string, unknown> = {
       "/auth/profile/": identity,
+      "/api/quiz-attempts/practice-catalogue/": catalogue,
       "/api/subjects/": [subject],
       "/api/blocks/": [block],
       "/api/credits/balance/": { balance: 20 },
@@ -314,18 +325,13 @@ test("deck practice shows shortages and sends only the chosen deck and difficult
 }) => {
   let starts = 0;
   await fixtures(page, async (route, url) => {
-    if (url.pathname === "/api/slides/") {
-      await route.fulfill({
-        json: [{ id: "practice-deck", title: "Saved anatomy deck" }],
-      });
-      return true;
-    }
     if (url.pathname === "/api/quiz-attempts/practice-options/") {
       expect(url.searchParams.get("slide")).toBe("practice-deck");
       await route.fulfill({
         json: {
           slide: "practice-deck",
           title: "Saved anatomy deck",
+          scope_label: "Year 1 · Anatomy · Upper limb · Hand · Bones · Saved anatomy deck",
           maximum: 20,
           available: { easy: 5, medium: 5, hard: 2 },
         },
@@ -336,6 +342,7 @@ test("deck practice shows shortages and sends only the chosen deck and difficult
       starts++;
       expect(route.request().postDataJSON()).toMatchObject({
         slide: "practice-deck",
+        subject: subject.id, block: block.id, topic: topic.id, class_group: 1,
         exam_type: "practice",
         configuration: { mcq_count: 2, theory_count: 0, difficulty: "hard" },
       });
@@ -398,7 +405,7 @@ test("reader and study session enter saved deck practice without generating ques
   await page.goto("/session?step=3");
   await page.getByRole("button", { name: "Start Practice Quiz" }).click();
   await expect(
-    page.getByRole("heading", { name: "Practise one deck", exact: true }),
+    page.getByRole("heading", { name: "Choose what to practise", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Start practice", exact: true }),
@@ -4744,4 +4751,36 @@ test("mobile study screens use the compact mark and keep patterns outside active
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await answer.press("Enter");
   await expect(card).toHaveAttribute("aria-expanded", "false");
+});
+
+test("practice validates topic, preselects class materials and resets dependent fields", async ({page})=>{
+  await fixtures(page,async (route,url)=>{
+    if(url.pathname==="/api/quiz-attempts/practice-options/"){
+      const params=url.searchParams;
+      expect(params.get("subject")).toBe("anatomy");
+      expect(params.get("class_group")).toBe("1");
+      expect(params.get("topic")).toBe(topic.id);
+      await route.fulfill({json:{scope_label:"Year 1 · Anatomy · Hand · Bones" + (params.has("material")?" · Tutorial handout":""),available:{medium:5}}});
+      return true;
+    }
+  });
+  await page.goto("/quiz?material=hand-notes");
+  const pick=(name:string)=>page.getByRole("combobox",{name,exact:true});
+  const start=page.getByRole("button",{name:"Start practice",exact:true});
+  await expect(page.getByText("Year 1 · Anatomy · Hand · Bones · Tutorial handout")).toBeVisible();
+  await expect(pick("Uploaded material")).toHaveValue("material:hand-notes");
+  await expect(start).toBeEnabled();
+  await pick("Course").selectOption("physiology");
+  for(const field of ["Block","Topic","Uploaded material"])await expect(pick(field)).toHaveValue("");
+  await expect(start).toBeDisabled();
+  await page.goto("/quiz");
+  await page.getByRole("button",{name:/Choose what to practise/}).click();
+  await pick("Course").selectOption("anatomy");
+  await pick("Block").selectOption("upper");
+  await expect(start).toBeDisabled();
+  await pick("Topic").selectOption("topic:"+topic.id);
+  await expect(start).toBeEnabled();
+  await page.goto("/quiz?slide=outside-class");
+  await expect(page.getByText(/unavailable in your class/)).toBeVisible();
+  await expect(start).toBeDisabled();
 });
