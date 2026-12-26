@@ -1877,6 +1877,8 @@ test("a three-segment sub-block course path opens materials and exposes slide te
         json: {
           total_pages: 1,
           can_reprocess: true,
+          // Without an index status the legacy API queues preparation automatically.
+          ai_index: { status: "failed" },
           text_extraction: { status: "failed", missing_pages: [1] },
           pages: [
             { page_number: 1, image_url: readerImage, width: 400, height: 300 },

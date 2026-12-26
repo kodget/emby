@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { BookOpenCheck, Check, Clock3, ScanText } from "lucide-react";
+import { studyIcons } from "@/components/brand/study-icon";
+import { Check, Clock3, ScanText } from "lucide-react";
 import api from "@/lib/api";
 
 export function ExtractionNotice({ slideId, summary, aiIndex, canReprocess, canPrepare, onContentUpdate }: {
@@ -55,7 +56,7 @@ export function ExtractionNotice({ slideId, summary, aiIndex, canReprocess, canP
     return () => { stopped = true; clearTimeout(timer); };
   }, [slideId, complete, preparing, state, onContentUpdate]);
   if (complete) return <div role="status" aria-label="Study tools ready" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-emerald-200/60 bg-emerald-50/70 px-4 py-2 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-100">
-    <span className="inline-flex items-center gap-1.5 font-semibold"><BookOpenCheck className="size-4" /> Ready for your study session</span>
+    <span className="inline-flex items-center gap-1.5 font-semibold"><studyIcons.read className="size-5" /> Ready for your study session</span>
     <span>{total ? `${total} pages indexed · ` : ""}Ask a question, make flashcards, or explore resources.</span>
   </div>;
   async function refresh() {
@@ -84,7 +85,7 @@ export function ExtractionNotice({ slideId, summary, aiIndex, canReprocess, canP
       <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">{waiting ? <Clock3 className="size-5" /> : <ScanText className="size-5" />}</span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-semibold tracking-tight">{waiting ? "Your progress is saved" : preparing || state === "pending" || state === "queued" ? "Read now. We’re preparing your study tools." : "Let’s finish preparing this document"}</p>
+          <p className="font-semibold tracking-tight">{waiting ? "Your progress is saved" : preparing || state === "pending" || state === "queued" ? "Ready to read. We’re preparing your study tools." : "Let’s finish preparing this document"}</p>
           {total ? <span className="rounded-full bg-muted px-2.5 py-1 text-xs tabular-nums">{processed} / {total} pages indexed</span> : null}
         </div>
         <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{waiting
@@ -100,7 +101,7 @@ export function ExtractionNotice({ slideId, summary, aiIndex, canReprocess, canP
     </div>
     {error && <p role="alert" className="mt-2">{error}</p>}
     {state === "queued" ? <p>Request saved. Processing queued; progress updates automatically while you read. <button className="min-h-11 underline" onClick={refresh}>Refresh extraction status</button></p>
-      : !preparing && (canPrepare ?? canReprocess) ? <button className="mt-1 underline disabled:opacity-60" disabled={state === "pending"} onClick={retry}>
+      : !preparing && (canPrepare ?? canReprocess) ? <button className="mt-1 min-h-11 underline disabled:opacity-60" disabled={state === "pending"} onClick={retry}>
         {state === "pending" ? "Queuing processing…" : "Retry AI preparation"}
       </button> : !preparing ? <p className="mt-1">Ask the uploader or class head to retry AI preparation.</p> : null}
   </div>;
