@@ -209,3 +209,56 @@ class PracticeConcurrencyTests(PracticeFixture, TransactionTestCase):
         self.assertEqual(LearningEvent.objects.filter(resource_id=pk).count(), 1)
         self.user.stats.refresh_from_db()
         self.assertEqual(self.user.stats.quizzes_taken, 1)
+
+
+class ScopedPracticeTests(PracticeFixture, TestCase):
+    def setUp(self):
+        super().setUp()
+        from curriculum.models import Block, Material, Topic
+        self.group = self.slide.class_group
+        self.block = Block.objects.create(id='arm', name='Upper limb', subject=self.slide.subject)
+        self.topic = Topic.objects.create(id='hand', name='Hand', block=self.block)
+        self.material = Material.objects.create(id='notes', title='Tutorial', material_type='pdf',
+            class_group=self.group, subject=self.slide.subject, block=self.block, topic=self.topic)
+        question = QuizQuestion.objects.filter(difficulty='medium').first()
+        question.pk = 'notes-question'
+        question.source_slide = None
+        question.source_material = self.material
+        question.block = self.block
+        question.source_type = 'manual'
+        question.bank_key = ''
+        question.question_text = 'A question from the hand tutorial'
+        question.save(force_insert=True)
+        self.selection = dict(class_group=self.group.pk, subject=self.slide.subject_id,
+                              block=self.block.pk, topic=self.topic.pk)
+        self.payload = {**self.selection, 'configuration': {'mcq_count': 1}}
+
+    def test_topic_and_file_match_the_count_and_snapshot(self):
+        for extra in ({}, {'material': 'notes'}):
+            response = self.api('practice_options', {**self.selection, **extra}, method='get')
+            self.assertEqual(response.data['available']['medium'], 1)
+            attempt = self.create(**extra)
+            self.assertEqual(attempt['question_ids'], ['notes-question'])
+            self.assertIn('Anatomy · Upper limb · Hand', attempt['configuration']['scope_label'])
+            self.assertEqual(attempt['configuration']['material'], extra.get('material'))
+
+    def test_reject_ambiguous_scope_stale_class_and_wrong_topic(self):
+        from curriculum.models import Topic
+        Topic.objects.create(id='elbow', name='Elbow', block=self.block)
+        for change in (dict(topic=None), dict(class_group=999), dict(material='notes', topic='elbow'),
+                       dict(slide=self.slide.pk), dict(slide=self.slide.pk, material='notes')):
+            self.assertEqual(self.api(data={**self.payload, **change}).status_code, 400)
+        self.assertEqual(self.create(topic=None, all_topics=True)['question_ids'], ['notes-question'])
+
+    def test_catalogue_contains_only_class_labels_and_no_file_urls(self):
+        from accounts.models import ClassGroup
+        from curriculum.models import Subject
+        other = ClassGroup.objects.create(school=self.group.school, set_name='Other', code='002244')
+        Subject.objects.create(id='other', name='Hidden', class_group=other)
+        result = self.api('practice_catalogue', method='get').data
+        self.assertEqual([s['name'] for s in result['subjects']], ['Anatomy'])
+        self.assertEqual({f['kind'] for f in result['files']}, {'slide', 'material'})
+        self.assertNotIn('file_url', str(result))
+        self.user.profile.class_group = None
+        self.user.profile.save()
+        self.assertEqual(self.api('practice_catalogue', method='get').data['files'], [])

@@ -1,4 +1,4 @@
-"""Single-deck practice assembled from saved, current banks; no provider calls."""
+"""Class-scoped practice assembled from saved, current banks; no provider calls."""
 import random
 import uuid
 from datetime import timedelta
@@ -9,14 +9,16 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from learning.bank_sources import usable_questions
-from .class_access import require_visible, visible
-from .models import Slide, QuizQuestion, QuizAttempt, QuizAttemptResponse, UserStats
+from .class_access import visible
+from . import practice_scope
+from .models import Slide, Material, QuizQuestion, QuizAttempt, QuizAttemptResponse, UserStats
 
 
-def pool(user, slide, difficulty, source='hierarchy'):
-    qs = visible(QuizQuestion, user).filter(
-        source_slide=slide, source_type='ai_generated', needs_review=False,
-        question_type='mcq', difficulty=difficulty).exclude(bank_key='')
+def pool(user, scope, source, difficulty=None):
+    parents, file, _ = scope
+    qs = practice_scope.questions(visible(QuizQuestion, user), parents, file).filter(question_type='mcq')
+    if difficulty:
+        qs = qs.filter(difficulty=difficulty)
     if source == 'missed_questions':
         qs = qs.filter(pk__in=QuizAttemptResponse.objects.filter(
             attempt__user=user, attempt__status__in=['submitted', 'auto_submitted'],
@@ -24,19 +26,24 @@ def pool(user, slide, difficulty, source='hierarchy'):
     # Defend against duplicate stems in imported/edited banks as well as duplicate IDs.
     seen, questions = set(), []
     for question in usable_questions(user, qs):
-        key = ' '.join(question.question_text.casefold().split())
+        key = (question.difficulty, ' '.join(question.question_text.casefold().split()))
         if key not in seen:
             seen.add(key)
             questions.append(question)
     return questions
 
 
-def options(user, slide_id, source='hierarchy'):
+def options(user, data):
+    source = data.get('question_source', 'hierarchy')
     if source not in ('hierarchy', 'missed_questions'):
-        raise ValidationError({'error': 'Choose saved questions or missed questions from one deck.'})
-    slide = require_visible(Slide, user, slide_id)
-    return {'slide': slide.pk, 'title': slide.title, 'maximum': 20,
-            'available': {d: len(pool(user, slide, d, source)) for d in ('easy', 'medium', 'hard')}}
+        raise ValidationError({'error': 'Choose saved questions or missed questions.'})
+    scope = practice_scope.resolve(user, data)
+    _, file, label = scope
+    available = dict(easy=0, medium=0, hard=0)
+    for question in pool(user, scope, source):
+        available[question.difficulty] += 1
+    return {'slide': file.pk if isinstance(file, Slide) else None, 'title': file.title if file else label,
+            'scope_label': label, 'maximum': 20, 'available': available}
 
 
 @transaction.atomic
@@ -50,30 +57,25 @@ def create(user, data):
         raise ValidationError({'error': 'Practice requires 1–20 MCQs and no theory questions.'})
     if difficulty not in ('easy', 'medium', 'hard') or source not in ('hierarchy', 'missed_questions'):
         raise ValidationError({'error': 'Choose a valid difficulty and saved or missed questions.'})
-    if not data.get('slide'):
-        raise ValidationError({'error': 'Select one deck for practice.'})
-    slide = require_visible(Slide, user, data['slide'])
-    # Same lock order as bank preparation/review: Slide first, then questions.
-    slide = Slide.objects.select_for_update().get(pk=slide.pk)
-    for field in ('subject', 'block', 'sub_block', 'topic'):
-        if data.get(field) and str(data[field]) != str(getattr(slide, field + '_id')):
-            raise ValidationError({'error': 'The selected course/module must match the deck.'})
+    scope = practice_scope.resolve(user, data, lock=True)
+    parents, file, label = scope
     timed, duration = data.get('is_timed', False), data.get('duration_minutes')
     if type(timed) is not bool or (timed and (type(duration) is not int or not 1 <= duration <= 180)):
         raise ValidationError({'error': 'Timed practice needs a whole-number duration of 1–180 minutes.'})
     if not timed and duration is not None:
         raise ValidationError({'error': 'Untimed practice must not include a duration.'})
-    questions = pool(user, slide, difficulty, source)
+    questions = pool(user, scope, source, difficulty)
     if len(questions) < count:
-        raise ValidationError({'error': f'Only {len(questions)} {difficulty} questions are available in this deck.',
+        raise ValidationError({'error': f'Only {len(questions)} {difficulty} questions are available for this selection.',
                                'available': len(questions), 'requested': count, 'code': 'insufficient_questions'})
     questions = random.sample(questions, count)
     from .serializers import QuizQuestionSerializer
     snapshots = [dict(QuizQuestionSerializer(q).data, bank_key=q.bank_key) for q in questions]
     return QuizAttempt.objects.create(
         id=f'practice-{uuid.uuid4().hex}', user=user, exam_type='practice',
-        slide=slide, subject=slide.subject, block=slide.block, sub_block=slide.sub_block, topic=slide.topic,
-        configuration={'mcq_count': count, 'theory_count': 0, 'difficulty': difficulty, 'question_source': source},
+        slide=file if isinstance(file, Slide) else None, **parents,
+        configuration={'mcq_count': count, 'theory_count': 0, 'difficulty': difficulty, 'question_source': source,
+                       'scope_label': label, 'material': file.pk if isinstance(file, Material) else None},
         is_timed=timed, duration_minutes=duration, deadline=timezone.now() + timedelta(minutes=duration) if timed else None,
         question_ids=[q.pk for q in questions], question_snapshots=snapshots, mcq_total=count)
 
