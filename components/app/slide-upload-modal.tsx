@@ -2,6 +2,7 @@
 
 import { useRef, useState, useCallback, useEffect } from "react";
 import api from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { uploadIntent, uploadOwner, type UploadIntent } from "@/lib/upload-intent";
 import { motion, AnimatePresence } from "framer-motion";
 import { StudyIcon } from "@/components/brand/study-icon";
@@ -24,6 +25,17 @@ import {
   type SubBlockId,
   type Subject,
 } from "@/lib/curriculum";
+
+const choiceGrid = "mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2";
+
+function choiceStyle(selected: boolean) {
+  return cn(
+    "min-h-11 rounded-xl border px-3 py-2 text-sm [overflow-wrap:anywhere] transition-colors",
+    selected
+      ? "border-primary bg-primary text-primary-foreground"
+      : "border-border bg-background hover:border-primary/50",
+  );
+}
 
 export function SlideUploadModal() {
   const dispatch = useAppDispatch();
@@ -209,7 +221,7 @@ export function SlideUploadModal() {
           />
 
           <motion.div
-            className="relative z-10 w-full max-w-md rounded-t-3xl border border-border bg-card p-6 shadow-2xl sm:rounded-3xl"
+            className="relative z-10 max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}
@@ -238,7 +250,7 @@ export function SlideUploadModal() {
               <button
                 type="button"
                 onClick={reset}
-                className="flex size-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:text-foreground"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:text-foreground"
                 aria-label="Close"
               >
                 <X className="size-4" />
@@ -288,13 +300,13 @@ export function SlideUploadModal() {
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
-                <fieldset disabled={submitting} className="space-y-4">
+                <fieldset disabled={submitting} className="min-w-0 space-y-4">
                 {/* Subject Selection */}
                 <div>
                   <label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
                     Subject
                   </label>
-                  <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  <div className={choiceGrid}>
                     {curriculum.map((subj) => (
                       <button
                         key={subj.id}
@@ -304,11 +316,8 @@ export function SlideUploadModal() {
                           setSelectedBlock(null);
                           setSelectedSubBlock(null);
                         }}
-                        className={`rounded-xl border px-3 py-2 text-sm transition-colors ${
-                          selectedSubject === subj.id
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-background hover:border-primary/50"
-                        }`}
+                        aria-pressed={selectedSubject === subj.id}
+                        className={choiceStyle(selectedSubject === subj.id)}
                       >
                         {subj.title}
                       </button>
@@ -322,7 +331,7 @@ export function SlideUploadModal() {
                     <label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
                       Block
                     </label>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    <div className={choiceGrid}>
                       {blocks.map((blk) => (
                         <button
                           key={blk.id}
@@ -331,11 +340,8 @@ export function SlideUploadModal() {
                             setSelectedBlock(blk.id);
                             setSelectedSubBlock(null);
                           }}
-                          className={`rounded-xl border px-3 py-2 text-sm transition-colors ${
-                            selectedBlock === blk.id
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-border bg-background hover:border-primary/50"
-                          }`}
+                          aria-pressed={selectedBlock === blk.id}
+                          className={choiceStyle(selectedBlock === blk.id)}
                         >
                           {blk.title}
                         </button>
@@ -353,7 +359,7 @@ export function SlideUploadModal() {
                         (Optional)
                       </span>
                     </label>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    <div className={choiceGrid}>
                       {subBlocks.map((subBlk) => (
                         <button
                           key={subBlk.id}
@@ -361,11 +367,8 @@ export function SlideUploadModal() {
                           onClick={() => {
                             setSelectedSubBlock(subBlk.id);
                           }}
-                          className={`rounded-xl border px-3 py-2 text-sm transition-colors ${
-                            selectedSubBlock === subBlk.id
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-border bg-background hover:border-primary/50"
-                          }`}
+                          aria-pressed={selectedSubBlock === subBlk.id}
+                          className={choiceStyle(selectedSubBlock === subBlk.id)}
                         >
                           {subBlk.title}
                         </button>
@@ -405,7 +408,7 @@ export function SlideUploadModal() {
                           <StudyIcon name="slides"
                             className="size-8 text-primary"
                           />
-                          <p className="text-center text-sm font-medium">
+                          <p className="max-w-full text-center text-sm font-medium [overflow-wrap:anywhere]">
                             {file.name}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
