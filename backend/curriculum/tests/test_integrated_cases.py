@@ -20,6 +20,34 @@ class IntegratedCaseTests(BankFixture, TestCase):
                              dict(discipline=key, reasoning='Find this in the lecture.', citation=1)
                              for key in ['pharmacology', 'haematology']])
 
+    def test_five_distinct_processed_sources_and_original_page_numbers(self):
+        from curriculum.integrated_cases import DISCIPLINES
+        from curriculum.library_tutor import library_context
+        from curriculum.models import Slide, SlideContent, SlideDeck, SlidePage
+
+        group = self.slide.class_group
+        for i in range(5):
+            slide = Slide.objects.create(id=f'case-{i}', title=f'Focus lecture {i}',
+                subject=self.slide.subject, uploaded_by=self.user, class_group=group)
+            SlideContent.objects.create(slide=slide, is_extracted=True, content_data={'pages': [
+                {'text': 'Introduction'}, {}, {'text': f'Focus finding {i}'}]})
+        deck = SlideDeck.objects.create(id='assigned', title='Focus duplicate', file_type='pdf',
+            class_group=group, uploaded_by=self.user, processing_status='completed',
+            curriculum_slide=slide)
+        SlidePage.objects.create(deck=deck, slide_number=3, extracted_text='Focus finding 4')
+        SlideContent.objects.filter(slide=self.slide).update(
+            is_extracted=False, content_data={'text': 'Focus unfinished'})
+        context, sources, _ = library_context(self.user, 'focus', matching_only=True,
+                                              source_limit=len(DISCIPLINES))
+        self.assertEqual({s['id'] for s in sources}, {f'case-{i}' for i in range(5)})
+        self.assertEqual([s['page'] for s in sources], [3] * 5)
+        self.assertNotIn('unfinished', context)
+        self.assertNotIn('Introduction', context)
+        SlideContent.objects.filter(slide_id='case-0').update(is_extracted=False)
+        _, sources, _ = library_context(self.user, 'focus', matching_only=True,
+                                        source_limit=len(DISCIPLINES))
+        self.assertEqual(len(sources), 4)
+
     def generate(self, focus='specimen'):
         request = APIRequestFactory().post('/', {'focus': focus}, format='json')
         force_authenticate(request, self.user)

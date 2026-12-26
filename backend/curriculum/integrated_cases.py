@@ -59,7 +59,7 @@ def integrated_case(request):
     topic = request.data.get('focus')
     if not isinstance(topic, str) or not 2 <= len(topic.strip()) <= 120:
         return Response({'error': 'Enter a short study topic.'}, status=400)
-    context, sources, _ = library_context(user, topic, matching_only=True)
+    context, sources, _ = library_context(user, topic, matching_only=True, source_limit=len(DISCIPLINES))
     if not context:
         return Response({'error': 'No processed class slides match. Try a topic from your lectures.'}, status=409)
     try:
