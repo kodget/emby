@@ -24,41 +24,37 @@ function CoverQuestion() {
       <h3 className="mt-4 text-balance text-[clamp(1.35rem,2vw,1.75rem)] leading-tight">
         Which forearm bone sits on the thumb side?
       </h3>
-      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div className="mt-5 flex flex-wrap items-center gap-x-4">
         <button
           type="button"
           className="cover-button"
           onClick={() => setShown(!shown)}
           aria-expanded={shown}
           aria-controls="forearm-answer"
-          aria-label={shown ? 'Cover answer' : 'Reveal answer'}
+          aria-label={shown ? 'Radius. Cover answer' : 'Reveal answer'}
         >
-          <span className="cover-strip">
-            {shown ? (
-              <>
-                <RotateCcw size={18} /> Cover answer
-              </>
-            ) : (
+          <span className={cn('cover-strip', shown && 'answer-strip')}>
+            {!shown && (
               <>
                 <Eye size={18} /> Reveal answer
               </>
             )}
+            <span id="forearm-answer" aria-live="polite" className={shown ? undefined : 'sr-only'}>
+              {shown && 'Radius'}
+            </span>
+            {shown && <RotateCcw size={18} aria-hidden="true" />}
           </span>
         </button>
-        <span id="forearm-answer" aria-live="polite" className="font-bold">
-          {shown && <span className="cover-strip answer-strip">Radius</span>}
-        </span>
-      </div>
-      {shown && (
         <a
           className="inline-flex min-h-11 items-center text-xs text-primary underline underline-offset-4"
           href="https://openstax.org/books/anatomy-and-physiology/pages/8-2-bones-of-the-upper-limb"
+          aria-label="Source: OpenStax Anatomy and Physiology, section 8.2 (opens in a new tab)"
           target="_blank"
           rel="noopener noreferrer"
         >
-          OpenStax · Anatomy and Physiology, §8.2
+          Source
         </a>
-      )}
+      </div>
     </>
   );
 }
@@ -278,8 +274,8 @@ export function PracticePreview() {
               'flex min-h-14 w-full items-center gap-3 rounded-xl border p-3 text-left text-sm transition-colors',
               answer === index
                 ? index === 1
-                  ? 'border-[#638327] bg-highlight'
-                  : 'border-[#ba694b] bg-[#fff0e8]'
+                  ? 'border-mastery bg-highlight'
+                  : 'border-destructive bg-destructive/5'
                 : 'border-border hover:border-primary hover:bg-primary/5',
             )}
           >
