@@ -177,12 +177,14 @@ def visible_attempts(user):
     for pk, ids, snapshots in qs.values_list('pk', 'question_ids', 'question_snapshots').iterator():
         if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
             continue
-        # The serializer displays snapshots, so they must describe exactly
-        # the authorized question list, in the order the attempt saved.
-        if snapshots and (not isinstance(snapshots, list)
-                          or not all(isinstance(q, dict) for q in snapshots)
-                          or [q.get('id') for q in snapshots] != ids):
-            continue
+        # Older mocks may only have snapshots for some questions. Every
+        # snapshot shown by the serializer must still be in the checked list.
+        if snapshots:
+            selected = set(ids)
+            if not isinstance(snapshots, list) or not all(
+                    isinstance(q, dict) and isinstance(q.get('id'), str) and q['id'] in selected
+                    for q in snapshots):
+                continue
         candidates.append((pk, ids, bool(snapshots)))
         referenced.update(ids)
     permitted = visible(QuizQuestion, user)
