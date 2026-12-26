@@ -11,15 +11,15 @@
  *     old hamburger and slide-over sheet are gone and the two behaviours no longer fight.
  */
 
+import { EmbyLogo } from "@/components/brand/emby-logo";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
 import { PanelLeftClose, PanelLeftOpen, Home, BookOpen, Search, FileText, ListChecks, Timer, Microscope, Layers, Swords, Users, ChartNoAxesCombined, CalendarDays, Trophy, UserRound, Settings, Crown, Flame, type LucideIcon } from "lucide-react";
 
 import { Icon3D } from "@/components/brand/icon-3d";
-import { LOGO_MARK, type IconName } from "@/lib/brand";
+import { type IconName } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/store/hooks";
 
@@ -110,31 +110,17 @@ export function AppSidebar() {
       <div className="flex h-16 items-center gap-2.5 border-b border-sidebar-border px-4">
         <Link
           href="/dashboard"
-          className="press flex min-w-0 items-center gap-2.5"
+          className="press flex min-h-11 min-w-0 items-center justify-center group-data-[collapsed=true]:w-full"
           aria-label="Emby home"
         >
-          <Image
-            src={LOGO_MARK}
-            alt=""
-            width={36}
-            height={36}
-            priority
-            className="size-9 shrink-0 select-none"
-            draggable={false}
-          />
-          <span className="flex min-w-0 flex-col leading-none group-data-[collapsed=true]:hidden">
-            <span className="font-display text-lg font-semibold tracking-tight">Emby</span>
-            <span className="truncate text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-              Study studio
-            </span>
-          </span>
+          {collapsed ? <EmbyLogo variant="symbol" /> : <EmbyLogo className="w-[104px]" />}
         </Link>
 
         <button
           type="button"
           onClick={toggle}
           aria-label="Collapse sidebar"
-          className="press ml-auto flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground group-data-[collapsed=true]:hidden"
+          className="press ml-auto flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground group-data-[collapsed=true]:hidden"
         >
           <PanelLeftClose className="size-4" />
         </button>
@@ -144,7 +130,7 @@ export function AppSidebar() {
         type="button"
         onClick={toggle}
         aria-label="Expand sidebar"
-        className="press mx-auto mt-3 flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground group-data-[collapsed=false]:hidden"
+        className="press mx-auto mt-3 flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground group-data-[collapsed=false]:hidden"
       >
         <PanelLeftOpen className="size-4" />
       </button>

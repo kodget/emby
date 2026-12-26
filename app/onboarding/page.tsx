@@ -1,10 +1,10 @@
 "use client";
 
+import { EmbyLogo } from "@/components/brand/emby-logo";
 import { MONTHLY_PRICE_LABEL, YEARLY_PRICE_LABEL, formatNaira, yearlySavings } from "@/lib/pricing";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Stethoscope,
   Loader2,
   Users,
   GraduationCap,
@@ -289,16 +289,8 @@ export default function OnboardingPage() {
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20 p-4">
       <div className="mx-auto max-w-3xl py-8">
         {/* Header */}
-        <Link href="/" className="flex items-center justify-center gap-2 mb-8">
-          <span className="flex size-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Stethoscope className="size-5" />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="font-serif text-2xl">Emby</span>
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">
-              BMS Edition
-            </span>
-          </span>
+        <Link href="/" aria-label="Emby home" className="mx-auto mb-8 flex min-h-12 w-fit items-center">
+          <EmbyLogo />
         </Link>
 
         {/* Progress bar */}

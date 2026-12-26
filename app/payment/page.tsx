@@ -1,9 +1,10 @@
 'use client';
 
+import { EmbyLogo } from "@/components/brand/emby-logo";
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Stethoscope, Check, Loader2, CreditCard } from 'lucide-react';
+import { Check, Loader2, CreditCard } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -102,16 +103,8 @@ export default function PaymentPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20 p-4">
       <div className="mx-auto max-w-4xl py-8">
-        <Link href="/" className="flex items-center justify-center gap-2 mb-8">
-          <span className="flex size-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Stethoscope className="size-5" />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="font-serif text-2xl">Emby</span>
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">
-              BMS Edition
-            </span>
-          </span>
+        <Link href="/" aria-label="Emby home" className="mx-auto mb-8 flex min-h-12 w-fit items-center">
+          <EmbyLogo />
         </Link>
 
         <div className="grid gap-6 lg:grid-cols-3">

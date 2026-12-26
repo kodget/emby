@@ -1,5 +1,6 @@
 "use client";
 
+import { EmbyLogo } from "@/components/brand/emby-logo";
 import { useEffect, useState } from "react";
 import { canAccessAdmin } from "@/lib/guards";
 import { useRouter, usePathname } from "next/navigation";
@@ -100,7 +101,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         } flex flex-col overflow-y-auto`}
       >
         <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 shrink-0">
-          <span className="text-xl font-bold text-primary">EMBY Admin</span>
+          <span className="flex items-center gap-3 text-sm font-bold"><EmbyLogo className="w-24" /> Admin</span>
           <button className="lg:hidden" onClick={() => setSidebarOpen(false)}>
             <X className="w-5 h-5 text-gray-500" />
           </button>

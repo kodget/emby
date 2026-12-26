@@ -1,5 +1,6 @@
 "use client";
 
+import { EmbyLogo } from "@/components/brand/emby-logo";
 import { UserMenu } from "@/components/auth/user-menu";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -37,7 +38,10 @@ export function AppTopbar() {
 
   return (
     <>
-      <header className="studio-topbar sticky top-0 z-30 flex min-w-0 h-[72px] items-center gap-2 border-b border-border px-3 backdrop-blur-xl sm:px-6">
+      <header className="studio-topbar sticky top-0 z-30 flex min-w-0 h-[72px] items-center gap-1 border-b border-border px-2 sm:gap-2 backdrop-blur-xl sm:px-6">
+        <Link href="/dashboard" aria-label="Emby home" className="grid size-11 shrink-0 place-items-center md:hidden">
+          <EmbyLogo variant="symbol" className="w-6" />
+        </Link>
         {/* Search */}
         <GlobalSearch />
 

@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   description:
     "Course slides, an AI tutor that reads alongside you, past questions, timed quizzes, flashcards, and steeplechase practice. All in one place, made for BMS students.",
   icons: {
-    icon: "/icon.svg",
+    icon: [{ url: "/favicon.ico" }, { url: "/icon.svg", type: "image/svg+xml" }],
     apple: "/apple-icon.png",
   },
   manifest: "/manifest.json",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 // Next requires themeColor on the viewport export, not metadata. It also carries the
 // viewport-fit setting the app shell's safe-area padding depends on.
 export const viewport: Viewport = {
-  themeColor: "#6D4AFF",
+  themeColor: "#594EDA",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

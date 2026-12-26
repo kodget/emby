@@ -76,8 +76,6 @@ export function mascotSrc(pose: AxoPose, retina = false): string {
   return `${MASCOT_BASE}/${MASCOT_POSES[pose]}${retina ? "@2x" : ""}.webp`;
 }
 
-export const LOGO_MARK = "/brand/logo-mark.webp";
-
 /**
  * Which pose fits which part of the app.
  *

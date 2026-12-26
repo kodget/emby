@@ -1,9 +1,10 @@
 "use client";
 
+import { EmbyLogo } from "@/components/brand/emby-logo";
 import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Stethoscope, Check, Loader2, XCircle } from "lucide-react";
+import { Check, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { paymentApi } from "@/lib/api";
@@ -68,16 +69,8 @@ function PaymentSuccessContent() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/20 p-4">
       <div className="w-full max-w-md">
-        <Link href="/" className="flex items-center justify-center gap-2 mb-8">
-          <span className="flex size-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Stethoscope className="size-5" />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="font-serif text-2xl">Emby</span>
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">
-              BMS Edition
-            </span>
-          </span>
+        <Link href="/" aria-label="Emby home" className="mx-auto mb-8 flex min-h-12 w-fit items-center">
+          <EmbyLogo />
         </Link>
 
         <Card>

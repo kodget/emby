@@ -1,13 +1,12 @@
+import { EmbyLogo } from "@/components/brand/emby-logo";
 import type { ReactNode } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, BookOpen, Check, Layers, Sparkles } from 'lucide-react';
-import { LOGO_MARK } from '@/lib/brand';
 
 export function AuthStudio({ children, mode = 'signin' }: { children: ReactNode; mode?: 'signin' | 'signup' | 'account' }) {
   return <div className="auth-studio">
     <aside className="auth-story">
-      <Link href="/" className="flex w-fit items-center gap-3" aria-label="Emby home"><Image src={LOGO_MARK} width={38} height={38} alt="" priority /><span className="font-display text-2xl font-semibold tracking-tight">Emby.</span></Link>
+      <Link href="/" className="flex w-fit items-center gap-3" aria-label="Emby home"><EmbyLogo /></Link>
       <div className="relative my-auto py-14">
         <p className="studio-eyebrow">A little clarity. Every day.</p>
         <h2 className="mt-6 font-editorial text-[clamp(2.7rem,4.5vw,4.7rem)] font-normal leading-[1.06] tracking-[-.055em]">{mode === 'signup' ? <>A fresh page.<br /><em className="text-primary">A place to grow.</em></> : <>Good to have<br /><em className="text-primary">you here.</em></>}</h2>
@@ -20,7 +19,7 @@ export function AuthStudio({ children, mode = 'signin' }: { children: ReactNode;
       <Link href="/" className="flex w-fit min-h-11 items-center gap-3 text-xs text-muted-foreground">Explore Emby <ArrowUpRight className="size-4" /></Link>
     </aside>
     <main className="auth-form-area">
-      <Link href="/" className="mb-7 flex items-center gap-2 lg:hidden" aria-label="Emby home"><Image src={LOGO_MARK} width={32} height={32} alt="" /><span className="font-display text-xl font-semibold">Emby.</span></Link>
+      <Link href="/" className="mb-7 flex items-center gap-2 lg:hidden" aria-label="Emby home"><EmbyLogo /></Link>
       <div className="w-full max-w-md">{children}</div>
     </main>
   </div>;
