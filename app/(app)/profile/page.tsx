@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { studyFields, stages } from "@/lib/study-path";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi, statsApi, gamificationApi } from "@/lib/api";
@@ -75,6 +77,7 @@ export default function ProfilePage() {
           photoUrl: profileData.photo_url,
           school: profileData.school_name,
           setName: profileData.set_name,
+          ...studyFields(profileData),
           streak: profileData.streak,
           points: statsData?.points || 0,
           rank: statsData?.rank || 0,
@@ -439,6 +442,13 @@ export default function ProfilePage() {
           </div>
 
           {/* Class Info */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Study stage</CardTitle>
+              <CardDescription>{stages.find(s => s.id === profile.study_stage)?.label || "Choose your study stage"}{profile.on_posting && " · On clinical posting"}</CardDescription>
+            </CardHeader>
+            <CardContent><Button variant="outline" asChild><Link href="/study-path">Edit study stage</Link></Button></CardContent>
+          </Card>
           {profile.class_group && (
             <Card>
               <CardHeader>

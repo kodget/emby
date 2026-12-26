@@ -1,5 +1,7 @@
 "use client";
 
+import { StudyPathForm } from "@/components/pathways/study-path-form";
+import { studyFields, blankPath, hasPath } from "@/lib/study-path";
 import { EmbyLogo } from "@/components/brand/emby-logo";
 import { MONTHLY_PRICE_LABEL, YEARLY_PRICE_LABEL, formatNaira, yearlySavings } from "@/lib/pricing";
 import { useState, useEffect } from "react";
@@ -76,6 +78,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { toast } = useToast();
+  const [studyPath, setStudyPath] = useState(blankPath);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [questions, setQuestions] = useState<OnboardingQuestion[]>([]);
@@ -147,6 +150,10 @@ export default function OnboardingPage() {
       }
     }
 
+    if (step === 3 && !hasPath(studyPath)) {
+      setError("Choose your phase, study stage and posting status to continue.");
+      return;
+    }
     if (step < 4) {
       setStep(step + 1);
     }
@@ -186,6 +193,7 @@ export default function OnboardingPage() {
       );
 
       const data: Parameters<typeof onboardingApi.submitOnboarding>[0] = {
+        ...studyPath,
         class_role: role as "student" | "class_head" | "material_uploader",
         school_name: schoolName,
         set_name: setName,
@@ -195,11 +203,11 @@ export default function OnboardingPage() {
         responses: responsesArray,
       };
 
-      console.log("Submitting onboarding data:", data);
+
 
       const result = await onboardingApi.submitOnboarding(data);
 
-      console.log("Onboarding result:", result);
+
 
       // Update sessionStorage with new user data
       const updatedUser = { ...result.user, onboarding_completed: true };
@@ -215,6 +223,7 @@ export default function OnboardingPage() {
           photoUrl: updatedUser.photo_url,
           school: updatedUser.school_name,
           setName: updatedUser.set_name,
+          ...studyFields(updatedUser),
           backendRole: updatedUser.class_role,
           isVerifiedClassHead,
           isSignedIn: true,
@@ -429,14 +438,15 @@ export default function OnboardingPage() {
               <div className="space-y-6">
                 <div>
                   <h2 className="text-2xl font-bold mb-2">
-                    Tell us about yourself
+                    Your study stage
                   </h2>
                   <p className="text-muted-foreground">
-                    Help us personalize your experience
+                    Your answers shape the tools on your dashboard.
                   </p>
                 </div>
 
                 <div className="space-y-6">
+                  <StudyPathForm value={studyPath} onChange={setStudyPath} />
                   {questions.map((question) => (
                     <div key={question.id} className="space-y-3">
                       <Label>{question.question_text}</Label>
@@ -484,11 +494,6 @@ export default function OnboardingPage() {
                     </div>
                   ))}
 
-                  {questions.length === 0 && (
-                    <p className="text-center text-muted-foreground py-8">
-                      No questions available. Click continue to proceed.
-                    </p>
-                  )}
                 </div>
               </div>
             )}
@@ -570,7 +575,7 @@ export default function OnboardingPage() {
               </Button>
 
               {step < 4 ? (
-                <Button onClick={handleNext} disabled={loading}>
+                <Button onClick={handleNext} disabled={loading || (step === 3 && !hasPath(studyPath))}>
                   Continue
                 </Button>
               ) : (

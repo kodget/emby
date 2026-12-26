@@ -1,3 +1,4 @@
+import { studyFields } from "@/lib/study-path";
 import { useGoogleLogin } from "@react-oauth/google";
 import type { CredentialResponse } from "@react-oauth/google";
 import { useDispatch, useSelector } from "react-redux";
@@ -8,7 +9,8 @@ import { updateUserProfile, logout } from "@/store/user-slice";
 import type { UserRole } from "@/store/user-slice";
 import { statsApi } from "@/lib/api";
 
-type BackendUser = {
+type BackendUser = Partial<import("@/lib/study-path").StudyPath> & {
+  class_group?: number | null;
   id: string;
   name: string;
   email: string;
@@ -53,6 +55,7 @@ export function useAuth() {
 
         dispatch(
           updateUserProfile({
+            ...studyFields(backendUser),
             id: backendUser.id,
             name: backendUser.name,
             email: backendUser.email,
@@ -98,6 +101,7 @@ export function useAuth() {
       // Immediately restore from storage so UI doesn't block
       dispatch(
         updateUserProfile({
+          ...studyFields(backendUser),
           id: backendUser.id,
           name: backendUser.name,
           email: backendUser.email,

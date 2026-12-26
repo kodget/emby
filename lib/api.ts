@@ -1,3 +1,4 @@
+import type { StudyPath } from "./study-path";
 import axios from "axios";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -182,7 +183,7 @@ api.interceptors.response.use(
 // ==================== TYPES ====================
 
 // Auth Types - CORRECTED to match backend serializer
-export type UserProfile = {
+export type UserProfile = Partial<StudyPath> & {
   id: number;
   user_id: number;
   username: string;
@@ -641,7 +642,7 @@ export const authApi = {
   },
 
   // Update profile
-  updateProfile: async (data: {
+  updateProfile: async (data: Partial<StudyPath> & {
     first_name?: string;
     last_name?: string;
     photo_url?: string;
@@ -694,7 +695,7 @@ export const onboardingApi = {
   },
 
   // Submit onboarding
-  submitOnboarding: async (data: {
+  submitOnboarding: async (data: StudyPath & {
     class_role: "student" | "class_head" | "material_uploader";
     school_name: string;
     set_name: string;

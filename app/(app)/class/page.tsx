@@ -1,6 +1,7 @@
 "use client";
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { ClassMembership } from "@/components/pathways/class-membership";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { authApi, classApi, ClassGroup, UserProfile } from "@/lib/api";
@@ -52,13 +53,14 @@ export default function ClassPage() {
           <Card><CardContent className="space-y-4 pt-6"><p role="alert">{error}</p><Button onClick={loadData}>Try again</Button></CardContent></Card>
         ) : !classData ? (
           <Card><CardHeader><CardTitle>Join your class</CardTitle><CardDescription>Use the class code from your class head to see your class materials and announcements.</CardDescription></CardHeader>
-            <CardContent><Button asChild><Link href="/onboarding">Set up class membership</Link></Button></CardContent>
+            <CardContent>{profile && <ClassMembership profile={profile} />}</CardContent>
           </Card>
         ) : (
           <>
             <Card><CardHeader><CardTitle>{classData.set_name}</CardTitle><CardDescription>{classData.school_name}</CardDescription></CardHeader>
               <CardContent className="space-y-2"><p>{classData.member_count} class members</p>
                 <p>Class heads: {classData.class_heads.map(head => head.name || "Class head").join(", ") || "Awaiting approval"}</p>
+                {profile && <ClassMembership profile={profile} />}
                 {classData.code && <p>Class code: <strong className="font-mono">{classData.code}</strong></p>}
               </CardContent>
             </Card>

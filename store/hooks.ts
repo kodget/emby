@@ -35,6 +35,6 @@ export const useIsClassRep = () =>
 
 /** Reset content views when the signed-in account or class privileges change. */
 export const useContentSessionKey = () => useAppSelector((s) => JSON.stringify([
-  s.user.id, s.user.school, s.user.setName, s.user.isSignedIn,
+  s.user.id, s.user.classId, s.user.school, s.user.setName, s.user.isSignedIn,
   s.user.role, s.user.isVerifiedClassHead,
 ]));
