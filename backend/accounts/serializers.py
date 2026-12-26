@@ -114,6 +114,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         model = Profile
         fields = ['id', 'user_id', 'username', 'email', 'full_name', 'photo_url', 'class_role',
                   'school', 'school_name', 'set_name', 'class_group', 'class_code',
+                  'study_phase', 'study_stage', 'on_posting',
                   'subscription_tier', 'subscription_expires_at', 'is_premium',
                   'onboarding_completed', 'email_verified', 'class_head_verified',
                   'class_head_verification_requested', 'class_head_rejection_reason',
@@ -123,7 +124,20 @@ class ProfileSerializer(serializers.ModelSerializer):
                             'is_superuser', 'is_staff']
 
 
-class UpdateProfileSerializer(serializers.Serializer):
+class StudyPathSerializer(serializers.Serializer):
+    # Older clients may omit the whole group. Never infer a stage from a class name.
+    study_phase = serializers.ChoiceField(choices=Profile.Phase.choices, required=False)
+    study_stage = serializers.ChoiceField(choices=Profile.Stage.choices, required=False)
+    on_posting = serializers.BooleanField(required=False)
+
+    def validate(self, attrs):
+        fields = {'study_phase', 'study_stage', 'on_posting'}
+        if fields.intersection(attrs) and not fields.issubset(attrs):
+            raise serializers.ValidationError('Choose a phase, study stage and posting status together.')
+        return attrs
+
+
+class UpdateProfileSerializer(StudyPathSerializer):
     """Serializer for updating user profile"""
     first_name = serializers.CharField(max_length=150, required=False)
     last_name = serializers.CharField(max_length=150, required=False)
@@ -189,7 +203,7 @@ class OnboardingResponseSerializer(serializers.ModelSerializer):
         read_only_fields = ['created_at', 'updated_at']
 
 
-class OnboardingSubmitSerializer(serializers.Serializer):
+class OnboardingSubmitSerializer(StudyPathSerializer):
     """Submit all onboarding data at once"""
     class_role = serializers.ChoiceField(choices=['student', 'class_head', 'material_uploader'])
     school_name = serializers.CharField(max_length=200)

@@ -60,6 +60,9 @@ def complete_onboarding(user_id, data):
     profile.class_head_verification_requested = False
     profile.class_head_rejection_reason = ""
     profile.class_capabilities = []
+    for field in ('study_phase', 'study_stage', 'on_posting'):
+        if field in data:
+            setattr(profile, field, data[field])
     profile.onboarding_completed = True
     profile.save()
     # A stale mirror membership must not confer authority after registration.
