@@ -23,7 +23,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Crown } from "lucide-react";
 
 import AuthGuard from "@/components/auth/auth-guard";
 import { Axo, AxoEmpty, AxoLoader } from "@/components/brand/axo";
-import { Icon3D } from "@/components/brand/icon-3d";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 import { StatTile, SurfaceSkeleton } from "@/components/ui/surface";
 import { analyticsApi, type AnalyticsReport } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -126,25 +126,25 @@ function Report({ report }: { report: AnalyticsReport }) {
           value={pct(overview.accuracy)}
           hint={`${overview.correct} of ${overview.attempted}`}
           tone="primary"
-          icon={<Icon3D name="target" size="sm" />}
+          icon={<FeatureIcon name="target" size="sm" />}
         />
         <StatTile
           label="Scored items"
           value={overview.attempted.toLocaleString()}
           hint={`${overview.sessions} sessions`}
-          icon={<Icon3D name="quiz" size="sm" />}
+          icon={<FeatureIcon name="quiz" size="sm" />}
         />
         <StatTile
           label="Study time"
           value={`${Math.round(overview.study_minutes)} min`}
-          icon={<Icon3D name="planner" size="sm" />}
+          icon={<FeatureIcon name="calendar" size="sm" />}
         />
         <StatTile
           label="Active days"
           value={`${consistency.active_days}/${consistency.window_days}`}
           hint={`${consistency.current_streak}-day streak`}
           tone={consistency.active_rate >= 0.5 ? "mastery" : "review"}
-          icon={<Icon3D name="streak" size="sm" />}
+          icon={<FeatureIcon name="streak" size="sm" />}
         />
       </div>
 

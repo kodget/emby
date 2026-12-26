@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { StudyIcon } from '@/components/brand/study-icon';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { SearchPanel } from '@/components/search/search-panel';
 import { useContentSessionKey } from '@/store/hooks';
@@ -19,9 +19,9 @@ export function GlobalSearch() {
   }, []);
   return <>
     <button type="button" onClick={() => setOpen(true)} aria-label="Open global search"
-      className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-card px-3 text-left text-sm text-muted-foreground transition-colors hover:border-primary/50 sm:max-w-lg">
-      <Search className="size-4 shrink-0" aria-hidden="true" />
-      <span className="truncate sm:hidden">Search</span><span className="hidden truncate sm:block">Search your study library</span>
+      className="flex h-11 min-w-11 flex-1 items-center justify-center gap-2 sm:justify-start rounded-xl border border-input bg-card px-3 text-left text-sm text-muted-foreground transition-colors hover:border-primary/50 sm:max-w-lg">
+      <StudyIcon name="search" className="size-5 shrink-0" aria-hidden="true" />
+      <span className="hidden truncate min-[440px]:block sm:hidden">Search</span><span className="hidden truncate sm:block">Search your study library</span>
       <kbd className="ml-auto hidden shrink-0 rounded border border-border px-1.5 py-0.5 text-[11px] lg:block">Ctrl / ⌘ K</kbd>
     </button>
     <Dialog open={open} onOpenChange={setOpen}>

@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 import { Axo } from "@/components/brand/axo";
-import { Icon3D } from "@/components/brand/icon-3d";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 import { StatTile } from "@/components/ui/surface";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -58,16 +58,6 @@ export function DashboardHeader({
 
   return (
     <section className="studio-dashboard-welcome">
-      {/* Soft ambient wash behind the greeting */}
-      <div
-        aria-hidden="true"
-        className="ambient-orb pointer-events-none absolute -right-16 -top-24 size-72 rounded-full opacity-60 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, color-mix(in oklab, var(--primary) 32%, transparent), transparent 70%)",
-        }}
-      />
-
       <div className="relative flex items-center gap-4 p-6 sm:p-8">
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
@@ -106,24 +96,24 @@ export function DashboardHeader({
         <StatTile
           label="Streak"
           value={`${streak}d`}
-          icon={<Icon3D name="streak" size="sm" />}
+          icon={<FeatureIcon name="streak" size="sm" />}
           tone="review"
         />
         <StatTile
           label="XP"
           value={snapshot?.xp?.toLocaleString() ?? "—"}
-          icon={<Icon3D name="xp" size="sm" />}
+          icon={<FeatureIcon name="xp" size="sm" />}
           tone="primary"
         />
         <StatTile
           label="AI credits"
           value={snapshot?.creditsRemaining ?? "—"}
-          icon={<Icon3D name="credits" size="sm" />}
+          icon={<FeatureIcon name="credits" size="sm" />}
         />
         <StatTile
           label="Cards due"
           value={snapshot?.cardsDue ?? "—"}
-          icon={<Icon3D name="flashcards" size="sm" />}
+          icon={<FeatureIcon name="flashcards" size="sm" />}
           tone={snapshot?.cardsDue ? "weakness" : "mastery"}
         />
       </div>

@@ -15,7 +15,6 @@ import { Crown } from "lucide-react";
 import Link from "next/link";
 
 import { Axo, AxoEmpty, AxoLoader } from "@/components/brand/axo";
-import { Icon3D } from "@/components/brand/icon-3d";
 import { practiceApi, type PracticeMode, type PracticeOptions } from "@/lib/api";
 import { cn } from "@/lib/utils";
 

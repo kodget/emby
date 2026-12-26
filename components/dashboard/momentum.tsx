@@ -14,7 +14,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import { Icon3D } from "@/components/brand/icon-3d";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 import { DailyTracker, ProgressRing, Sparkline } from "@/components/ui/spark";
 import { analyticsApi, type AnalyticsReport } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -62,7 +62,7 @@ export function Momentum({ className }: { className?: string }) {
   return (
     <section className={cn("card-3d overflow-hidden", className)}>
       <div className="flex items-start gap-3 p-4 pb-3">
-        <Icon3D name="streak" size="sm" />
+        <FeatureIcon name="streak" size="sm" />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-[15px] leading-tight">Your momentum</h2>
           <p className="text-[11px] text-muted-foreground">Last 28 days</p>

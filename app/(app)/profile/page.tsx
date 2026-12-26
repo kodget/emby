@@ -20,7 +20,7 @@ import {
   Shield,
   Users,
 } from "lucide-react";
-import { Icon3D } from "@/components/brand/icon-3d";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 import { StatTile } from "@/components/ui/surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -432,20 +432,20 @@ export default function ProfilePage() {
               label="Streak"
               value={profile.streak ?? 0}
               tone="review"
-              icon={<Icon3D name="streak" size="sm" />}
+              icon={<FeatureIcon name="streak" size="sm" />}
             />
             <StatTile
               label="Points"
               value={stats?.points ?? 0}
               tone="primary"
-              icon={<Icon3D name="xp" size="sm" />}
+              icon={<FeatureIcon name="xp" size="sm" />}
             />
             <StatTile
               label="Rank"
               value={stats?.rank ? `#${stats.rank}` : "—"}
               hint={stats?.rank ? undefined : "Not ranked yet"}
               tone="mastery"
-              icon={<Icon3D name="target" size="sm" />}
+              icon={<FeatureIcon name="target" size="sm" />}
             />
           </div>
 

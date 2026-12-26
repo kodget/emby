@@ -17,7 +17,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 import { Axo } from "@/components/brand/axo";
-import { Icon3D } from "@/components/brand/icon-3d";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 import { learningApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -69,7 +69,7 @@ export function WeakTopics() {
   return (
     <section className="card-3d flex flex-col p-4">
       <div className="flex items-start gap-3">
-        <Icon3D name="target" size="sm" />
+        <FeatureIcon name="target" size="sm" />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-[15px] leading-tight">What to revise</h2>
           <p className="text-[11px] text-muted-foreground">Observed accuracy · last 30 days</p>

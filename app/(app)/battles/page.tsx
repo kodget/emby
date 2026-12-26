@@ -4,7 +4,7 @@ import Link from "next/link";
 import { BattlesDashboard } from "@/components/battles/battles-dashboard";
 import { JoinBattle } from "@/components/battles/join-battle";
 import { Axo } from "@/components/brand/axo";
-import { Icon3D } from "@/components/brand/icon-3d";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 
 export const metadata = {
   title: "Brain Battles | Emby",
@@ -32,7 +32,7 @@ export default function BattlesPage() {
             href="/battles/create"
             className="press card-3d card-3d-hover flex items-center gap-3 p-4"
           >
-            <Icon3D name="brain" size="md" />
+            <FeatureIcon name="battle" size="md" />
             <span className="min-w-0 flex-1">
               <span className="block font-display text-[15px] font-semibold">
                 Host a battle

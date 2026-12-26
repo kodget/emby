@@ -4,20 +4,14 @@ import { EmbyLogo } from "@/components/brand/emby-logo";
 import { UserMenu } from "@/components/auth/user-menu";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faBell,
-  faFire,
-  faWandSparkles,
-  faCloudArrowUp,
-} from "@fortawesome/free-solid-svg-icons";
+import { StudyIcon } from "@/components/brand/study-icon";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { openUploadModal } from "@/store/uploads-slice";
 import { SlideUploadModal } from "@/components/app/slide-upload-modal";
 import { NotificationsDropdown } from "@/components/app/notifications-dropdown";
 import { GlobalSearch } from "@/components/app/global-search";
 import { useFeatureAccess } from "@/hooks/use-feature-access";
-import { Crown } from "lucide-react";
+import { Crown, Flame } from "lucide-react";
 import { canUploadMaterials } from "@/lib/guards";
 import { useState, useEffect } from "react";
 import { GlobalCreditBar } from "@/components/credits/global-credit-bar";
@@ -45,7 +39,7 @@ export function AppTopbar() {
         {/* Search */}
         <GlobalSearch />
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {/* Upgrade prompt for free users */}
           {mounted && isFree && (
             <Link
@@ -62,13 +56,9 @@ export function AppTopbar() {
             type="button"
             aria-label="Ask AI tutor"
             onClick={() => setTutorOpen(true)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-primary/10 px-2 xl:px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors focus-visible:outline-2 focus-visible:outline-primary"
           >
-            <FontAwesomeIcon
-              icon={faWandSparkles}
-              className="size-3"
-              aria-hidden="true"
-            />
+            <StudyIcon name="tutor" size={20} />
             <span className="hidden xl:inline">Ask AI tutor</span>
           </button>
 
@@ -78,14 +68,10 @@ export function AppTopbar() {
               type="button"
               whileTap={{ scale: 0.93 }}
               onClick={() => dispatch(openUploadModal({}))}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-2 xl:px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
               aria-label="Upload slides"
             >
-              <FontAwesomeIcon
-                icon={faCloudArrowUp}
-                className="size-3"
-                aria-hidden="true"
-              />
+              <StudyIcon name="upload" size={20} />
               <span className="hidden xl:inline">Upload slides</span>
             </motion.button>
           )}
@@ -94,14 +80,10 @@ export function AppTopbar() {
           {mounted && (
             <Link
               href="/analytics"
-              className="hidden 2xl:inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium hover:border-primary/50 transition-colors"
+              className="hidden 2xl:inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2 xl:px-3 py-1.5 text-xs font-medium hover:border-primary/50 transition-colors"
               aria-label="Current streak"
             >
-              <FontAwesomeIcon
-                icon={faFire}
-                className="size-3 text-review"
-                aria-hidden="true"
-              />
+              <Flame className="size-5 text-review" strokeWidth={1.8} aria-hidden="true" />
               <span>{user.streak || 0}</span>
             </Link>
           )}

@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { Users } from "lucide-react";
 
 import { Axo } from "@/components/brand/axo";
-import { Icon3D } from "@/components/brand/icon-3d";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 import { battleApi, type BattleLookup } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +78,7 @@ export function JoinBattle({ className }: { className?: string }) {
   return (
     <section className={cn("card-3d p-5", className)}>
       <div className="flex items-start gap-3">
-        <Icon3D name="battle" size="md" />
+        <FeatureIcon name="battle" size="md" />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-base font-semibold">Join a battle</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">

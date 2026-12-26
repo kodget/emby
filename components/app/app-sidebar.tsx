@@ -16,50 +16,47 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
-import { PanelLeftClose, PanelLeftOpen, Home, BookOpen, Search, FileText, ListChecks, Timer, Microscope, Layers, Swords, Users, ChartNoAxesCombined, CalendarDays, Trophy, UserRound, Settings, Crown, Flame, type LucideIcon } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Flame } from "lucide-react";
+import { navigationIcons } from "./navigation-icons";
 
-import { Icon3D } from "@/components/brand/icon-3d";
-import { type IconName } from "@/lib/brand";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/store/hooks";
 
 const STORAGE_KEY = "emby.sidebar.collapsed";
-const NAV_ICONS: Record<string, LucideIcon> = { '/dashboard': Home, '/courses': BookOpen, '/search': Search, '/decks': FileText, '/quiz': ListChecks, '/steeplechase': Timer, '/histology': Microscope, '/flashcards': Layers, '/battles': Swords, '/class': Users, '/analytics': ChartNoAxesCombined, '/study-plan': CalendarDays, '/achievements': Trophy, '/community': Users, '/profile': UserRound, '/settings': Settings, '/premium': Crown, '/class/curriculum': Users };
 
 type NavItem = {
   label: string;
-  href: string;
-  icon: IconName;
+  href: keyof typeof navigationIcons;
   match?: RegExp;
 };
 
 const STUDY: NavItem[] = [
-  { label: "Home", href: "/dashboard", icon: "dashboard", match: /^\/dashboard$/ },
-  { label: "Learn", href: "/courses", icon: "read", match: /^\/(courses|read)/ },
-  { label: "Search", href: "/search", icon: "target", match: /^\/search/ },
-  { label: "Documents", href: "/decks", icon: "read", match: /^\/decks/ },
-  { label: "Practice", href: "/quiz", icon: "quiz", match: /^\/quiz/ },
-  { label: "Steeplechase", href: "/steeplechase", icon: "steeplechase", match: /^\/steeplechase/ },
-  { label: "Histology", href: "/histology", icon: "histology", match: /^\/histology/ },
-  { label: "Flashcards", href: "/flashcards", icon: "flashcards", match: /^\/flashcards/ },
-  { label: "Brain Battle", href: "/battles", icon: "battle", match: /^\/(battles|brainstorming)/ },
+  { label: "Home", href: "/dashboard", match: /^\/dashboard$/ },
+  { label: "Learn", href: "/courses", match: /^\/(courses|read)/ },
+  { label: "Search", href: "/search", match: /^\/search/ },
+  { label: "Documents", href: "/decks", match: /^\/decks/ },
+  { label: "Practice", href: "/quiz", match: /^\/quiz/ },
+  { label: "Steeplechase", href: "/steeplechase", match: /^\/steeplechase/ },
+  { label: "Histology", href: "/histology", match: /^\/histology/ },
+  { label: "Flashcards", href: "/flashcards", match: /^\/flashcards/ },
+  { label: "Brain Battle", href: "/battles", match: /^\/(battles|brainstorming)/ },
 ];
 
 const TOOLS: NavItem[] = [
-  { label: "My class", href: "/class", icon: "community", match: /^\/class(?:$|\/announcements|\/roster|\/exams)/ },
-  { label: "Analytics", href: "/analytics", icon: "analytics", match: /^\/analytics/ },
-  { label: "Study Plan", href: "/study-plan", icon: "planner", match: /^\/study-plan/ },
-  { label: "Achievements", href: "/achievements", icon: "target", match: /^\/achievements/ },
-  { label: "Community", href: "/community", icon: "community", match: /^\/community/ },
-  { label: "Profile", href: "/profile", icon: "profile", match: /^\/profile$/ },
-  { label: "Settings", href: "/settings", icon: "profile", match: /^\/settings$/ },
-  { label: "Premium", href: "/premium", icon: "premium", match: /^\/premium$/ },
+  { label: "My class", href: "/class", match: /^\/class(?:$|\/announcements|\/roster|\/exams)/ },
+  { label: "Analytics", href: "/analytics", match: /^\/analytics/ },
+  { label: "Study Plan", href: "/study-plan", match: /^\/study-plan/ },
+  { label: "Achievements", href: "/achievements", match: /^\/achievements/ },
+  { label: "Community", href: "/community", match: /^\/community/ },
+  { label: "Profile", href: "/profile", match: /^\/profile$/ },
+  { label: "Settings", href: "/settings", match: /^\/settings$/ },
+  { label: "Premium", href: "/premium", match: /^\/premium$/ },
 ];
 
 const CLASS_ITEM: NavItem = {
   label: "Class Management",
   href: "/class/curriculum",
-  icon: "community",
   match: /^\/class\/(curriculum|analytics)/,
 };
 
@@ -144,7 +141,7 @@ export function AppSidebar() {
 
       {/* Streak — a compact badge when collapsed, a card when open */}
       <div className="flex flex-col items-center gap-1 pb-4 group-data-[collapsed=false]:hidden" title={`${streak}-day streak`}>
-        <Icon3D name="streak" size="sm" />
+        <FeatureIcon name="streak" size="sm" />
         <span className="tabular text-xs font-semibold">{streak}</span>
       </div>
 
@@ -209,7 +206,7 @@ function NavLink({
   active: boolean;
   collapsed: boolean;
 }) {
-  const Icon = NAV_ICONS[item.href] || BookOpen;
+  const Icon = navigationIcons[item.href];
   return (
     <Link
       suppressHydrationWarning
@@ -221,7 +218,7 @@ function NavLink({
         "studio-nav-link press relative flex min-h-11 items-center rounded-xl text-[13px] transition-colors",
         collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2",
         active
-          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+          ? "bg-sidebar-accent font-bold text-sidebar-accent-foreground"
           : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
       )}
     >
@@ -232,8 +229,8 @@ function NavLink({
           transition={{ type: "spring", stiffness: 400, damping: 32 }}
         />
       )}
-      <span className={cn("shrink-0 transition-opacity", !active && "opacity-70 saturate-[0.6] group-hover:opacity-100 group-hover:saturate-100")}>
-        <Icon className="size-[18px]" strokeWidth={active ? 2 : 1.6} aria-hidden="true" />
+      <span className="shrink-0">
+        <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />
       </span>
       <span className="truncate group-data-[collapsed=true]:hidden">{item.label}</span>
     </Link>

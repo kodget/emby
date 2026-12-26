@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Play, Settings } from "lucide-react";
 
 import { Axo, AxoError, AxoLoader } from "@/components/brand/axo";
-import { Icon3D } from "@/components/brand/icon-3d";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 import { MiniBars } from "@/components/ui/spark";
 import { StatTile } from "@/components/ui/surface";
 import { flashcardApi, type Flashcard, type FlashcardStats } from "@/lib/api";
@@ -122,12 +122,12 @@ export function FlashcardStudio() {
               label="Due now"
               value={due}
               tone={due ? "review" : "mastery"}
-              icon={<Icon3D name="notification" size="sm" />}
+              icon={<FeatureIcon name="notification" size="sm" />}
             />
             <StatTile
               label="Total cards"
               value={total}
-              icon={<Icon3D name="flashcards" size="sm" />}
+              icon={<FeatureIcon name="flashcards" size="sm" />}
             />
             <StatTile
               label="Recall"
@@ -138,12 +138,12 @@ export function FlashcardStudio() {
               }
               hint={reviews ? `${reviews} reviews` : "No reviews yet"}
               tone="mastery"
-              icon={<Icon3D name="target" size="sm" />}
+              icon={<FeatureIcon name="target" size="sm" />}
             />
             <StatTile
               label="Decks"
               value={stats.decks?.length ?? 0}
-              icon={<Icon3D name="resource" size="sm" />}
+              icon={<FeatureIcon name="saved" size="sm" />}
             />
           </div>
 

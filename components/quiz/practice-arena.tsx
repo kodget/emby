@@ -21,7 +21,7 @@ import { motion } from "framer-motion";
 import { Settings } from "lucide-react";
 
 import { Axo } from "@/components/brand/axo";
-import { Icon3D } from "@/components/brand/icon-3d";
+import { FeatureIcon } from "@/components/brand/feature-icon";
 import { ProgressRing } from "@/components/ui/spark";
 import { analyticsApi, practiceApi, type PracticeEntitlement } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -204,7 +204,7 @@ function ActionTile({
 }) {
   const inner = (
     <>
-      <Icon3D name={icon} size="md" />
+      <FeatureIcon name={icon} size="md" />
       <span className="min-w-0 flex-1">
         <span className="block font-display text-[15px] leading-tight">{title}</span>
         <span className="mt-2 block text-[12px] leading-5 text-muted-foreground tabular">
