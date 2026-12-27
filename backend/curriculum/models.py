@@ -408,6 +408,8 @@ class CommunityPost(models.Model):
     
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='posts')
     class_group = models.ForeignKey('accounts.ClassGroup', on_delete=models.CASCADE, null=True, blank=True, related_name='community_posts')
+    # A missing class never grants visibility. Global sharing is always explicit.
+    is_global = models.BooleanField(default=False, db_index=True, editable=False)
     post_type = models.CharField(max_length=20, choices=POST_TYPES)
     content = models.TextField()
     
@@ -424,6 +426,14 @@ class CommunityPost(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(is_global=False) | models.Q(
+                    class_group__isnull=True, slide__isnull=True, sub_block__isnull=True, topic__isnull=True,
+                ),
+                name='global_posts_exclude_class_content',
+            )
+        ]
         ordering = ['-created_at']
 
     def __str__(self):

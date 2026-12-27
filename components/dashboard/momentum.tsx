@@ -50,7 +50,7 @@ export function Momentum({ className }: { className?: string }) {
     );
   }
 
-  if (state === "error" || !report) return null;
+  if (state === "error" || !report?.overview || !report.consistency || !Array.isArray(report.daily_activity)) return null;
 
   const days = report.daily_activity.map((d) => ({
     date: d.date,

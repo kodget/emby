@@ -450,15 +450,21 @@ export function Reader({
                 Previous
               </button>
 
-              <p className="text-muted-foreground">
-                Page{" "}
+              <p className="text-center text-xs text-muted-foreground sm:text-sm">
+                <span className="hidden min-[360px]:inline">Page </span>
                 <span className="font-medium text-foreground">
                   {currentSlideIndex + 1}
                 </span>{" "}
                 of {totalPages}
               </p>
 
-              <button
+              {slides.length > 0 && currentSlideIndex === slides.length - 1 && slides[currentSlideIndex]?.slideId === slide.id ? (
+                <Link href={"/quiz?slide=" + encodeURIComponent(slide.id)}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full bg-primary px-3 font-semibold text-primary-foreground hover:opacity-90"
+                  aria-label="Practise this lecture">
+                  Practise <ChevronRight className="size-4" />
+                </Link>
+              ) : <button
                 type="button"
                 disabled={!canNext}
                 onClick={() => goToPage(currentSlideIndex + 1)}
@@ -466,7 +472,7 @@ export function Reader({
               >
                 Next
                 <ChevronRight className="size-4" />
-              </button>
+              </button>}
             </nav>
           </div>
         </div>

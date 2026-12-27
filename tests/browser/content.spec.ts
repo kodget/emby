@@ -2588,8 +2588,8 @@ test("reader navigation saves immediately and resumes the saved page after reloa
   await expect(
     page
       .getByRole("navigation", { name: "Page navigation" })
-      .getByRole("button", { name: "Next" }),
-  ).toBeDisabled();
+      .getByRole("link", { name: "Practise this lecture" }),
+  ).toHaveAttribute("href", "/quiz?slide=reader-a");
   expect(
     minutes.every(
       (value) => Number.isInteger(value) && value >= 0 && value < 60,
@@ -3070,6 +3070,13 @@ test("standalone reading resumes, records visible time and restores the saved pa
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await expect.poll(() => writes.length).toBeGreaterThanOrEqual(2);
+  // Hiding the page flushes the last visible second. Wait for that request to
+  // settle before checking that time spent in the background is excluded.
+  await expect.poll(() => page.evaluate(() => {
+    const key = Object.keys(sessionStorage).find(k =>
+      k.startsWith("emby:deck-reading:") && k.endsWith(":timed-reader"));
+    return key ? JSON.parse(sessionStorage.getItem(key) || "[]").length : -1;
+  })).toBe(0);
   const before = writes.reduce((n, row) => n + row.seconds, 0);
   await page.clock.runFor(30000);
   expect(writes.reduce((n, row) => n + row.seconds, 0)).toBe(before);
@@ -5382,4 +5389,114 @@ test("achievement progress and a single reminder for due flashcards survive relo
   await expect(page.getByText("30 XP to Regular learner")).toBeVisible()
   await page.waitForLoadState("networkidle")
   await expect(page.getByText("3 flashcards are due today")).toHaveCount(0)
+})
+
+test("the last slide opens practice with this lecture selected", async ({ page }) => {
+  await page.setViewportSize({width: 320, height: 800});
+  await fixtures(page, readerResponse);
+  await page.goto("/read/anatomy/reader-a");
+  const nav=page.getByRole("navigation",{name:"Page navigation"});
+  const practise=nav.getByRole("link",{name:"Practise this lecture"});
+  await nav.getByRole("button",{name:"Next"}).click();
+  await expect(practise).toHaveCount(0);
+  await nav.getByRole("button",{name:"Next"}).click();
+  await expect(practise).toBeVisible();
+  await nav.getByRole("button",{name:"Previous"}).click();
+  await expect(practise).toHaveCount(0);
+  await nav.getByRole("button",{name:"Next"}).click();
+  await practise.click();
+  await expect(page).toHaveURL(/quiz\?slide=reader-a$/);
+});
+
+test("study home prioritises a permitted lecture, streak and due flashcards", async ({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await fixtures(page,async(route,url)=>{
+    const data: Record<string, unknown> = {
+      "/api/learning/dashboard/snapshot/":{credits:{remaining:12},xp:110,streak:7,cards_due:4},
+      "/api/progress/recent/":[
+        {slide:"other",completed:false,total_pages:8,current_page:5,last_accessed:"2026-11-10"},
+        {slide:"reader-a",completed:false,total_pages:3,current_page:2,last_accessed:"2026-11-09"}
+      ],
+      "/api/slides/other/":{id:"other",title:"Another class",class_group:2,subject:"anatomy"}
+    }
+    if(url.pathname in data){await route.fulfill({json:data[url.pathname]});return true}
+    return readerResponse(route,url)
+  })
+  await page.goto("/dashboard")
+  const start=page.getByRole("region",{name:"Study now"})
+  await expect(start.getByText("Lecture reader-a")).toBeVisible()
+  await expect(start.getByText("Page 2 of 3")).toBeVisible()
+  await expect(start.getByText("7-day streak")).toBeVisible()
+  await expect(start.getByText("4 due today")).toBeVisible()
+  await expect(start.getByText(/AI credits|Another class/)).toHaveCount(0)
+  await expect(start.getByRole("link",{name:"Continue reading"})).toHaveAttribute("href","/read/anatomy/reader-a")
+  await expect(page.getByRole("region",{name:"Your study day"}).getByRole("region",{name:"Daily agenda"})).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test("community keeps attachments in class, supports replies and surfaces global resources separately",async({page})=>{
+  await page.setViewportSize({width:360,height:840})
+  const paid={...profile,is_premium:true,subscription_tier:"premium"}
+  const row={id:14,post_type:"question",user:77,user_name:"Amina",content:"Can anyone explain the hand diagram?",likes_count:0,comments_count:0,comments:[],created_at:"2026-09-23T19:00:00Z"}
+  let posted:any
+  let audience=""
+  await fixtures(page,async(route,url)=>{
+    const root=url.pathname
+    if(root==="/api/slides/"){
+      await route.fulfill({json:[{class_group:1,id:"reader-a",subject:"anatomy",title:"Hand anatomy"},{class_group:2,id:"other",title:"Foreign slide",subject:"anatomy"}]})
+    }else if(root==="/api/community/14/like/"){
+      await route.fulfill({json:{liked:true,likes_count:1}})
+    }else if(root==="/api/community/14/comment/"){
+      await route.fulfill({json:{id:3,user:42,user_name:"Test",content:route.request().postDataJSON().content,created_at:row.created_at}})
+    }else if(root==="/api/community/"||root==="/api/community-global/"){
+      const global=root.includes("global")
+      if(route.request().method()==="POST"){
+        posted=route.request().postDataJSON();audience=root
+        await route.fulfill({json:{...row,...posted,id:19,user:42,user_name:"Test",is_global:global,slide_title:posted.slide?"Hand anatomy":null,slide_subject:posted.slide?"anatomy":null}})
+      }else await route.fulfill({json:global?[{...row,id:33,is_global:true,content:"What study groups are available across schools?"}]:[row]})
+    }else return readerResponse(route,url)
+    return true
+  },paid)
+  await page.goto("/community")
+  const thread=page.getByRole("article",{name:"Question by Amina"})
+  await thread.getByRole("button",{name:"Like",exact:true}).click()
+  await expect(thread.getByRole("button",{name:"Unlike"})).toBeVisible()
+  await thread.getByRole("button",{name:"Reply"}).click()
+  await thread.getByLabel("Write a reply").fill("Page two has a labelled drawing.")
+  await thread.getByLabel("Send reply").click()
+  await expect(thread.getByText("Page two has a labelled drawing.")).toBeVisible()
+  await thread.getByLabel("Bookmark post").click()
+  await page.getByRole("button",{name:"Saved",exact:true}).click()
+  await expect(thread).toBeVisible()
+  await page.getByRole("button",{name:"Share material"}).click()
+  await page.getByLabel("Post text").fill("Here is the diagram.")
+  await page.getByLabel("Attach a class file").selectOption("reader-a")
+  await expect(page.getByText("Foreign slide")).toHaveCount(0)
+  await page.getByRole("button",{name:"Post to my class"}).click()
+  await expect(page.getByRole("link",{name:/Hand anatomy/})).toHaveAttribute("href","/read/anatomy/reader-a")
+  expect(posted.slide).toBe("reader-a")
+  await page.getByRole("link",{name:"Global",exact:true}).click()
+  await expect(page.getByText("Discussions across medical schools")).toBeVisible()
+  await expect(page.getByText("Here is the diagram.")).toHaveCount(0)
+  await page.getByRole("button",{name:"Share material"}).click()
+  await expect(page.getByLabel("Attach a class file")).toHaveCount(0)
+  await page.getByLabel("Post text").fill("A useful revision guide.")
+  await page.getByLabel("Public study link").fill("https://example.org/revision")
+  await page.getByRole("button",{name:"Post to Global"}).click()
+  await expect(page.getByRole("link",{name:/example.org/})).toHaveAttribute("href","https://example.org/revision")
+  expect(audience).toBe("/api/community-global/")
+  expect(posted.slide).toBeUndefined()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
+
+test("a missing global API cannot send a post to the class endpoint",async({page})=>{
+  let fallback=false
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/community-global/"){await route.fulfill({status:404,json:{}});return true}
+    if(url.pathname==="/api/community/")fallback=true
+  })
+  await page.goto("/community?feed=global")
+  await expect(page.getByText("Global discussions aren’t available yet")).toBeVisible()
+  await expect(page.getByLabel("Post text")).toHaveCount(0)
+  expect(fallback).toBe(false)
 })

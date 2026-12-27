@@ -470,6 +470,10 @@ export type UserStats = {
 };
 
 export type CommunityPost = {
+  is_global?: boolean;
+  liked?: boolean;
+  slide_title?: string | null;
+  slide_subject?: string | null;
   id: number;
   user: number;
   user_name: string;
@@ -1516,57 +1520,67 @@ export const statsApi = {
 
 // ==================== COMMUNITY API ====================
 
-export const communityApi = {
-  getPosts: async (): Promise<CommunityPost[]> => {
-    const response = await api.get("/api/community/");
-    return response.data;
-  },
+export type CommunityAudience = "class" | "global";
+function feedApi(audience: CommunityAudience) {
+  const root = audience === "global" ? "/api/community-global/" : "/api/community/";
+  return {
+    getPosts: async (): Promise<CommunityPost[]> => {
+      const response = await api.get(root);
+      const rows: CommunityPost[] = response.data;
+      if (!Array.isArray(rows) || rows.some(post => Boolean(post.is_global) !== (audience === "global"))) {
+        throw new Error("Unexpected community audience");
+      }
+      return rows;
+    },
 
-  createPost: async (data: {
-    post_type: "achievement" | "question" | "discussion" | "resource";
-    content: string;
-    slide?: string;
-    topic?: string;
-  }): Promise<CommunityPost> => {
-    const response = await api.post("/api/community/", data);
-    return response.data;
-  },
+    createPost: async (data: {
+      post_type: "achievement" | "question" | "discussion" | "resource";
+      content: string;
+      slide?: string;
+      topic?: string;
+    }): Promise<CommunityPost> => {
+      const response = await api.post(root, data);
+      return response.data;
+    },
 
-  likePost: async (
-    postId: number,
-  ): Promise<{ liked: boolean; likes_count: number }> => {
-    const response = await api.post(`/api/community/${postId}/like/`);
-    return response.data;
-  },
+    likePost: async (
+      postId: number,
+    ): Promise<{ liked: boolean; likes_count: number }> => {
+      const response = await api.post(`${root}${postId}/like/`);
+      return response.data;
+    },
 
-  unlikePost: async (
-    postId: number,
-  ): Promise<{ liked: boolean; likes_count: number }> => {
-    const response = await api.post(`/api/community/${postId}/unlike/`);
-    return response.data;
-  },
+    unlikePost: async (
+      postId: number,
+    ): Promise<{ liked: boolean; likes_count: number }> => {
+      const response = await api.post(`${root}${postId}/unlike/`);
+      return response.data;
+    },
 
-  addComment: async (postId: number, content: string): Promise<PostComment> => {
-    const response = await api.post(`/api/community/${postId}/comment/`, {
-      content,
-    });
-    return response.data;
-  },
+    addComment: async (postId: number, content: string): Promise<PostComment> => {
+      const response = await api.post(`${root}${postId}/comment/`, {
+        content,
+      });
+      return response.data;
+    },
 
-  // Update post (owner only)
-  updatePost: async (
-    postId: number,
-    data: { content: string; post_type?: string },
-  ): Promise<CommunityPost> => {
-    const response = await api.put(`/api/community/${postId}/`, data);
-    return response.data;
-  },
+    // Update post (owner only)
+    updatePost: async (
+      postId: number,
+      data: { content: string; post_type?: string },
+    ): Promise<CommunityPost> => {
+      const response = await api.put(`${root}${postId}/`, data);
+      return response.data;
+    },
 
-  // Delete post (owner only)
-  deletePost: async (postId: number): Promise<void> => {
-    await api.delete(`/api/community/${postId}/`);
-  },
-};
+    // Delete post (owner only)
+    deletePost: async (postId: number): Promise<void> => {
+      await api.delete(`${root}${postId}/`);
+    },
+  };
+}
+export const communityApi = feedApi("class");
+export const globalCommunityApi = feedApi("global");
 
 // ==================== TESTS API ====================
 

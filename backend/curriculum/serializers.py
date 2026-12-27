@@ -292,6 +292,9 @@ class PostCommentSerializer(ClassScopedRelationsMixin, serializers.ModelSerializ
 
 class CommunityPostSerializer(ClassScopedRelationsMixin, serializers.ModelSerializer):
     user_name = serializers.CharField(source='user.first_name', read_only=True)
+    liked = serializers.BooleanField(read_only=True, default=False)
+    slide_title = serializers.CharField(source='slide.title', read_only=True, allow_null=True)
+    slide_subject = serializers.CharField(source='slide.subject_id', read_only=True, allow_null=True)
     user_photo = serializers.SerializerMethodField()
     comments = PostCommentSerializer(many=True, read_only=True)
     
@@ -299,12 +302,24 @@ class CommunityPostSerializer(ClassScopedRelationsMixin, serializers.ModelSerial
         model = CommunityPost
         fields = [
             'id', 'user', 'user_name', 'user_photo', 'post_type', 'content',
-            'slide', 'topic', 'likes_count', 'comments_count', 'comments',
+            'is_global', 'liked', 'slide_title', 'slide_subject', 'slide', 'topic', 'likes_count', 'comments_count', 'comments',
             'created_at', 'updated_at'
         ]
-        read_only_fields = ['user', 'likes_count', 'comments_count', 'created_at', 'updated_at']
+        read_only_fields = ['is_global', 'user', 'likes_count', 'comments_count', 'created_at', 'updated_at']
     
+    def validate(self, attrs):
+        view = self.context.get('view')
+        if getattr(view, 'global_feed', False):
+            if any(self.initial_data.get(k) not in (None, '') for k in
+                   ('slide', 'topic', 'sub_block', 'class_group')):
+                raise serializers.ValidationError('Class files and topics can only be shared with your class.')
+        if 'is_global' in self.initial_data:
+            raise serializers.ValidationError('Choose the audience when starting a new post.')
+        return attrs
+
     def get_user_photo(self, obj):
+        if obj.is_global:
+            return None
         if hasattr(obj.user, 'profile') and obj.user.profile.photo_url:
             return obj.user.profile.photo_url
         return None

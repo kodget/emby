@@ -11,7 +11,7 @@ from .views import (
     UserProgressViewSet,
     ScheduleItemViewSet,
     UserStatsViewSet,
-    CommunityPostViewSet,
+    CommunityPostViewSet, GlobalCommunityPostViewSet,
     UpcomingTestViewSet,
     get_weekly_study_data,
     log_study_time,
@@ -58,6 +58,7 @@ router.register(r'progress', UserProgressViewSet, basename='progress')
 router.register(r'schedule', ScheduleItemViewSet, basename='schedule')
 router.register(r'stats', UserStatsViewSet, basename='stats')
 router.register(r'community', CommunityPostViewSet, basename='community')
+router.register(r'community-global', GlobalCommunityPostViewSet, basename='community-global')
 router.register(r'tests', UpcomingTestViewSet, basename='test')
 router.register(r'decks', SlideDeckViewSet, basename='deck')
 router.register(r'challenges', FriendChallengeViewSet, basename='challenge')

@@ -208,7 +208,7 @@ function Calendar({
               >
                 <span
                   className={cn(
-                    "grid size-7 place-items-center rounded-full",
+                    "grid size-6 sm:size-7 place-items-center rounded-full",
                     today === key && "bg-primary text-white",
                   )}
                 >

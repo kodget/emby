@@ -8,7 +8,10 @@ import { Momentum } from "@/components/dashboard/momentum";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { SurfaceSkeleton } from "@/components/ui/surface";
 import { isEmailVerified } from "@/lib/guards";
-import { flashcardApi, statsApi, learningApi } from "@/lib/api";
+import Link from "next/link";
+import { Coins, Trophy } from "lucide-react";
+import { useContentSessionKey } from "@/store/hooks";
+import { learningApi } from "@/lib/api";
 
 const TodaySessionCard = lazy(() =>
   import("@/components/dashboard/today-session-card").then((m) => ({
@@ -54,6 +57,10 @@ type Snapshot = {
 };
 
 export default function DashboardPage() {
+  return <StudyHome key={useContentSessionKey()} />;
+}
+
+function StudyHome() {
   const [showBanner, setShowBanner] = useState(false);
   const [snapshot, setSnapshot] = useState<Partial<Snapshot>>({});
   const [loading, setLoading] = useState(true);
@@ -105,6 +112,10 @@ export default function DashboardPage() {
 
         <QuickActions />
         <Momentum />
+        <div className="flex flex-wrap items-center justify-end gap-x-5 text-xs font-medium text-muted-foreground">
+          <Link href="/achievements" className="inline-flex min-h-11 items-center gap-1.5 hover:text-primary"><Trophy size={15}/>{snapshot.xp?.toLocaleString() ?? "—"} XP</Link>
+          <Link href="/credits" className="inline-flex min-h-11 items-center gap-1.5 hover:text-primary"><Coins size={15}/>AI credits · {snapshot.creditsRemaining ?? "—"}</Link>
+        </div>
 
         <div className="grid gap-4 md:grid-cols-2">
           <Suspense fallback={<SurfaceSkeleton />}>

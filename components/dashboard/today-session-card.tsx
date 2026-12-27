@@ -2,18 +2,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Play, Megaphone, Clock } from "lucide-react";
-import { studyIcons } from "@/components/brand/study-icon";
 import {
-  aiApi,
   classApi,
   curriculumApi,
   progressApi,
   type Announcement,
   type ExamCountdown,
-  type UserProgress,
 } from "@/lib/api";
 import { getStoredProfile } from "@/lib/guards";
-import { isCurrentFile } from "@/lib/course-library";
 import { useContentSessionKey, useHydrated } from "@/store/hooks";
 import { StudyCalendar, dayKey } from "./study-calendar";
 
@@ -61,12 +57,9 @@ export function TodaySessionCard() {
 function StudyDay() {
   const [announcement, announce] = useState<Announcement>();
   const { exams, today } = useExams();
-  const [reading, resume] = useState<UserProgress & { subject: string }>();
   const [courses, showCourses] = useState<
     Awaited<ReturnType<typeof progressApi.getSubjectProgress>>
   >([]);
-  const [tips, recommend] =
-    useState<Awaited<ReturnType<typeof aiApi.getRecommendations>>>();
   useEffect(() => {
     let live = true;
     const group = getStoredProfile()?.class_group;
@@ -87,12 +80,6 @@ function StudyDay() {
         .catch(() => {});
     refresh();
     const timer = setInterval(refresh, 120000);
-    aiApi
-      .getRecommendations()
-      .then((r) => {
-        if (live) recommend(r);
-      })
-      .catch(() => {});
     Promise.all([curriculumApi.getSubjects(), progressApi.getSubjectProgress()])
       .then(([ss, progress]) => {
         if (live)
@@ -103,69 +90,11 @@ function StudyDay() {
           );
       })
       .catch(() => {});
-    progressApi
-      .getRecentProgress()
-      .then(async (rows) => {
-        const latest = rows
-          .filter(
-            (t) => !t.completed && t.slide && t.total_pages > t.current_page,
-          )
-          .sort(
-            (a, b) => Date.parse(b.last_accessed) - Date.parse(a.last_accessed),
-          )[0];
-        if (!latest || !live) return;
-        const slide = await curriculumApi.getSlide(latest.slide);
-        if (live && slide.subject && isCurrentFile(slide, latest.slide))
-          resume({
-            ...latest,
-            slide_title: slide.title,
-            subject: slide.subject,
-          });
-      })
-      .catch(() => {});
     return () => {
       live = false;
       clearInterval(timer);
     };
   }, []);
-  const steps = [
-    {
-      label: "Read",
-      value:
-        reading?.slide_title ||
-        tips?.slide_to_read?.title ||
-        "Open your class library",
-      href: reading
-        ? "/read/" +
-          encodeURIComponent(reading.subject) +
-          "/" +
-          encodeURIComponent(reading.slide)
-        : "/courses",
-      icon: studyIcons.read,
-    },
-    {
-      label: "Recall",
-      value: tips?.flashcards_due
-        ? tips.flashcards_due + " flashcards due"
-        : "Review flashcards",
-      href: "/flashcards",
-      icon: studyIcons.recall,
-    },
-    {
-      label: "Practise",
-      value: tips?.practice_topic || "Choose a topic",
-      href: "/quiz",
-      icon: studyIcons.quiz,
-    },
-    {
-      label: "Revisit",
-      value: tips?.missed_count
-        ? tips.missed_count + " questions missed"
-        : "Review past attempts",
-      href: tips?.missed_count ? "/quiz?practice=missed" : "/quiz/history",
-      icon: Clock,
-    },
-  ];
   return (
     <section
       aria-label="Your study day"
@@ -212,47 +141,17 @@ function StudyDay() {
           )}
         </div>
       )}
-      <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0">
-          <h2 className="font-display text-2xl font-bold">
-            What to study today
-          </h2>
-          {reading && (
-            <Link
-              className="mt-4 block rounded-2xl bg-foreground p-4 text-white"
-              href={steps[0].href}
-            >
-              <span className="text-xs text-highlight">Continue reading</span>
-              <strong className="my-1 block wrap-anywhere">
-                {reading.slide_title}
-              </strong>
-              <progress
-                aria-label="Reading progress"
-                className="w-full accent-lime-300"
-                value={reading.current_page}
-                max={reading.total_pages}
-              />
-              <span className="block text-xs">
-                Page {reading.current_page} of {reading.total_pages} ·{" "}
-                {reading.total_pages - reading.current_page} pages left
-              </span>
-            </Link>
-          )}
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {steps.map((s) => (
-              <Link
-                key={s.label}
-                href={s.href}
-                className="min-w-0 rounded-xl bg-secondary/60 p-3 hover:bg-lilac"
-              >
-                <s.icon className="mb-1 size-5 text-primary" />
-                <strong className="text-sm">{s.label}</strong>
-                <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                  {s.value}
-                </span>
-              </Link>
-            ))}
-          </div>
+          <h2 className="font-display text-xl font-bold">Your study plan</h2>
+          <StudyCalendar compact exams={exams} />
+        </div>
+        <div className="min-w-0">
+          <h2 className="font-display text-2xl font-bold">Guided study</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Read a lecture, review flashcards and practise questions in one
+            session.
+          </p>
           <Link
             href="/session"
             className="my-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-white"
@@ -260,10 +159,7 @@ function StudyDay() {
             <Play size={15} />
             Start guided session
           </Link>
-          <p className="text-sm text-muted-foreground">
-            Read a lecture, review flashcards and practise questions in one
-            session.
-          </p>
+
           {!!courses.length && (
             <details className="mt-3 text-sm">
               <summary className="cursor-pointer py-3 font-semibold">
@@ -290,7 +186,6 @@ function StudyDay() {
             </details>
           )}
         </div>
-        <StudyCalendar compact exams={exams} />
       </div>
     </section>
   );
