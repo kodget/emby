@@ -80,7 +80,7 @@ export function JoinBattle({ className }: { className?: string }) {
       <div className="flex items-start gap-3">
         <FeatureIcon name="battle" size="md" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-base font-semibold">Join a battle</h2>
+          <h2 className="font-display text-xl font-semibold">Join a battle</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Enter the code the host shared with you.
           </p>
@@ -113,7 +113,7 @@ export function JoinBattle({ className }: { className?: string }) {
         spellCheck={false}
         placeholder="ABC123"
         aria-describedby="battle-code-status"
-        className="mt-4 h-14 w-full rounded-xl border border-input bg-background text-center font-mono text-2xl font-semibold uppercase tracking-[0.35em] outline-none transition-colors focus:border-primary"
+        className="mt-4 h-14 w-full rounded-xl border-2 border-primary/40 bg-primary/5 text-center font-mono text-2xl font-semibold uppercase tracking-[0.35em] outline-none transition-colors focus:border-primary"
       />
 
       <div id="battle-code-status" aria-live="polite" className="mt-3 min-h-[3rem]">
@@ -179,7 +179,7 @@ export function BattleCode({ code, className }: { code: string; className?: stri
       <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
         Share this code
       </p>
-      <p className="mt-1.5 select-all font-mono text-4xl font-bold tracking-[0.3em] text-primary">
+      <p className="mt-1.5 select-all font-mono text-2xl sm:text-4xl font-bold tracking-[0.18em] text-primary">
         {code}
       </p>
       <button

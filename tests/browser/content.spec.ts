@@ -5322,3 +5322,40 @@ test("calendar shows timed activities, opens the selected date and records compl
   await page.getByRole("button",{name:"Add activity"}).click();
   await expect(page.getByLabel("Date",{exact:true})).toHaveValue("2027-01-14");
 });
+
+test("Brain Battle shows the five highest scores on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/api/battles/91/") {
+      await route.fulfill({ json: { id: 91, host: 42 } });
+      return true;
+    }
+  });
+  await page.routeWebSocket("ws://127.0.0.1:8600/ws/battle/91/**", (socket) => {
+    socket.send(
+      JSON.stringify({
+        type: "battle_state",
+        state: {
+          status: "completed",
+          current_question_index: 0,
+          total_questions: 1,
+        },
+        participants: [1, 2, 3, 4, 5, 6].map((id) => ({
+          id,
+          user_name: "Player " + id,
+          score: id * 100,
+        })),
+      }),
+    );
+  });
+  await page.goto("/battles/91");
+  await expect(page.getByText("Player 6 wins!")).toBeVisible();
+  const scores = page.getByRole("list").filter({ hasText: "600 pts" });
+  await expect(scores.getByRole("listitem")).toHaveCount(5);
+  await expect(scores.getByRole("listitem").last()).toContainText("200 pts");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});

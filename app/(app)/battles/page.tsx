@@ -1,4 +1,4 @@
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { Pattern } from "@/components/brand/pattern";
 import Link from "next/link";
 
 import { BattlesDashboard } from "@/components/battles/battles-dashboard";
@@ -11,20 +11,23 @@ export const metadata = {
   description: "Compete with your classmates in real-time quiz challenges.",
 };
 
-/**
- * Brain Battles.
- *
- * This page used to force its own dark theme (`bg-[#0a0a0a] text-white`), which fought
- * the rest of the app and broke in the viewer's light theme. It now uses the shared
- * design system like every other screen.
- *
- * Joining by code is the primary action, so it leads rather than sitting below the list.
- */
 export default function BattlesPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader symbol="battle" tone="ink" eyebrow="Learn together. Think faster." title="Brain Battles" description="Bring your classmates, pick a topic, and see what sticks. Faster correct answers score more." />
-
+      <section className="overflow-hidden rounded-3xl bg-[#201944] text-white">
+        <div className="flex items-center justify-between gap-3 p-5 sm:p-9">
+          <div>
+            <h1 className="font-display text-3xl font-bold sm:text-5xl">
+              Brain Battles
+            </h1>
+            <p className="mt-3 text-white/90">
+              Test your knowledge by competing with your classmates.
+            </p>
+          </div>
+          <Axo pose="celebrate" size="lg" />
+        </div>
+        <Pattern purpose="practical" scale={128} className="h-4" />
+      </section>
       <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_1.3fr]">
         <div className="space-y-4">
           <JoinBattle />
@@ -38,7 +41,7 @@ export default function BattlesPage() {
                 Host a battle
               </span>
               <span className="block text-xs text-muted-foreground">
-                Pick a topic and get a code to share
+                Create a quiz for your class
               </span>
             </span>
           </Link>

@@ -79,9 +79,9 @@ export function CreateBattle() {
   return (
     <form onSubmit={handleCreate} className="mx-auto max-w-3xl space-y-6 pb-12">
       <Button variant="ghost" asChild><Link href="/battles"><ArrowLeft className="mr-2 size-4" /> Brain Battles</Link></Button>
-      <div>
-        <h1 className="flex items-center gap-2 text-3xl font-bold"><Trophy className="size-8 text-primary" /> Host a Brain Battle</h1>
-        <p className="mt-2 text-muted-foreground">Create questions, share your game code, then start a timed quiz together.</p>
+      <div className="rounded-3xl bg-[#201944] p-6 text-white">
+        <h1 className="flex items-center gap-2 text-3xl font-bold"><Trophy className="size-8 text-[#cdff64]" /> Host a Brain Battle</h1>
+        <p className="mt-2 text-white/85">You’ll get a code to share with your classmates before the first question appears.</p>
       </div>
       <fieldset disabled={isSubmitting} className="space-y-6 rounded-2xl border bg-card p-5 sm:p-7">
         <div className="space-y-2"><Label htmlFor="battle-title">Battle title</Label><Input id="battle-title" value={title} onChange={e => setTitle(e.target.value)} maxLength={200} required placeholder="Friday anatomy showdown" /></div>
