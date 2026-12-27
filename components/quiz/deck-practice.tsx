@@ -10,6 +10,7 @@ import { StudyIcon } from "@/components/brand/study-icon";
 import {
   type Catalogue,
   type Selection,
+  deckLabel,
   emptySelection,
   getCatalogue,
   fileKey,
@@ -20,7 +21,7 @@ import {
 
 const control =
   "mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-base font-normal disabled:opacity-55";
-type Counts = { scope_label: string; available: Record<string, number> };
+type Counts = { slide?: string; scope_label: string; available: Record<string, number> };
 export function DeckPractice({
   initialQuery = "",
   missed = false,
@@ -66,7 +67,7 @@ export function DeckPractice({
   }, [initialQuery, revision, !!catalogue]);
 
   useEffect(() => {
-    if (!params) return;
+    if (!params || !catalogue) return;
     const controller = new AbortController();
     setOptions(null);
     setError("");
@@ -76,13 +77,19 @@ export function DeckPractice({
         signal: controller.signal,
       })
       .then(({ data }) => {
-        if (!controller.signal.aborted) setOptions({ params, data });
+        if (controller.signal.aborted) return;
+        if (catalogue.deckOnly) {
+          if (!params.slide || data.slide !== params.slide) throw new Error("Unexpected question bank");
+          data = { ...data, scope_label: deckLabel(catalogue, params.slide) };
+        }
+        if (!data.scope_label || !data.available) throw new Error("Missing question counts");
+        setOptions({ params, data });
       })
       .catch(() => {
         if (!controller.signal.aborted) setError("Could not check the question bank for this selection.");
       });
     return () => controller.abort();
-  }, [params, source, revision]);
+  }, [catalogue, params, source, revision]);
 
   const summary = options?.params === params ? options?.data : undefined;
   const available = summary?.available[difficulty] ?? null;
@@ -154,7 +161,9 @@ export function DeckPractice({
         tone="paper"
         eyebrow={missed ? "Review mistakes" : "Practice"}
         title={missed ? "Revisit missed questions" : "Choose what to practise"}
-        description="Pick a topic or narrow it down to one file. You’ll see what’s available before you start."
+        description={catalogue?.deckOnly
+          ? "Choose a topic, then pick one slide deck. You’ll see how many questions are ready before you start."
+          : "Pick a topic or narrow it down to one file. You’ll see what’s available before you start."}
       />
       {!catalogue && !error && <p role="status">Loading your class…</p>}
       {catalogue && !catalogue.group && (
@@ -263,7 +272,7 @@ export function DeckPractice({
                 disabled={!topic}
                 onChange={(e) => change({ ...selection, file: e.target.value })}
               >
-                <option value="">All matching questions</option>
+                <option value="">{catalogue.deckOnly ? "Choose a slide deck" : "All matching questions"}</option>
                 {files.map((f) => (
                   <option key={fileKey(f)} value={fileKey(f)}>
                     {f.title}
@@ -333,7 +342,9 @@ export function DeckPractice({
                   ? error
                     ? "Availability unknown."
                     : "Checking available questions…"
-                  : "Select a course, block and topic to see available questions."
+                  : catalogue.deckOnly && topic
+                    ? files.length ? "Choose a slide deck to see available questions." : "No slide decks here. Try another topic or block."
+                    : "Select a course, block and topic to see available questions."
                 : `${available} ${difficulty} question${available === 1 ? "" : "s"} available ${params?.slide ? "in this deck" : "for this selection"}.`}
             </p>
             {available === 0 && summary && Object.values(summary.available).some((n) => n > 0) ? (

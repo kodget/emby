@@ -5004,3 +5004,122 @@ test("class switch requires a code, reloads membership and drops old upload priv
   const current = await page.evaluate(() => JSON.parse(sessionStorage.getItem("user") || "{}"));
   expect(current).toMatchObject({ class_group: 2, class_role: "student", set_name: "Experience" });
 });
+
+const deckOnlyProfile = { ...profile };
+for (const key of ["study_phase", "study_stage", "on_posting"]) Reflect.deleteProperty(deckOnlyProfile, key);
+
+test("single-deck API requires an exact class deck and a matching question bank", async ({ page }) => {
+  const requests: string[] = [];
+  let starts = 0;
+  let wrongBank = true;
+  await fixtures(page, async (route, url) => {
+    requests.push(url.pathname);
+    const slide = { ...catalogue.files[0], class_group: 1 };
+    const lists: Record<string, unknown> = {
+      "/api/subjects/": [{ ...subject, class_group: 1 }, { id: "foreign", name: "Other course", class_group: 2 }],
+      "/api/blocks/": [{ ...block, sub_blocks: [{ ...sub, topics: [topic] }] }],
+      "/api/slides/": { results: [
+        slide,
+        { ...slide, id: "outside", title: "Other class", class_group: 2 },
+        { ...slide, id: "wrong-parent", title: "Broken ancestry", block: "elsewhere" },
+      ] },
+    };
+    if (lists[url.pathname]) {
+      await route.fulfill({ json: lists[url.pathname] });
+      return true;
+    }
+    if (url.pathname === "/api/quiz-attempts/practice-options/") {
+      expect(url.searchParams.get("slide")).toBe(slide.id);
+      await route.fulfill({ json: {
+        slide: wrongBank ? "outside" : slide.id, title: slide.title, available: { medium: 5 },
+      } });
+      return true;
+    }
+    if (url.pathname === "/api/quiz-attempts/" && route.request().method() === "POST") {
+      starts++;
+      expect(route.request().postDataJSON()).toMatchObject({
+        class_group: 1, subject: subject.id, block: block.id, sub_block: sub.id, topic: topic.id, slide: slide.id,
+      });
+      await route.fulfill({ json: { id: "practice-example" }, status: 201 });
+      return true;
+    }
+    if (url.pathname === "/api/quiz-attempts/practice-example/") {
+      await route.fulfill({ json: {
+        id: "practice-example", status: "in_progress", exam_type: "practice", is_timed: false,
+        subject_name: subject.name, block_name: block.name, topic_name: topic.name, slide_name: slide.title,
+        configuration: {}, responses: [], questions: [
+          { id: "q", question_type: "mcq", question_text: "Question one", option_a: "A", option_b: "B" },
+        ],
+      } });
+      return true;
+    }
+  }, deckOnlyProfile);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const pick = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const start = page.getByRole("button", { name: "Start practice", exact: true });
+  for (const query of ["slide=outside", "material=hand-notes"]) {
+    await page.goto("/quiz?" + query);
+    await expect(page.getByText(/unavailable in your class/)).toBeVisible();
+    await expect(start).toBeDisabled();
+  }
+  await expect(pick("Course").locator("option")).toHaveCount(2);
+  await pick("Course").selectOption(subject.id);
+  await pick("Block").selectOption(block.id);
+  await pick("Topic").selectOption("topic:" + topic.id);
+  await expect(start).toBeDisabled();
+  await expect(pick("Uploaded material").locator("option")).toHaveCount(2);
+  expect(requests).not.toContain("/api/quiz-attempts/practice-options/");
+  await pick("Uploaded material").selectOption("slide:practice-deck");
+  await expect(page.getByText(/Could not check the question bank/)).toBeVisible();
+  await expect(start).toBeDisabled();
+  wrongBank = false;
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByText("Test School · Year 1 · Anatomy · Upper limb · Hand · Bones · Saved anatomy deck")).toBeVisible();
+  await expect(start).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await start.click();
+  await expect(page.getByText("Anatomy · Upper limb · Bones · Saved anatomy deck")).toBeVisible();
+  expect(starts).toBe(1);
+  expect(requests).not.toContain("/api/quiz-attempts/practice-catalogue/");
+});
+
+test("a failed catalogue never falls back to legacy file lists", async ({ page }) => {
+  const requests: string[] = [];
+  await fixtures(page, async (route, url) => {
+    requests.push(url.pathname);
+    if (url.pathname === "/api/quiz-attempts/practice-catalogue/") {
+      await route.fulfill({ status: 403, json: {} });
+      return true;
+    }
+  });
+  await page.goto("/quiz?slide=practice-deck");
+  await expect(page.getByText(/Could not load your class materials/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start practice", exact: true })).toBeDisabled();
+  expect(requests).not.toContain("/api/slides/");
+});
+
+test("device study stage stays with its account and guided cases never request credits", async ({ page }) => {
+  const calls: string[] = [];
+  await fixtures(page, async (_route, url) => { calls.push(url.pathname); }, deckOnlyProfile);
+  await page.goto("/study-path");
+  await expect(page.getByText(/saved in this browser only/)).toBeVisible();
+  await page.getByRole("radio", { name: "Clinical", exact: true }).check();
+  await page.getByRole("radio", { name: /Path & Pharm/ }).check();
+  await page.getByRole("radio", { name: "No" }).check();
+  await page.getByRole("button", { name: "Save study stage" }).click();
+  await expect(page).toHaveURL(/dashboard/);
+  await page.goto("/integrated-cases");
+  await expect(page.getByRole("heading", { name: "Integrated cases" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Build a case" })).toHaveCount(0);
+  await page.getByLabel("Topic from your class slides").fill("Revision topic");
+  await page.getByLabel("Microbiology notes").fill("Clue one");
+  await expect(page.getByRole("heading", { name: "Revision topic" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Microbiology notes")).toHaveValue("");
+  await page.evaluate((user) => sessionStorage.setItem("user", JSON.stringify(user)), { ...deckOnlyProfile, id: 13, user_id: 43 });
+  await page.goto("/study-path");
+  await expect(page.getByRole("radio", { name: /Path & Pharm/ })).not.toBeChecked();
+  await expect(page.getByRole("link", { name: "Integrated cases" })).toHaveCount(0);
+  expect(calls).not.toContain("/auth/profile/update/");
+  expect(calls).not.toContain("/api/ai/integrated-case/");
+});

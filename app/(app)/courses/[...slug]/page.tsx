@@ -9,10 +9,12 @@ import { isAxiosError } from "axios";
 import Link from "next/link";
 import { curriculumApi } from "@/lib/api";
 import type { Slide, Material, SubBlock } from "@/lib/api";
-import { useContentSessionKey } from "@/store/hooks";
+import { useAppSelector, useContentSessionKey, useHydrated } from "@/store/hooks";
 import { MaterialFileLink } from "@/components/app/material-file-link";
 
 export default function CourseMaterialsPage() {
+  const hydrated = useHydrated();
+  const studyApi = useAppSelector((state) => state.user.studyApi);
   const params = useParams();
   const sessionKey = useContentSessionKey();
   const router = useRouter();
@@ -225,9 +227,9 @@ export default function CourseMaterialsPage() {
                       </span>
                     </div>
                   </MaterialFileLink>
-                  <Link className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-primary hover:underline" href={`/quiz?material=${encodeURIComponent(material.id)}`}>
+                  {hydrated && studyApi && <Link className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-primary hover:underline" href={`/quiz?material=${encodeURIComponent(material.id)}`}>
                     <studyIcons.quiz className="size-4" /> Practise this file<span className="sr-only"> {material.title}</span>
-                  </Link>
+                  </Link>}
                   </div>
                 ))}
               </div>

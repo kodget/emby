@@ -8,6 +8,7 @@ import { studyIcons } from "@/components/brand/study-icon";
 import { curriculumApi, progressApi, type Topic, type Block, type Slide, type Material, type UserProgress } from "@/lib/api"
 import { ModuleUploadButton } from "@/components/app/module-upload-button"
 import { MaterialFileLink } from "@/components/app/material-file-link"
+import { useAppSelector, useHydrated } from "@/store/hooks"
 
 const subjectColors: Record<string, string> = {
   anatomy: "#0d6b5e",
@@ -16,6 +17,8 @@ const subjectColors: Record<string, string> = {
 }
 
 export default function CourseDetailPage() {
+  const hydrated = useHydrated()
+  const studyApi = useAppSelector((state) => state.user.studyApi)
   const params = useParams()
   const router = useRouter()
   const id = params.id as string
@@ -320,9 +323,9 @@ export default function CourseDetailPage() {
                       </p>
                     </div>
                   </MaterialFileLink>
-                  <Link href={`/quiz?material=${encodeURIComponent(material.id)}`} className="inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-primary hover:underline">
+                  {hydrated && studyApi && <Link href={`/quiz?material=${encodeURIComponent(material.id)}`} className="inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-primary hover:underline">
                     <studyIcons.quiz className="size-4" />Practise this file<span className="sr-only"> {material.title}</span>
-                  </Link>
+                  </Link>}
                 </li>
               )
             })}

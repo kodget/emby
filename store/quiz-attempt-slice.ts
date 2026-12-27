@@ -38,6 +38,8 @@ export interface QuizAttempt {
   flagged_questions?: string[];
   subject_name?: string;
   block_name?: string;
+  sub_block_name?: string;
+  slide_name?: string;
   topic_name?: string;
 }
 

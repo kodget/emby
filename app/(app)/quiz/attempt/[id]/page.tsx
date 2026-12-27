@@ -172,6 +172,9 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
   const questionIds = questions.map((q) => q.id);
   const answeredCount = Object.values(answers).filter(answer => answer.selected_option || answer.text_answer?.trim()).length;
   const totalSeconds = currentAttempt.duration_minutes ? currentAttempt.duration_minutes * 60 : 0;
+  const scope = currentAttempt.configuration?.scope_label || (currentAttempt.exam_type === "practice" &&
+    [...new Set([currentAttempt.subject_name, currentAttempt.block_name, currentAttempt.sub_block_name,
+      currentAttempt.topic_name, currentAttempt.slide_name].filter(Boolean))].join(" · "));
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -218,7 +221,7 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
             </AlertDialog>
           </div>
         </div>
-        {currentAttempt.configuration?.scope_label && <p className="mx-auto mt-2 max-w-6xl text-xs leading-5 text-muted-foreground wrap-anywhere">{currentAttempt.configuration.scope_label}</p>}
+        {scope && <p className="mx-auto mt-2 max-w-6xl text-xs leading-5 text-muted-foreground wrap-anywhere">{scope}</p>}
       </header>
       {error && <p role="alert" className="mx-auto max-w-3xl p-3 text-destructive">{error} Your last change was not saved. Select your answer again or retry submission.
         {Object.keys(drafts.current).length > 0 && <button className="ml-2 underline" onClick={() => void flushTheory()}>Retry saving written answers</button>}

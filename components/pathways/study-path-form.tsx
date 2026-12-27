@@ -1,5 +1,6 @@
 "use client";
 import { type StudyPath, stages } from "@/lib/study-path";
+import { useAppSelector, useHydrated } from "@/store/hooks";
 
 export function StudyPathForm({
   value,
@@ -8,6 +9,8 @@ export function StudyPathForm({
   value: StudyPath;
   onChange: (value: StudyPath) => void;
 }) {
+  const hydrated = useHydrated();
+  const studyApi = useAppSelector((s) => s.user.studyApi);
   function choices<K extends keyof StudyPath>(
     name: K,
     label: string,
@@ -51,6 +54,11 @@ export function StudyPathForm({
   }
   return (
     <div className="space-y-6">
+      {hydrated && !studyApi && (
+        <p className="rounded-xl bg-lilac px-4 py-3 text-sm leading-6 text-foreground">
+          Your study stage and posting status are saved in this browser only, for your account.
+        </p>
+      )}
       {choices("study_phase", "Are you preclinical or clinical?", [
         { id: "preclinical", label: "Preclinical" },
         { id: "clinical", label: "Clinical" },

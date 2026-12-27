@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authApi } from "@/lib/api";
-import { hasPath, studyFields, type StudyPath } from "@/lib/study-path";
+import { hasPath, saveDevicePath, studyFields, type StudyPath } from "@/lib/study-path";
+import { getStoredProfile } from "@/lib/guards";
 import { useAppDispatch, useAppSelector, useHydrated } from "@/store/hooks";
 import { updateUserProfile } from "@/store/user-slice";
 import { StudyPathForm } from "@/components/pathways/study-path-form";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 
 export default function StudySettings() {
   const hydrated = useHydrated();
-  const saved = useAppSelector((s) => s.user.studyPath);
+  const { id, studyPath: saved, studyApi } = useAppSelector((s) => s.user);
   const [draft, setDraft] = useState<StudyPath | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,14 +25,20 @@ export default function StudySettings() {
     setBusy(true);
     setError("");
     try {
-      const { user } = await authApi.updateProfile(path);
-      const fields = studyFields(user);
-      if (!hasPath(fields.studyPath)) throw new Error();
-      sessionStorage.setItem("user", JSON.stringify(user));
-      dispatch(updateUserProfile(fields));
+      if (String(getStoredProfile()?.id) !== id) throw new Error();
+      if (studyApi) {
+        const { user } = await authApi.updateProfile(path);
+        const fields = studyFields(user);
+        if (!fields.studyApi || !hasPath(fields.studyPath) || String(user.id) !== id) throw new Error();
+        sessionStorage.setItem("user", JSON.stringify(user));
+        dispatch(updateUserProfile(fields));
+      } else {
+        if (!saveDevicePath(id, path)) throw new Error();
+        dispatch(updateUserProfile({ studyPath: path }));
+      }
       router.push("/dashboard");
     } catch {
-      setError("Your answers could not be saved. Please try again.");
+      setError(studyApi ? "Your answers could not be saved. Please try again." : "Allow browser storage to save your study stage on this device.");
       setBusy(false);
     }
   }
