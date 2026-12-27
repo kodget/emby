@@ -40,7 +40,7 @@ const modes = {
   },
 } as const;
 type Mode = keyof typeof modes;
-function FileReview({ file, mode, label }: { file: ClassFile; mode: Mode; label: string }) {
+function FileReview({ file, mode, label, canPractise }: { file: ClassFile; mode: Mode; label: string; canPractise: boolean }) {
   const [step, setStep] = useState(0);
   const prompts = modes[mode].prompts;
   const open = "inline-flex min-h-11 items-center text-sm font-semibold text-primary underline";
@@ -63,9 +63,9 @@ function FileReview({ file, mode, label }: { file: ClassFile; mode: Mode; label:
             </MaterialFileLink>
           </div>
         )}
-        <Link className={open} href={filePracticeLink(file)}>
+        {canPractise && <Link className={open} href={filePracticeLink(file)}>
           Practise this file
-        </Link>
+        </Link>}
       </div>
       <details className="mt-2 border-t">
         <summary className="cursor-pointer pt-4 text-sm font-semibold">Guided observation</summary>
@@ -95,7 +95,7 @@ function Library({ mode }: { mode: Mode }) {
   useEffect(() => {
     const controller = new AbortController();
     setError(false);
-    getCatalogue(controller.signal)
+    getCatalogue(controller.signal, "library")
       .then((data) => {
         if (!controller.signal.aborted) setCatalogue(data);
       })
@@ -191,7 +191,8 @@ function Library({ mode }: { mode: Mode }) {
           ) : (
             <div className="grid items-start gap-4 md:grid-cols-2">
               {shown.map(({ file, label }) => (
-                <FileReview key={fileKey(file)} file={file} label={label} mode={mode} />
+                <FileReview key={fileKey(file)} file={file} label={label} mode={mode}
+                  canPractise={!catalogue.deckOnly || file.kind === "slide"} />
               ))}
             </div>
           )}
