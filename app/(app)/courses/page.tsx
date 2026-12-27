@@ -89,7 +89,7 @@ function CourseLibrary() {
               <StudyIcon name="search" className="pointer-events-none absolute top-3 left-4 size-5 text-muted-foreground" />
               <Input
                 aria-label="Search courses, blocks and topics"
-                placeholder="Find a course, block or topic"
+                placeholder="Course, block or topic"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="rounded-2xl bg-card pr-11 pl-11"
