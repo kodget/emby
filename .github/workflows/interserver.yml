@@ -21,13 +21,14 @@ jobs:
     env:
       EMBY_RELEASE: test
       EMBY_API_HOST: localhost
-      EMBY_ENV_FILE: ${{ runner.temp }}/emby-test.env
       COMPOSE_PROJECT_NAME: emby-ci
       COMPOSE_FILE: compose.yaml:ci.yaml
     steps:
       - uses: actions/checkout@v4
       - name: Validate the isolated configuration and build the CPU image
         run: |
+          export EMBY_ENV_FILE="$RUNNER_TEMP/emby-test.env"
+          echo "EMBY_ENV_FILE=$EMBY_ENV_FILE" >> "$GITHUB_ENV"
           cat > "$EMBY_ENV_FILE" <<'ENV'
           SECRET_KEY=test-only-throwaway-key-for-this-local-database
           DATABASE_URL=postgresql://postgres@database:5432/emby_test
