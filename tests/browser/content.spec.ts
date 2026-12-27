@@ -5127,3 +5127,132 @@ test("device study stage stays with its account and guided cases never request c
   expect(calls).not.toContain("/auth/profile/update/");
   expect(calls).not.toContain("/api/ai/integrated-case/");
 });
+
+test("class library shows direct and nested topics together and keeps their paths distinct", async ({ page }) => {
+  const direct = { id: sub.id, name: "Surface landmarks", block: block.id, sub_block: null };
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/api/quiz-attempts/practice-catalogue/") {
+      await route.fulfill({ json: { ...catalogue, topics: [direct, topic] } });
+      return true;
+    }
+    if (url.pathname === "/api/quiz-attempts/practice-options/") {
+      expect(url.searchParams.get("topic")).toBe(direct.id);
+      expect(url.searchParams.has("sub_block")).toBe(false);
+      await route.fulfill({ json: { scope_label: "Year 1 · Anatomy · Upper limb · Surface landmarks", available: { medium: 5 } } });
+      return true;
+    }
+  });
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/courses");
+  const link = (name: RegExp) => page.getByRole("link", { name });
+  await expect(page.getByText("Test School · Year 1")).toBeVisible();
+  await expect(link(/Surface landmarks/)).toBeVisible();
+  await expect(link(/Hand.*Bones/)).toHaveAttribute("href", "/courses/anatomy/upper/hand/opaque-topic-42");
+  await expect(link(/Upper limb.*All files/)).toHaveAttribute("href", "/courses/anatomy/upper");
+  await expect(link(/Hand.*All files/)).toHaveAttribute("href", "/courses/anatomy/upper/hand");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const find = page.getByRole("textbox", { name: "Search courses, blocks and topics" });
+  await find.fill("BONES anatomy");
+  await expect(link(/Surface landmarks/)).toHaveCount(0);
+  await expect(link(/Hand.*Bones/)).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await page.getByLabel("Filter by course").selectOption("physiology");
+  await expect(page.getByText("No matching blocks")).toBeVisible();
+  await page.getByRole("button", { name: "Show all courses" }).click();
+  await link(/Surface landmarks/).click();
+  await expect(page.getByRole("heading", { name: "Surface landmarks" })).toBeVisible();
+  await link(/Practise this topic/).click();
+  await expect(page.getByRole("combobox", { name: "Topic", exact: true })).toHaveValue("topic:hand");
+  await expect(page.getByRole("button", { name: "Start practice" })).toBeEnabled();
+});
+
+test("class library limits older files to the selected branch and blocks foreign reader links", async ({ page }) => {
+  const slide = { ...catalogue.files[0], id: "reader-a", class_group: 1, file_type: "pdf", page_count: 3 };
+  const outside = { ...slide, id: "outside", title: "Foreign document", class_group: 2 };
+  const files: Record<string, unknown> = {
+    "/api/subjects/": [subject, { id: "other", name: "Other school", class_group: 2 }],
+    "/api/blocks/": [{ ...block, sub_blocks: [{ ...sub, topics: [topic] }] }],
+    "/api/slides/": [slide, outside, { ...slide, id: "mismatch", title: "Wrong topic", topic: "elsewhere" }],
+    "/api/materials/": [{ ...outside, material_type: "pdf" }],
+    "/api/slides/reader-a/": slide,
+    "/api/slides/outside/": outside,
+  };
+  let foreignContent = 0;
+  let lists = 0;
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/api/slides/outside/content/") foreignContent++;
+    if (url.pathname === "/api/slides/") lists++;
+    if (url.pathname in files) {
+      await route.fulfill({ json: files[url.pathname] });
+      return true;
+    }
+    return readerResponse(route, url);
+  }, deckOnlyProfile);
+  await page.goto("/courses/anatomy/upper/invalid/opaque-topic-42");
+  await expect(page.getByText(/section is unavailable in your class/)).toBeVisible();
+  expect(lists).toBe(0);
+  await page.goto("/courses");
+  await expect(page.getByLabel("Filter by course").locator("option")).toHaveCount(2);
+  await page.getByRole("link", { name: /Hand.*Bones/ }).click();
+  await expect(page.getByRole("heading", { name: "Bones" })).toBeVisible();
+  await expect(page.getByText(/Foreign document|Wrong topic/)).toHaveCount(0);
+  await page.getByRole("link", { name: /Saved anatomy deck.*Read/ }).click();
+  const back = page.getByRole("link", { name: "Back to course materials" });
+  await expect(back).toHaveAttribute("href", "/courses/anatomy/upper/hand/opaque-topic-42");
+  await back.click();
+  await expect(page.getByRole("heading", { name: "Bones" })).toBeVisible();
+  await page.goto("/read/anatomy/outside");
+  await expect(page.getByText(/no longer available to your class/)).toBeVisible();
+  expect(foreignContent).toBe(0);
+});
+
+test("class library rejects a catalogue for a different active class", async ({ page }) => {
+  await fixtures(page, async (route, url) => {
+    if (url.pathname !== "/api/quiz-attempts/practice-catalogue/") return;
+    await route.fulfill({ json: { ...catalogue, group: { id: 2, name: "Other school" } } });
+    return true;
+  });
+  await page.goto("/courses");
+  await expect(page.getByText(/Could not load your class library/)).toBeVisible();
+  await expect(page.getByText(/Other school|Upper limb/)).toHaveCount(0);
+});
+
+test("practice history shows the source and repeats through the picker without starting an attempt", async ({ page }) => {
+  const label = "Year 1 · Anatomy · Upper limb · Hand · Bones · Tutorial handout";
+  const record = {
+    id: "new-practice", exam_type: "practice", status: "submitted", subject: subject.id,
+    block: block.id, sub_block: sub.id, topic: topic.id, overall_percentage: 80, mcq_score: 4, mcq_total: 5,
+    configuration: { scope_label: label, material: "hand-notes", question_source: "missed_questions" },
+  };
+  let starts = 0;
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/api/quiz-attempts/") {
+      if (route.request().method() === "POST") starts++;
+      await route.fulfill({ json: [record, {
+        id: "older", exam_type: "practice", status: "in_progress", subject_name: subject.name,
+        block_name: block.name, sub_block_name: sub.name, topic_name: sub.name, slide_name: "Saved anatomy deck",
+      }] });
+      return true;
+    }
+    if (url.pathname.endsWith("/new-practice/result/")) {
+      await route.fulfill({ json: record });
+      return true;
+    }
+    if (url.pathname === "/api/quiz-attempts/practice-options/") {
+      expect(url.searchParams.get("material")).toBe("hand-notes");
+      expect(url.searchParams.get("question_source")).toBe("missed_questions");
+      await route.fulfill({ json: { scope_label: label, available: { medium: 5 } } });
+      return true;
+    }
+  });
+  await page.goto("/quiz/history");
+  await expect(page.getByRole("heading", { name: label })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Anatomy · Upper limb · Hand · Saved anatomy deck" })).toBeVisible();
+  await page.getByRole("link", { name: "View saved result" }).click();
+  await expect(page.getByRole("region", { name: "Practice selection" })).toContainText(label);
+  await page.getByRole("link", { name: "Practise again" }).click();
+  await expect(page.getByRole("heading", { name: "Revisit missed questions" })).toBeVisible();
+  await expect(page.getByLabel("Uploaded material")).toHaveValue("material:hand-notes");
+  await expect(page.getByRole("button", { name: "Start practice" })).toBeEnabled();
+  expect(starts).toBe(0);
+});
