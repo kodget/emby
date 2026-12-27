@@ -2,16 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  Flame,
-  RotateCcw,
-  Layers,
-  Library,
-  Play,
-} from "lucide-react";
+import { ArrowRight, Flame, Play } from "lucide-react";
 import { Axo } from "@/components/brand/axo";
+import { StudyIcon, studyIcons } from "@/components/brand/study-icon";
 import {
   useAppSelector,
   useContentSessionKey,
@@ -44,13 +37,13 @@ export function DashboardHeader({
       className="studio-dashboard-welcome p-4 sm:p-6"
       aria-label="Study now"
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <h1 className="min-w-0 font-display text-lg leading-tight font-bold tracking-tight sm:text-3xl [overflow-wrap:anywhere]">
           <span className="block text-sm font-medium sm:inline sm:text-3xl sm:font-bold">{hydrated ? greeting() : "Welcome back"}{hydrated && name ? ", " : ""}</span>{hydrated && name}
         </h1>
         <Link
           href="/analytics"
-          className="flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-[#fff4de] px-2 sm:px-3 text-xs font-bold text-[#873408] ring-1 ring-[#f0ce94] sm:text-sm"
+          className="flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-[#fff4de] px-2 sm:px-3 text-xs font-bold text-[#873408] ring-1 ring-[#f0ce94] sm:text-sm"
         >
           <Flame className="size-5 fill-orange-400 text-orange-700" />
           {days}-day streak
@@ -88,21 +81,21 @@ function StudyNow({ due }: { due?: number | null }) {
     reading && reading.page === reading.total && reading.practice;
   return (
     <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_15rem]">
-      <div className="relative min-w-0 rounded-2xl bg-card p-4 sm:p-5">
+      <div className="min-w-0 rounded-2xl bg-primary p-4 text-primary-foreground sm:p-5">
         {busy ? (
           <div role="status" className="skeleton h-36 rounded-xl">
             <span className="sr-only">Finding your last page…</span>
           </div>
         ) : reading ? (
           <>
-            <p className="flex items-center gap-2 text-xs font-semibold text-primary">
-              <BookOpen size={16} className="shrink-0" />
+            <p className="flex items-center gap-2 text-xs font-semibold">
+              <StudyIcon name="read" size={18} className="shrink-0 text-highlight" />
               <span className="truncate">{reading.subtitle}</span>
             </p>
             <h2 className="mt-2 font-display text-xl leading-tight font-bold sm:text-2xl [overflow-wrap:anywhere]">
               {reading.title}
             </h2>
-            <div className="mt-3 flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+            <div className="mt-3 flex flex-wrap justify-between gap-1 text-xs">
               <span>
                 Page {reading.page} of {reading.total}
               </span>
@@ -113,7 +106,7 @@ function StudyNow({ due }: { due?: number | null }) {
               </span>
             </div>
             <progress
-              className="mt-1 block h-2 w-full overflow-hidden rounded-full accent-primary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-primary"
+              className="mt-1 block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-foreground/40 accent-highlight [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-highlight [&::-moz-progress-bar]:bg-highlight"
               aria-label="Reading progress"
               value={reading.page}
               max={reading.total}
@@ -125,7 +118,7 @@ function StudyNow({ due }: { due?: number | null }) {
               <h2 className="font-display text-xl font-bold sm:text-2xl">
                 Ready to study?
               </h2>
-              <p className="mt-2 max-w-md text-sm text-muted-foreground">
+              <p className="mt-2 max-w-md text-sm">
                 Choose a lecture from your class library. Emby will save your
                 place so you can continue here.
               </p>
@@ -137,7 +130,7 @@ function StudyNow({ due }: { due?: number | null }) {
           <div className="mt-4 flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-1">
             <Link
               href={finished || reading?.href || "/courses"}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-3 py-2 text-xs sm:px-4 sm:text-sm font-bold text-primary-foreground hover:brightness-110"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-highlight px-3 py-2 text-xs sm:px-4 sm:text-sm font-bold text-foreground hover:bg-card focus-visible:outline-primary-foreground"
             >
               {finished
                 ? "Practise this lecture"
@@ -147,10 +140,10 @@ function StudyNow({ due }: { due?: number | null }) {
               <ArrowRight size={17} />
             </Link>
             <Link
-              className="inline-flex min-h-11 items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:underline"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md text-xs sm:text-sm font-semibold hover:underline focus-visible:outline-primary-foreground"
               href={finished ? reading.href : reading ? "/courses" : "/session"}
             >
-              {reading ? <Library size={15} /> : <Play size={15} />}
+              {reading ? <StudyIcon name="library" size={16} /> : <Play size={15} />}
               {finished ? "Read again" : reading ? "Library" : "Guided session"}
             </Link>
           </div>
@@ -162,21 +155,27 @@ function StudyNow({ due }: { due?: number | null }) {
             title: "Flashcards",
             detail: due ? due + " due today" : "Review flashcards",
             href: due ? "/flashcards/study" : "/flashcards",
-            Icon: Layers,
+            Icon: studyIcons.flashcards,
+            surface: "bg-highlight",
+            badge: "bg-foreground text-highlight",
           },
           {
             title: missed ? "Try again" : "Practice",
             detail: missed ? missed + (missed === 1 ? " missed question" : " missed questions") : "Choose a topic",
             href: missed ? "/quiz?practice=missed" : "/quiz",
-            Icon: RotateCcw,
+            Icon: missed ? studyIcons.recall : studyIcons.quiz,
+            surface: "bg-card",
+            badge: "bg-lilac text-primary",
           },
-        ].map(({ title, detail, href, Icon }) => (
+        ].map(({ title, detail, href, Icon, surface, badge }) => (
           <Link
             key={title}
             href={href}
-            className="flex min-w-0 flex-col justify-center gap-2 rounded-2xl border border-transparent bg-card/80 p-3 hover:border-primary/30 hover:bg-card sm:flex-row sm:items-center sm:justify-start sm:p-4"
+            className={`flex min-w-0 flex-col justify-center gap-2 rounded-2xl border border-transparent p-3 hover:border-primary sm:flex-row sm:items-center sm:justify-start sm:gap-3 sm:p-4 ${surface}`}
           >
-            <Icon size={21} className="shrink-0 text-primary" />
+            <span className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-10 ${badge}`}>
+              <Icon size={22} />
+            </span>
             <span>
               <strong className="block text-sm">{title}</strong>
               <span className="block text-xs text-muted-foreground">
