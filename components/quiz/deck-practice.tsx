@@ -21,32 +21,46 @@ import {
 
 const control =
   "mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2 text-base font-normal disabled:opacity-55";
-type Counts = { slide?: string; scope_label: string; available: Record<string, number> };
+type Counts = {
+  slide?: string;
+  scope_label: string;
+  available: Record<string, number>;
+};
 export function DeckPractice({
   initialQuery = "",
   missed = false,
   session = false,
   onBack,
+  onCreated,
 }: {
   initialQuery?: string;
   missed?: boolean;
   session?: boolean;
   onBack: () => void;
+  onCreated?: (id: string, label: string) => void;
 }) {
   const router = useRouter();
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [selection, select] = useState<Selection>(emptySelection);
-  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">(
+    "medium",
+  );
   const [count, setCount] = useState("5");
   const [timed, setTimed] = useState(false);
   const [duration, setDuration] = useState("10");
-  const [options, setOptions] = useState<{ params: typeof params; data: Counts } | null>(null);
+  const [options, setOptions] = useState<{
+    params: typeof params;
+    data: Counts;
+  } | null>(null);
   const [error, setError] = useState("");
   const [invalidLink, setInvalidLink] = useState(false);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const source = missed ? "missed_questions" : "hierarchy";
-  const params = useMemo(() => catalogue && practiceParams(catalogue, selection), [catalogue, selection]);
+  const params = useMemo(
+    () => catalogue && practiceParams(catalogue, selection),
+    [catalogue, selection],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,7 +75,8 @@ export function DeckPractice({
           setInvalidLink(Boolean(c.group && !initial));
         })
         .catch(() => {
-          if (!controller.signal.aborted) setError("Could not load your class materials.");
+          if (!controller.signal.aborted)
+            setError("Could not load your class materials.");
         });
     return () => controller.abort();
   }, [initialQuery, revision, !!catalogue]);
@@ -79,14 +94,17 @@ export function DeckPractice({
       .then(({ data }) => {
         if (controller.signal.aborted) return;
         if (catalogue.deckOnly) {
-          if (!params.slide || data.slide !== params.slide) throw new Error("Unexpected question bank");
+          if (!params.slide || data.slide !== params.slide)
+            throw new Error("Unexpected question bank");
           data = { ...data, scope_label: deckLabel(catalogue, params.slide) };
         }
-        if (!data.scope_label || !data.available) throw new Error("Missing question counts");
+        if (!data.scope_label || !data.available)
+          throw new Error("Missing question counts");
         setOptions({ params, data });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError("Could not check the question bank for this selection.");
+        if (!controller.signal.aborted)
+          setError("Could not check the question bank for this selection.");
       });
     return () => controller.abort();
   }, [catalogue, params, source, revision]);
@@ -112,19 +130,40 @@ export function DeckPractice({
         exam_type: "practice",
         is_timed: timed,
         ...(timed ? { duration_minutes: minutes } : {}),
-        configuration: { mcq_count: n, theory_count: 0, difficulty, question_source: source },
+        configuration: {
+          mcq_count: n,
+          theory_count: 0,
+          difficulty,
+          question_source: source,
+        },
       });
+      if (onCreated) {
+        onCreated(result.id, summary!.scope_label);
+        return;
+      }
       router.push(
-        "/quiz/attempt/" + encodeURIComponent(result.id) + (session ? "?session=true&nextStep=4" : ""),
+        "/quiz/attempt/" +
+          encodeURIComponent(result.id) +
+          (session ? "?session=true&nextStep=4" : ""),
       );
     } catch (err: any) {
       const data = err.response?.data;
       if (data?.code === "insufficient_questions" && summary)
         setOptions({
           params,
-          data: { ...summary, available: { ...summary.available, [difficulty]: Number(data.available) } },
+          data: {
+            ...summary,
+            available: {
+              ...summary.available,
+              [difficulty]: Number(data.available),
+            },
+          },
         });
-      else setError(data?.error || "Could not start practice. Check your selection and try again.");
+      else
+        setError(
+          data?.error ||
+            "Could not start practice. Check your selection and try again.",
+        );
       setBusy(false);
     }
   }
@@ -133,7 +172,11 @@ export function DeckPractice({
   const blocks = catalogue?.blocks.filter((b) => b.subject === subject) ?? [];
   const topics =
     catalogue?.topics.filter((t) =>
-      blocks.some((b) => b.id === topicBlock(catalogue, t) && (block === "*" || block === b.id)),
+      blocks.some(
+        (b) =>
+          b.id === topicBlock(catalogue, t) &&
+          (block === "*" || block === b.id),
+      ),
     ) ?? [];
   const subs =
     catalogue?.sub_blocks.filter((t) =>
@@ -144,7 +187,9 @@ export function DeckPractice({
       (f) =>
         f.subject === subject &&
         (block === "*" || block === f.block) &&
-        (topic === "*" || "topic:" + f.topic === topic || "sub:" + f.sub_block === topic),
+        (topic === "*" ||
+          "topic:" + f.topic === topic ||
+          "sub:" + f.sub_block === topic),
     ) ?? [];
   function change(next: Selection) {
     setError("");
@@ -152,19 +197,30 @@ export function DeckPractice({
     select(next);
   }
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
+    <section className="mx-auto max-w-3xl space-y-5 px-4 py-6">
       <Button variant="ghost" onClick={onBack} disabled={busy}>
-        ← {session ? "Back to session" : "Back to practice"}
+        ←{" "}
+        {onCreated
+          ? "Back to quiz"
+          : session
+            ? "Back to session"
+            : "Back to practice"}
       </Button>
-      <WorkspaceHeader
-        symbol="quiz"
-        tone="paper"
-        eyebrow={missed ? "Review mistakes" : "Practice"}
-        title={missed ? "Revisit missed questions" : "Choose what to practise"}
-        description={catalogue?.deckOnly
-          ? "Choose a topic, then pick one slide deck. You’ll see how many questions are ready before you start."
-          : "Pick a topic or narrow it down to one file. You’ll see what’s available before you start."}
-      />
+      {!onCreated && (
+        <WorkspaceHeader
+          symbol="quiz"
+          tone="paper"
+          eyebrow={missed ? "Review mistakes" : "Practice"}
+          title={
+            missed ? "Revisit missed questions" : "Choose what to practise"
+          }
+          description={
+            catalogue?.deckOnly
+              ? "Choose a topic, then pick one slide deck. You’ll see how many questions are ready before you start."
+              : "Pick a topic or narrow it down to one file. You’ll see what’s available before you start."
+          }
+        />
+      )}
       {!catalogue && !error && <p role="status">Loading your class…</p>}
       {catalogue && !catalogue.group && (
         <p>
@@ -176,111 +232,138 @@ export function DeckPractice({
       )}
       {catalogue?.group && (
         <>
-          <fieldset
-            disabled={busy}
-            className="grid min-w-0 grid-cols-1 gap-4 rounded-3xl border bg-card p-5 text-sm font-medium sm:grid-cols-2"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 sm:col-span-2">
-              <div>
-                <p className="text-xs text-muted-foreground">Class</p>
-                <p className="mt-1 flex items-center gap-2">
-                  <StudyIcon name="class" className="size-5 text-primary" />
-                  {catalogue.group.name}
-                </p>
+          {!onCreated && (
+            <fieldset
+              disabled={busy}
+              className="grid min-w-0 grid-cols-1 gap-4 rounded-3xl border bg-card p-5 text-sm font-medium sm:grid-cols-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4 sm:col-span-2">
+                <div>
+                  <p className="text-xs text-muted-foreground">Class</p>
+                  <p className="mt-1 flex items-center gap-2">
+                    <StudyIcon name="class" className="size-5 text-primary" />
+                    {catalogue.group.name}
+                  </p>
+                </div>
+                <Link className="py-2 text-primary underline" href="/class">
+                  Manage class
+                </Link>
               </div>
-              <Link className="py-2 text-primary underline" href="/class">
-                Manage class
-              </Link>
-            </div>
-            {invalidLink && (
-              <p role="alert" className="text-sm leading-6 sm:col-span-2">
-                This selection is unavailable in your class or the link has conflicting details. Choose a course to start again.
-              </p>
-            )}
-            {!catalogue.subjects.length && (
-              <p className="sm:col-span-2">Your class has no courses yet. Ask your class head to add one.</p>
-            )}
-            <label className="min-w-0">
-              Course
-              <select
-                aria-label="Course"
-                className={control}
-                value={subject}
-                onChange={(e) => change({ ...emptySelection, subject: e.target.value })}
-              >
-                <option value="">Choose a course</option>
-                {catalogue.subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="min-w-0">
-              Block
-              <select
-                aria-label="Block"
-                className={control}
-                value={block}
-                disabled={!subject}
-                onChange={(e) => change({ ...emptySelection, subject, block: e.target.value })}
-              >
-                <option value="">Choose a block</option>
-                <option value="*">Whole course</option>
-                {blocks.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="min-w-0">
-              Topic
-              <select
-                aria-label="Topic"
-                className={control}
-                value={topic}
-                disabled={!block}
-                onChange={(e) => change({ ...selection, topic: e.target.value, file: "" })}
-              >
-                <option value="">Choose a topic</option>
-                <option value="*">All topics</option>
-                {subs.map((s) => (
-                  <option key={s.id} value={"sub:" + s.id}>
-                    {s.name} · all topics
-                  </option>
-                ))}
-                {topics.map((t) => {
-                  const parent =
-                    subs.find((s) => s.id === t.sub_block)?.name ||
-                    (block === "*" && blocks.find((b) => b.id === t.block)?.name);
-                  return (
-                    <option key={t.id} value={"topic:" + t.id}>
-                      {parent ? parent + " / " : ""}
-                      {t.name}
+              {invalidLink && (
+                <p role="alert" className="text-sm leading-6 sm:col-span-2">
+                  This selection is unavailable in your class or the link has
+                  conflicting details. Choose a course to start again.
+                </p>
+              )}
+              {!catalogue.subjects.length && (
+                <p className="sm:col-span-2">
+                  Your class has no courses yet. Ask your class head to add one.
+                </p>
+              )}
+              <label className="min-w-0">
+                Course
+                <select
+                  aria-label="Course"
+                  className={control}
+                  value={subject}
+                  onChange={(e) =>
+                    change({ ...emptySelection, subject: e.target.value })
+                  }
+                >
+                  <option value="">Choose a course</option>
+                  {catalogue.subjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
                     </option>
-                  );
-                })}
-              </select>
-            </label>
-            <label className="min-w-0">
-              Uploaded material
-              <select
-                aria-label="Uploaded material"
-                className={control}
-                value={file}
-                disabled={!topic}
-                onChange={(e) => change({ ...selection, file: e.target.value })}
-              >
-                <option value="">{catalogue.deckOnly ? "Choose a slide deck" : "All matching questions"}</option>
-                {files.map((f) => (
-                  <option key={fileKey(f)} value={fileKey(f)}>
-                    {f.title}
+                  ))}
+                </select>
+              </label>
+              <label className="min-w-0">
+                Block
+                <select
+                  aria-label="Block"
+                  className={control}
+                  value={block}
+                  disabled={!subject}
+                  onChange={(e) =>
+                    change({
+                      ...emptySelection,
+                      subject,
+                      block: e.target.value,
+                    })
+                  }
+                >
+                  <option value="">Choose a block</option>
+                  <option value="*">Whole course</option>
+                  {blocks.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="min-w-0">
+                Topic
+                <select
+                  aria-label="Topic"
+                  className={control}
+                  value={topic}
+                  disabled={!block}
+                  onChange={(e) =>
+                    change({ ...selection, topic: e.target.value, file: "" })
+                  }
+                >
+                  <option value="">Choose a topic</option>
+                  <option value="*">All topics</option>
+                  {subs.map((s) => (
+                    <option key={s.id} value={"sub:" + s.id}>
+                      {s.name} · all topics
+                    </option>
+                  ))}
+                  {topics.map((t) => {
+                    const parent =
+                      subs.find((s) => s.id === t.sub_block)?.name ||
+                      (block === "*" &&
+                        blocks.find((b) => b.id === t.block)?.name);
+                    return (
+                      <option key={t.id} value={"topic:" + t.id}>
+                        {parent ? parent + " / " : ""}
+                        {t.name}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+              <label className="min-w-0">
+                Uploaded material
+                <select
+                  aria-label="Uploaded material"
+                  className={control}
+                  value={file}
+                  disabled={!topic}
+                  onChange={(e) =>
+                    change({ ...selection, file: e.target.value })
+                  }
+                >
+                  <option value="">
+                    {catalogue.deckOnly
+                      ? "Choose a slide deck"
+                      : "All matching questions"}
                   </option>
-                ))}
-              </select>
-            </label>
-          </fieldset>
+                  {files.map((f) => (
+                    <option key={fileKey(f)} value={fileKey(f)}>
+                      {f.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </fieldset>
+          )}
+          {onCreated && (
+            <p className="text-sm font-semibold wrap-anywhere">
+              {summary?.scope_label || catalogue.group.name}
+            </p>
+          )}
           <fieldset
             disabled={busy}
             className="grid min-w-0 grid-cols-2 items-start gap-4 rounded-3xl border bg-card p-5 text-sm font-medium"
@@ -291,7 +374,9 @@ export function DeckPractice({
                 aria-label="Difficulty"
                 className={control}
                 value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value as typeof difficulty)}
+                onChange={(e) =>
+                  setDifficulty(e.target.value as typeof difficulty)
+                }
               >
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
@@ -334,20 +419,33 @@ export function DeckPractice({
               </label>
             )}
           </fieldset>
-          <div role="status" className="space-y-1 rounded-2xl bg-lilac p-4 text-sm leading-6 text-foreground">
-            {summary && <p className="font-semibold wrap-anywhere">{summary.scope_label}</p>}
+          <div
+            role="status"
+            className="space-y-1 rounded-2xl bg-lilac p-4 text-sm leading-6 text-foreground"
+          >
+            {summary && !onCreated && (
+              <p className="font-semibold wrap-anywhere">
+                {summary.scope_label}
+              </p>
+            )}
             <p>
               {available === null
-                ? params
-                  ? error
-                    ? "Availability unknown."
-                    : "Checking available questions…"
-                  : catalogue.deckOnly && topic
-                    ? files.length ? "Choose a slide deck to see available questions." : "No slide decks here. Try another topic or block."
-                    : "Select a course, block and topic to see available questions."
+                ? onCreated && !params
+                  ? "This lecture isn’t available for practice in your class."
+                  : params
+                    ? error
+                      ? "Availability unknown."
+                      : "Checking available questions…"
+                    : catalogue.deckOnly && topic
+                      ? files.length
+                        ? "Choose a slide deck to see available questions."
+                        : "No slide decks here. Try another topic or block."
+                      : "Select a course, block and topic to see available questions."
                 : `${available} ${difficulty} question${available === 1 ? "" : "s"} available ${params?.slide ? "in this deck" : "for this selection"}.`}
             </p>
-            {available === 0 && summary && Object.values(summary.available).some((n) => n > 0) ? (
+            {available === 0 &&
+            summary &&
+            Object.values(summary.available).some((n) => n > 0) ? (
               <div className="flex flex-wrap gap-x-4">
                 {(["easy", "medium", "hard"] as const).map((level) => {
                   const total = summary.available[level];
@@ -387,14 +485,22 @@ export function DeckPractice({
       {error && (
         <p role="alert">
           {error}{" "}
-          <button className="underline" disabled={busy} onClick={() => setRevision((v) => v + 1)}>
+          <button
+            className="underline"
+            disabled={busy}
+            onClick={() => setRevision((v) => v + 1)}
+          >
             Retry
           </button>
         </p>
       )}
-      <Button className="min-h-12 w-full" disabled={!valid || busy} onClick={start}>
+      <Button
+        className="min-h-12 w-full"
+        disabled={!valid || busy}
+        onClick={start}
+      >
         {busy ? "Starting practice…" : "Start practice"}
       </Button>
-    </main>
+    </section>
   );
 }

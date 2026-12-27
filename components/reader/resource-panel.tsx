@@ -39,7 +39,7 @@ export function ResourcePanel({
 }: {
   slideId: string;
   slideIndex: number;
-  activeTab: "textbook" | "videos" | "quiz" | "flashcards";
+  activeTab: "textbook" | "videos" | "flashcards";
   onTabChange?: (tab: string) => void;
   selection: string | null;
   onDemandAI?: boolean;
@@ -91,12 +91,6 @@ export function ResourcePanel({
   };
 
   const resources = getResources(slideIndex);
-
-  if (activeTab === "quiz") return <div className="p-5 space-y-3">
-    <h3 className="font-semibold">Practise this deck</h3>
-    <p className="text-sm text-muted-foreground">Choose a difficulty and up to 20 saved questions from the whole deck. Answers and scores are saved to your attempt.</p>
-    <Link className="text-primary underline" href={`/quiz?slide=${encodeURIComponent(slideId)}`}>Choose practice questions</Link>
-  </div>;
 
   if (activeTab === "flashcards") {
     return <FlashcardsTab slideId={slideId} slideImageUrl={slides[slideIndex]?.imageUrl} />;

@@ -184,11 +184,11 @@ export default function ReadPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen" onErrorCapture={(event) => {
+    <div className="flex flex-col min-h-0" onErrorCapture={(event) => {
       if (event.target instanceof HTMLImageElement) void refreshMedia()
     }}>
       <div className="flex-1 min-h-0">
-        <button className="px-4 py-1 text-sm underline" onClick={() => setAttempt(value => value + 1)}>Try again</button>
+
         <Reader key={`${materialId}:${sessionKey}`} courseId={courseId} slide={slide} slideContent={slideContent} suggestedVideos={suggestedVideos} courseBreadcrumb={courseBreadcrumb} onAccessDenied={() => {
           loadVersion.current++
           setSlide(null); setSlideContent(null); setSuggestedVideos([])
