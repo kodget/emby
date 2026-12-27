@@ -61,7 +61,7 @@ export function FlashcardStudio() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader symbol="flashcards" tone="paper" eyebrow="A little recall goes a long way" title="Flashcards" description="Keep the ideas that matter close. Make cards from your notes, revisit mistakes, and review what’s due." />
+      <WorkspaceHeader symbol="flashcards" tone="paper" eyebrow="Spaced repetition" title="Flashcards" description="Review what’s due today or make flashcards from your lecture notes." />
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <CreateFlashcardModal onCreated={loadData} />
@@ -76,7 +76,7 @@ export function FlashcardStudio() {
       </div>
 
       {loading ? (
-        <AxoLoader label="Fetching your cards…" pose="flashcards" />
+        <AxoLoader label="Fetching your flashcards…" pose="flashcards" />
       ) : error ? (
         <AxoError description={error} onRetry={loadData} />
       ) : stats ? (
@@ -93,7 +93,7 @@ export function FlashcardStudio() {
                   Ready to review
                 </p>
                 <h2 className="font-display text-xl leading-tight">
-                  {due} card{due === 1 ? "" : "s"} due
+                  {due} flashcard{due === 1 ? "" : "s"} due
                 </h2>
                 <Link
                   href="/flashcards/study"
@@ -111,7 +111,7 @@ export function FlashcardStudio() {
               <div>
                 <p className="font-display text-[15px]">All caught up</p>
                 <p className="text-[13px] text-muted-foreground">
-                  Nothing due right now. Create a card or explore your class materials while your next review waits.
+                  Nothing due right now. Create a flashcard or explore your class materials while your next review waits.
                 </p>
               </div>
             </section>
@@ -125,7 +125,7 @@ export function FlashcardStudio() {
               icon={<FeatureIcon name="notification" size="sm" />}
             />
             <StatTile
-              label="Total cards"
+              label="Total flashcards"
               value={total}
               icon={<FeatureIcon name="flashcards" size="sm" />}
             />
@@ -151,7 +151,7 @@ export function FlashcardStudio() {
           {stats.decks?.length > 1 && (
             <section className="card-3d p-4">
               <div className="flex items-baseline justify-between">
-                <h2 className="font-display text-[15px]">Cards by subject</h2>
+                <h2 className="font-display text-[15px]">Flashcards by subject</h2>
                 <span className="text-[11px] text-muted-foreground tabular">
                   {total} total
                 </span>
@@ -161,7 +161,7 @@ export function FlashcardStudio() {
                 values={stats.decks.map((d: any) => d.total_cards ?? d.card_count ?? 0)}
                 tone="primary"
                 height={34}
-                label="Cards per subject"
+                label="Flashcards per subject"
               />
               <div className="mt-1.5 flex justify-between text-[10px] text-muted-foreground">
                 <span className="truncate">{(stats.decks[0] as any)?.subject_name}</span>

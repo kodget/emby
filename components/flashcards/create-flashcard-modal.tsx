@@ -117,7 +117,7 @@ export function CreateFlashcardModal({
       reset();
       setOpen(false);
     } catch (e: any) {
-      setError(e?.response?.data?.detail || "Could not create the card.");
+      setError(e?.response?.data?.detail || "Could not create the flashcard.");
     } finally {
       setLoading(false);
     }
@@ -135,7 +135,7 @@ export function CreateFlashcardModal({
         {trigger ?? (
           <Button id="create-flashcard-btn" className="press gap-2 rounded-full">
             <Plus className="size-4" />
-            New card
+            New flashcard
           </Button>
         )}
       </DialogTrigger>
@@ -255,7 +255,7 @@ export function CreateFlashcardModal({
               onClick={handleCreate}
               className="press rounded-full"
             >
-              {loading ? "Creating…" : "Create card"}
+              {loading ? "Creating…" : "Create flashcard"}
             </Button>
           </div>
         </div>

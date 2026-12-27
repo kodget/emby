@@ -3993,21 +3993,21 @@ test("flashcard shortfalls are shown and can be filled in a second generation", 
   await expect.poll(() => statusRequests).toBe(1);
   await expect(
     page.getByText(
-      "Generated 3 of 5 requested cards. Generate the remaining cards to continue.",
+      "Generated 3 of 5 requested flashcards. Generate the remaining flashcards to continue.",
       { exact: true },
     ),
   ).toBeVisible();
   await expect(page.getByText("Question 3", { exact: true })).toBeVisible();
 
   await page
-    .getByRole("button", { name: "Generate remaining cards", exact: true })
+    .getByRole("button", { name: "Generate remaining flashcards", exact: true })
     .click();
   await expect.poll(() => generationRequests).toBe(2);
   await page.clock.fastForward(3000);
   await expect.poll(() => statusRequests).toBe(2);
   await expect(page.getByText("Question 5", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Generate remaining cards", exact: true }),
+    page.getByRole("button", { name: "Generate remaining flashcards", exact: true }),
   ).toHaveCount(0);
 });
 

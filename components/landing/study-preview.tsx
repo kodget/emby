@@ -173,7 +173,7 @@ export function RecallCard({ compact = false }: { compact?: boolean }) {
         className="flex min-h-11 w-fit items-center gap-2 rounded-full bg-foreground px-5 text-sm font-bold text-white hover:bg-primary"
       >
         <RotateCcw size={16} />
-        {flipped ? 'Cover the answer' : 'Turn the card over'}
+        {flipped ? 'Cover the answer' : 'Turn the flashcard over'}
       </button>
       <div aria-live="polite">
         {flipped && <p className="mt-4 text-base">Retrieving an answer before looking at your notes.</p>}

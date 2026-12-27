@@ -63,7 +63,7 @@ function ManageFlashcardsContent() {
       setCards(data.results);
       setCount(data.count);
     } catch (e: any) {
-      setError(e?.response?.data?.detail || "Failed to load cards.");
+      setError(e?.response?.data?.detail || "Failed to load flashcards.");
     } finally {
       setLoading(false);
     }
@@ -82,7 +82,7 @@ function ManageFlashcardsContent() {
       setCards((prev) => prev.filter((c) => c.id !== id));
       setCount((n) => n - 1);
     } catch {
-      alert("Failed to delete card.");
+      alert("Failed to delete flashcard.");
     } finally {
       setDeleteConfirmId(null);
     }
@@ -144,7 +144,7 @@ function ManageFlashcardsContent() {
             </Link>
             <div>
               <h1 className="text-2xl font-bold text-foreground">Manage Flashcards</h1>
-              <p className="text-muted-foreground text-sm">{count} card{count === 1 ? "" : "s"} total</p>
+              <p className="text-muted-foreground text-sm">{count} flashcard{count === 1 ? "" : "s"} total</p>
             </div>
           </div>
           <CreateFlashcardModal
@@ -165,7 +165,7 @@ function ManageFlashcardsContent() {
           <studyIcons.search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             id="flashcard-search"
-            placeholder="Search cards..."
+            placeholder="Search flashcards..."
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
             className="pl-10 bg-card border-border text-foreground placeholder:text-muted-foreground"
@@ -231,7 +231,7 @@ function ManageFlashcardsContent() {
                     id={`edit-card-${card.id}`}
                     onClick={() => openEdit(card)}
                     className="p-2 rounded-xl bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                    aria-label="Edit card"
+                    aria-label="Edit flashcard"
                   >
                     <Pencil className="w-4 h-4" />
                   </button>
@@ -255,7 +255,7 @@ function ManageFlashcardsContent() {
                       id={`delete-card-${card.id}`}
                       onClick={() => setDeleteConfirmId(card.id)}
                       className="p-2 rounded-xl bg-card hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-                      aria-label="Delete card"
+                      aria-label="Delete flashcard"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
