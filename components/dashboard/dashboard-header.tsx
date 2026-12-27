@@ -45,13 +45,12 @@ export function DashboardHeader({
       aria-label="Study now"
     >
       <div className="flex items-start justify-between gap-2">
-        <h1 className="min-w-0 font-display text-xl leading-tight font-bold tracking-tight sm:text-3xl [overflow-wrap:anywhere]">
-          {hydrated ? greeting() : "Welcome back"}
-          {hydrated && name ? ", " + name : ""}
+        <h1 className="min-w-0 font-display text-lg leading-tight font-bold tracking-tight sm:text-3xl [overflow-wrap:anywhere]">
+          <span className="block text-sm font-medium sm:inline sm:text-3xl sm:font-bold">{hydrated ? greeting() : "Welcome back"}{hydrated && name ? ", " : ""}</span>{hydrated && name}
         </h1>
         <Link
           href="/analytics"
-          className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#fff4de] px-3 text-xs font-bold text-[#873408] ring-1 ring-[#f0ce94] sm:text-sm"
+          className="flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-[#fff4de] px-2 sm:px-3 text-xs font-bold text-[#873408] ring-1 ring-[#f0ce94] sm:text-sm"
         >
           <Flame className="size-5 fill-orange-400 text-orange-700" />
           {days}-day streak
@@ -110,7 +109,7 @@ function StudyNow({ due }: { due?: number | null }) {
               <span>
                 {reading.page === reading.total
                   ? "Last page"
-                  : reading.total - reading.page + " pages left"}
+                  : reading.total - reading.page === 1 ? "1 page left" : (reading.total - reading.page) + " pages left"}
               </span>
             </div>
             <progress
@@ -135,10 +134,10 @@ function StudyNow({ due }: { due?: number | null }) {
           </div>
         )}
         {!busy && (
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-1">
             <Link
               href={finished || reading?.href || "/courses"}
-              className="inline-flex min-h-11 items-center gap-3 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:brightness-110"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-3 py-2 text-xs sm:px-4 sm:text-sm font-bold text-primary-foreground hover:brightness-110"
             >
               {finished
                 ? "Practise this lecture"
@@ -148,7 +147,7 @@ function StudyNow({ due }: { due?: number | null }) {
               <ArrowRight size={17} />
             </Link>
             <Link
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              className="inline-flex min-h-11 items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:underline"
               href={finished ? reading.href : reading ? "/courses" : "/session"}
             >
               {reading ? <Library size={15} /> : <Play size={15} />}
@@ -167,7 +166,7 @@ function StudyNow({ due }: { due?: number | null }) {
           },
           {
             title: missed ? "Try again" : "Practice",
-            detail: missed ? missed + " missed questions" : "Choose a topic",
+            detail: missed ? missed + (missed === 1 ? " missed question" : " missed questions") : "Choose a topic",
             href: missed ? "/quiz?practice=missed" : "/quiz",
             Icon: RotateCcw,
           },
