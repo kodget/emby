@@ -11,6 +11,9 @@ const profile = {
   school_name: "Test School",
   set_name: "Year 1",
   class_group: 1,
+  study_phase: "preclinical",
+  study_stage: "bms",
+  on_posting: false,
   class_code: "123456",
   email_verified: true,
   onboarding_completed: true,
@@ -41,6 +44,16 @@ const topic = {
   name: "Bones",
 };
 
+const catalogue = {
+  group: { id: 1, name: "Test School · Year 1" },
+  subjects: [subject, { id: "physiology", name: "Physiology" }],
+  blocks: [block], sub_blocks: [sub], topics: [topic],
+  files: [
+    { kind: "slide", id: "practice-deck", title: "Saved anatomy deck", subject: subject.id, block: block.id, sub_block: sub.id, topic: topic.id },
+    { kind: "material", id: "hand-notes", title: "Tutorial handout", subject: subject.id, block: block.id, sub_block: sub.id, topic: topic.id },
+  ],
+};
+
 async function fixtures(
   page: Page,
   handler?: (route: Route, url: URL) => Promise<boolean | void>,
@@ -49,7 +62,7 @@ async function fixtures(
   await page.addInitScript((user) => {
     sessionStorage.setItem("token", "isolated-browser-access");
     sessionStorage.setItem("refreshToken", "isolated-browser-refresh");
-    sessionStorage.setItem("user", JSON.stringify(user));
+    if (!sessionStorage.getItem("user")) sessionStorage.setItem("user", JSON.stringify(user));
   }, identity);
   await page.routeWebSocket("ws://127.0.0.1:8600/**", () => {});
   await page.route("**/*", async (route) => {
@@ -63,12 +76,13 @@ async function fixtures(
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Headers": "*",
-          "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+          "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
         },
       });
     if (await handler?.(route, url)) return;
     const data: Record<string, unknown> = {
       "/auth/profile/": identity,
+      "/api/quiz-attempts/practice-catalogue/": catalogue,
       "/api/subjects/": [subject],
       "/api/blocks/": [block],
       "/api/credits/balance/": { balance: 20 },
@@ -314,18 +328,13 @@ test("deck practice shows shortages and sends only the chosen deck and difficult
 }) => {
   let starts = 0;
   await fixtures(page, async (route, url) => {
-    if (url.pathname === "/api/slides/") {
-      await route.fulfill({
-        json: [{ id: "practice-deck", title: "Saved anatomy deck" }],
-      });
-      return true;
-    }
     if (url.pathname === "/api/quiz-attempts/practice-options/") {
       expect(url.searchParams.get("slide")).toBe("practice-deck");
       await route.fulfill({
         json: {
           slide: "practice-deck",
           title: "Saved anatomy deck",
+          scope_label: "Year 1 · Anatomy · Upper limb · Hand · Bones · Saved anatomy deck",
           maximum: 20,
           available: { easy: 5, medium: 5, hard: 2 },
         },
@@ -336,6 +345,7 @@ test("deck practice shows shortages and sends only the chosen deck and difficult
       starts++;
       expect(route.request().postDataJSON()).toMatchObject({
         slide: "practice-deck",
+        subject: subject.id, block: block.id, topic: topic.id, class_group: 1,
         exam_type: "practice",
         configuration: { mcq_count: 2, theory_count: 0, difficulty: "hard" },
       });
@@ -398,7 +408,7 @@ test("reader and study session enter saved deck practice without generating ques
   await page.goto("/session?step=3");
   await page.getByRole("button", { name: "Start Practice Quiz" }).click();
   await expect(
-    page.getByRole("heading", { name: "Practise one deck", exact: true }),
+    page.getByRole("heading", { name: "Choose what to practise", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Start practice", exact: true }),
@@ -1898,7 +1908,8 @@ test("a three-segment sub-block course path opens materials and exposes slide te
   await expect(
     page.getByRole("heading", { name: "Hand", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Scanned lecture/ }).click();
+  await expect(page.getByRole("link", { name: /Practise this file.*Scanned lecture/ })).toHaveAttribute("href", "/quiz?slide=reader-a");
+  await page.getByRole("link", { name: /Scanned lecture.*Read/ }).click();
   const notice = page.getByRole("status", { name: "Document text status" });
   await expect(notice).toContainText("pages 1");
   await notice
@@ -4393,13 +4404,8 @@ test("standalone bank assignment filters modules and recovers after a failed sub
       });
       return true;
     }
-    if (url.pathname === "/api/blocks/") {
-      await route.fulfill({
-        json: [
-          block,
-          { id: "wrong", name: "Other course module", subject: "other" },
-        ],
-      });
+    if (url.pathname === "/api/quiz-attempts/practice-catalogue/") {
+      await route.fulfill({ json: { ...catalogue, blocks: [block, { id: "wrong", name: "Other course module", subject: "other" }] } });
       return true;
     }
     if (url.pathname === "/api/decks/bank-deck/question-bank/") {
@@ -4408,6 +4414,7 @@ test("standalone bank assignment filters modules and recovers after a failed sub
         expect(route.request().postDataJSON()).toEqual({
           subject: "anatomy",
           block: "upper",
+          topic: topic.id,
         });
         if (requests === 1) {
           await route.fulfill({ status: 503, json: {} });
@@ -4452,6 +4459,8 @@ test("standalone bank assignment filters modules and recovers after a failed sub
   await setup
     .getByRole("combobox", { name: "Module", exact: true })
     .selectOption("upper");
+  await expect(setup.getByRole("button", { name: "Prepare saved questions" })).toBeDisabled();
+  await setup.getByRole("combobox", { name: "Topic", exact: true }).selectOption(topic.id);
   await setup.getByRole("button", { name: "Prepare saved questions" }).click();
   await expect(setup.getByRole("alert")).toContainText("Could not prepare");
   await expect(page.getByAltText("Page 1", { exact: true })).toBeVisible();
@@ -4744,4 +4753,254 @@ test("mobile study screens use the compact mark and keep patterns outside active
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await answer.press("Enter");
   await expect(card).toHaveAttribute("aria-expanded", "false");
+});
+
+
+test("practice validates topic, preselects class materials and resets dependent fields", async ({ page }) => {
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/api/quiz-attempts/practice-options/") {
+      const params = url.searchParams;
+      expect(params.get("subject")).toBe("anatomy");
+      expect(params.get("class_group")).toBe("1");
+      expect(params.get("topic")).toBe(topic.id);
+      await route.fulfill({
+        json: {
+          scope_label:
+            "Year 1 · Anatomy · Hand · Bones" + (params.has("material") ? " · Tutorial handout" : ""),
+          available: { medium: 5 },
+        },
+      });
+      return true;
+    }
+  });
+  await page.goto("/quiz?material=hand-notes");
+  const pick = (name: string) => page.getByRole("combobox", { name, exact: true });
+  const start = page.getByRole("button", { name: "Start practice", exact: true });
+  await expect(page.getByText("Year 1 · Anatomy · Hand · Bones · Tutorial handout")).toBeVisible();
+  await expect(pick("Uploaded material")).toHaveValue("material:hand-notes");
+  await expect(start).toBeEnabled();
+  await pick("Course").selectOption("physiology");
+  for (const field of ["Block", "Topic", "Uploaded material"]) await expect(pick(field)).toHaveValue("");
+  await expect(start).toBeDisabled();
+  await page.goto("/quiz");
+  await page.getByRole("button", { name: /Choose what to practise/ }).click();
+  await pick("Course").selectOption("anatomy");
+  await pick("Block").selectOption("upper");
+  await expect(start).toBeDisabled();
+  await pick("Topic").selectOption("topic:" + topic.id);
+  await expect(start).toBeEnabled();
+  await page.goto("/quiz?slide=outside-class");
+  await expect(page.getByText(/unavailable in your class/)).toBeVisible();
+  await expect(start).toBeDisabled();
+});
+
+test("practice rejects conflicting links and offers an available difficulty in the same topic", async ({ page }) => {
+  let checks = 0;
+  await fixtures(page, async (route, url) => {
+    if (url.pathname !== "/api/quiz-attempts/practice-options/") return;
+    checks++;
+    await route.fulfill({ json: {
+      scope_label: "Anatomy · Upper limb · Hand · Bones",
+      available: { easy: 5, medium: 0, hard: 0 },
+    } });
+    return true;
+  });
+  const start = page.getByRole("button", { name: "Start practice", exact: true });
+  for (const query of [
+    "slide=practice-deck&subject=physiology",
+    "topic=missing&sub_block=hand",
+    "topic=" + topic.id + "&block=other",
+    "material=hand-notes&class_group=2",
+    "slide=practice-deck&slide=other",
+  ]) {
+    await page.goto("/quiz?" + query);
+    await expect(page.getByText(/unavailable in your class/)).toBeVisible();
+    await expect(start).toBeDisabled();
+  }
+  expect(checks).toBe(0);
+  await page.goto("/quiz?subject=anatomy&topic=" + topic.id + "&slide=practice-deck");
+  await page.getByRole("button", { name: "Try easy (5 available)" }).click();
+  await expect(page.getByRole("combobox", { name: "Uploaded material" })).toHaveValue("slide:practice-deck");
+  await expect(start).toBeEnabled();
+});
+
+const clinicalProfile = { ...profile, study_phase: "clinical", study_stage: "path_pharm", on_posting: true };
+test("study stage personalises desktop and mobile tools, and a posting stays independent", async ({
+  page,
+}) => {
+  await fixtures(page, undefined, clinicalProfile);
+  await page.goto("/quiz");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  for (const name of ["Pathology pots", "Microscopic slides", "Postings", "Integrated cases"])
+    await expect(nav.getByRole("link", { name })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Steeplechase|Histology/ })).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Postings" }).click();
+  await page.getByLabel("Current posting").selectOption("Surgery");
+  await page.getByRole("checkbox").first().check();
+  await page.reload();
+  await expect(page.getByText("1 of 4 done")).toBeVisible();
+  await page.goto("/histology");
+  await expect(page.getByRole("heading", { name: "Check your study stage" })).toBeVisible();
+});
+
+test("study stage restricts BMS tools and saves changes without changing membership", async ({ page }) => {
+  let saved = false;
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/auth/profile/update/") {
+      const data = route.request().postDataJSON();
+      expect(data).toEqual({ study_phase: "clinical", study_stage: "final_year", on_posting: true });
+      saved = true;
+      await route.fulfill({ json: { user: { ...profile, ...data } } });
+      return true;
+    }
+  });
+  await page.goto("/study-path");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link", { name: "Histology" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Steeplechase" })).toBeVisible();
+  await page.getByRole("radio", { name: "Clinical", exact: true }).check();
+  await page.getByRole("radio", { name: /Final year/ }).check();
+  await page.getByRole("radio", { name: "Yes" }).check();
+  await page.getByRole("button", { name: "Save study stage" }).click();
+  await expect(page).toHaveURL(/dashboard/);
+  await expect(nav.getByRole("link", { name: "Postings" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /Histology|Steeplechase|Pathology pots/ })).toHaveCount(0);
+  expect(saved).toBeTruthy();
+});
+
+test("study stage onboarding requires all three answers including an explicit no", async ({ page }) => {
+  let completed = false;
+  await fixtures(
+    page,
+    async (route, url) => {
+      if (url.pathname === "/auth/class/validate-code/") {
+        await route.fulfill({ json: { valid: true } });
+        return true;
+      }
+      if (url.pathname === "/auth/onboarding/submit/") {
+        const data = route.request().postDataJSON();
+        expect(data).toMatchObject({
+          class_code: "123456",
+          study_phase: "clinical",
+          study_stage: "obgyn_paeds",
+          on_posting: false,
+        });
+        completed = true;
+        await route.fulfill({ json: { user: { ...profile, ...data, onboarding_completed: true } } });
+        return true;
+      }
+    },
+    { ...profile, onboarding_completed: false },
+  );
+  await page.goto("/onboarding");
+  await page.getByRole("button", { name: /^Student/ }).click();
+  const next = page.getByRole("button", { name: "Continue", exact: true });
+  await next.click();
+  await page.getByLabel("School Name").fill("Test School");
+  await page.getByLabel("Set Name").fill("Year 1");
+  await page.getByLabel("Class Code").fill("123456");
+  await next.click();
+  await page.getByRole("radio", { name: "Clinical", exact: true }).check();
+  await page.getByRole("radio", { name: /Oby, Gynae/ }).check();
+  await expect(next).toBeDisabled();
+  await page.getByRole("radio", { name: "No", exact: true }).check();
+  await next.click();
+  await page.getByRole("button", { name: "Complete Setup" }).click();
+  await expect(page).toHaveURL(/dashboard/);
+  expect(completed).toBeTruthy();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: /Histology|Steeplechase|Pathology pots|Postings/ }),
+  ).toHaveCount(0);
+});
+
+test("integrated cases reveal reasoning and source labels only after an answer", async ({ page }) => {
+  await fixtures(
+    page,
+    async (route, url) => {
+      if (url.pathname === "/api/ai/integrated-case/") {
+        expect(route.request().postDataJSON()).toEqual({ focus: "Tutorial" });
+        const entry = { title: "Lecture 2", page: 3, reasoning: "Connect the findings." };
+        await route.fulfill({
+          json: {
+            stem: "Which finding fits?",
+            options: ["First", "Second", "Third", "Fourth"],
+            answer: 1,
+            rationale: "Compare each finding.",
+            connections: { pharmacology: entry, haematology: entry },
+          },
+        });
+        return true;
+      }
+    },
+    clinicalProfile,
+  );
+  await page.goto("/integrated-cases");
+  await page.getByLabel("Topic from your class slides").fill("Tutorial");
+  await page.getByRole("button", { name: "Build a case" }).click();
+  await expect(page.getByRole("button", { name: "Check my reasoning" })).toBeDisabled();
+  await expect(page.getByText("Compare each finding.")).toHaveCount(0);
+  await page.getByRole("radio", { name: "Second" }).check();
+  await page.getByRole("button", { name: "Check my reasoning" }).click();
+  await expect(page.getByText("You chose the best answer.")).toBeVisible();
+  await expect(page.getByText("Lecture 2 · p. 3")).toHaveCount(2);
+  await page.goto("/pathology-pots");
+  await page.getByRole("button", { name: "All class files" }).click();
+  await page.getByText("Guided observation").first().click();
+  await page.getByRole("button", { name: "Next prompt" }).click();
+  await expect(page.getByText("Step 2 of 3")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Practise this file" }).last()).toHaveAttribute(
+    "href",
+    "/quiz?material=hand-notes",
+  );
+});
+
+test("class switch requires a code, reloads membership and drops old upload privileges", async ({ page }) => {
+  let joined = false;
+  const destination = {
+    ...profile,
+    class_group: 2,
+    set_name: "Experience",
+    class_role: "student",
+    class_code: "654321",
+  };
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/auth/class/join/") {
+      expect(route.request().postDataJSON()).toEqual({ class_code: "654321" });
+      joined = true;
+      await route.fulfill({ json: { class: { id: 2 } } });
+      return true;
+    }
+    if (url.pathname === "/auth/profile/" && joined) {
+      await route.fulfill({ json: destination });
+      return true;
+    }
+    if (url.pathname === "/auth/class/my-class/") {
+      const identity = joined ? destination : profile;
+      await route.fulfill({
+        json: {
+          id: identity.class_group,
+          school_name: identity.school_name,
+          set_name: identity.set_name,
+          class_heads: [],
+          member_count: 10,
+        },
+      });
+      return true;
+    }
+  });
+  await page.goto("/class");
+  await page.getByText("Change class", { exact: true }).click();
+  const change = page.getByRole("button", { name: "Switch to this class" });
+  await expect(change).toBeDisabled();
+  await page.getByLabel("Class code").fill("654321");
+  await change.click();
+  await expect(page.getByText("Experience", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Year 1", { exact: true })).toHaveCount(0);
+  expect(joined).toBeTruthy();
+  const current = await page.evaluate(() => JSON.parse(sessionStorage.getItem("user") || "{}"));
+  expect(current).toMatchObject({ class_group: 2, class_role: "student", set_name: "Experience" });
 });

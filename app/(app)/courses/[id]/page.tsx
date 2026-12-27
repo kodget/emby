@@ -193,7 +193,7 @@ export default function CourseDetailPage() {
                   Start reading
                 </Link>
                 <Link
-                  href={`/quiz?topic=${courseData.id}`}
+                  href={`/quiz?${courseData.isTopic ? "topic" : "block"}=${encodeURIComponent(courseData.id)}`}
                   className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium hover:border-primary"
                 >
                   <studyIcons.quiz className="size-5" aria-hidden="true" />
@@ -320,6 +320,9 @@ export default function CourseDetailPage() {
                       </p>
                     </div>
                   </MaterialFileLink>
+                  <Link href={`/quiz?material=${encodeURIComponent(material.id)}`} className="inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-primary hover:underline">
+                    <studyIcons.quiz className="size-4" />Practise this file<span className="sr-only"> {material.title}</span>
+                  </Link>
                 </li>
               )
             })}

@@ -62,6 +62,45 @@ class ClassAccessTests(TestCase):
         self.assertEqual(self.request(views.SlideViewSet, action='retrieve', pk='slide-1').status_code, 404)
         self.assertEqual(self.request(views.SlideViewSet, action='retrieve', pk='slide-0').status_code, 200)
 
+    def test_study_library_never_pools_classes_even_for_platform_admins(self):
+        from accounts.models import PlatformRole
+        user = self.users[0]
+        for i, group in enumerate(self.groups):
+            Material.objects.create(id=f'file-{i}', class_group=group, subject=self.subjects[i],
+                                    block=self.blocks[i], title='Class notes', uploaded_by=self.users[i])
+            SlideDeck.objects.create(id=f'deck-{i}', class_group=group, title='Lecture',
+                                     uploaded_by=self.users[i], file_type='pdf')
+        for role in ('student', 'class_head', 'admin'):
+            with self.subTest(role=role):
+                user.profile.class_role = 'class_head' if role == 'class_head' else 'student'
+                user.profile.class_head_verified = role == 'class_head'
+                if role == 'admin':
+                    user.profile.platform_role = PlatformRole.ADMIN
+                user.profile.save()
+                for view, prefix in [(views.SlideViewSet, 'slide'), (views.MaterialViewSet, 'file'),
+                                     (views.SlideDeckViewSet, 'deck')]:
+                    response = self.request(view, action='list', data={'class_group': self.groups[1].pk})
+                    self.assertEqual([row['id'] for row in response.data], [prefix + '-0'])
+                    self.assertEqual(response.data[0]['class_group'], self.groups[0].pk)
+                self.assertEqual(self.request(views.get_slide_content, slide_id='slide-1').status_code, 404)
+        user.profile.class_group = None
+        user.profile.save()
+        self.assertFalse(visible(Slide, user).exists())
+
+    def test_mixed_storage_and_deck_links_hide_the_file_and_derived_questions(self):
+        from curriculum.models import MediaAsset
+        asset = MediaAsset.objects.create(class_group=self.groups[1], public_id='other', resource_type='raw')
+        self.slides[0].asset = asset
+        self.slides[0].save()
+        deck = SlideDeck.objects.create(id='mixed', class_group=self.groups[0], uploaded_by=self.users[0],
+                                        curriculum_slide=self.slides[1], file_type='pdf')
+        self.assertFalse(visible(SlideDeck, self.users[0]).exists())
+        deck.curriculum_slide = None
+        deck.save()
+        SlidePage.objects.create(deck=deck, slide_number=1, asset=asset)
+        for model in (Slide, SlideContent, SlideDeck, SlidePage, QuizQuestion):
+            self.assertFalse(visible(model, self.users[0]).exists(), model.__name__)
+
     def test_course_lists_and_direct_parent_access_are_class_scoped(self):
         response = self.request(views.SubjectViewSet, action='list')
         self.assertEqual([row['id'] for row in response.data], ['subject-0'])
@@ -211,6 +250,14 @@ class ClassAccessTests(TestCase):
     def test_old_attempt_containing_foreign_question_is_not_replayed(self):
         QuizAttempt.objects.create(id='old-attempt', user=self.users[0], question_ids=['question-1'])
         self.assertEqual(self.request(QuizAttemptViewSet, action='retrieve', pk='old-attempt').status_code, 404)
+        self.assertEqual(self.request(QuizAttemptViewSet, action='list').data, [])
+
+    def test_attempt_snapshots_must_match_the_authorized_question_list(self):
+        for i, ids in enumerate(([], ['question-0'])):
+            attempt = QuizAttempt.objects.create(id=f'mixed-{i}', user=self.users[0], question_ids=ids,
+                question_snapshots=[{'id': 'question-1', 'question_text': 'Other class'}])
+            response = self.request(QuizAttemptViewSet, action='retrieve', pk=attempt.pk)
+            self.assertEqual(response.status_code, 404)
         self.assertEqual(self.request(QuizAttemptViewSet, action='list').data, [])
 
     def test_malformed_cross_class_question_source_is_excluded(self):

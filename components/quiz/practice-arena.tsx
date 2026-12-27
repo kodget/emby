@@ -1,24 +1,11 @@
 "use client";
 
-/**
- * The practice landing.
- *
- * The previous version was four full-width cards, each roughly a phone screen tall, with
- * an icon, a sentence and a coloured button — a lot of scrolling for four links and no
- * information. It also advertised Histology as "Coming soon" behind a toast, which had
- * stopped being true.
- *
- * This version is a dense grid where every tile carries a real number: how much of the
- * question bank you have seen, how many questions you have actually missed, how many
- * Steeplechase and Histology stations are available and how many rounds you have left.
- * Tiles with nothing behind them say so instead of leading to an empty screen.
- */
-
+import { useStudyTools } from "@/components/pathways/tools";
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Settings } from "lucide-react";
+import type { StudyIconName } from "@/components/brand/study-icon";
 
 import { Axo } from "@/components/brand/axo";
 import { FeatureIcon } from "@/components/brand/feature-icon";
@@ -37,15 +24,13 @@ type Stats = {
 
 export function PracticeArena({
   onMissedQuestions,
-  creatingMissed,
-  onAdvanced,
   onPractice,
 }: {
   onMissedQuestions: () => void;
-  creatingMissed: boolean;
-  onAdvanced: () => void;
   onPractice: () => void;
 }) {
+  const { stage,tools } = useStudyTools();
+  const bms = stage === "bms";
   const [stats, setStats] = useState<Partial<Stats>>({});
   const [loading, setLoading] = useState(true);
 
@@ -55,13 +40,13 @@ export function PracticeArena({
       // Each source is independent so one failure cannot blank the whole screen.
       const [report, steeple, histo] = await Promise.allSettled([
         analyticsApi.getReport(30),
-        practiceApi.getOptions("STEEPLECHASE"),
-        practiceApi.getOptions("HISTOLOGY"),
+        bms ? practiceApi.getOptions("STEEPLECHASE") : null,
+        bms ? practiceApi.getOptions("HISTOLOGY") : null,
       ]);
       if (cancelled) return;
 
-      const asMode = (r: PromiseSettledResult<{ entitlement: PracticeEntitlement }>) =>
-        r.status === "fulfilled"
+      const asMode = (r: PromiseSettledResult<{ entitlement: PracticeEntitlement } | null>) =>
+        r.status === "fulfilled" && r.value?.entitlement
           ? {
               stations: r.value.entitlement.stations_available,
               remaining: r.value.entitlement.rounds_remaining,
@@ -73,7 +58,7 @@ export function PracticeArena({
         bankSeen: report.status === "fulfilled" ? report.value.question_bank?.seen ?? 0 : 0,
         bankTotal: report.status === "fulfilled" ? report.value.question_bank?.total ?? 0 : 0,
         missed: report.status === "fulfilled" ? report.value.question_bank?.missed ?? 0 : 0,
-        accuracy: report.status === "fulfilled" ? report.value.overview.accuracy : null,
+        accuracy: report.status === "fulfilled" ? report.value.overview?.accuracy : null,
         steeplechase: asMode(steeple),
         histology: asMode(histo),
       });
@@ -82,14 +67,14 @@ export function PracticeArena({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [bms]);
 
   const rounds = (m: Stats["steeplechase"]) =>
     !m ? "" : m.premium ? "Unlimited rounds" : `${m.remaining ?? 0} free rounds left`;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader symbol="quiz" tone="lime" eyebrow="Turn knowing into doing" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `Your accuracy is ${Math.round(stats.accuracy * 100)}% over the last 30 days. Choose your next challenge.` : "Try a question, revisit a mistake, or step into a timed station. Every attempt tells you something."} />
+      <WorkspaceHeader symbol="quiz" tone="lime" eyebrow="Turn knowing into doing" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `Your accuracy is ${Math.round(stats.accuracy * 100)}% over the last 30 days. Choose your next challenge.` : "Choose an area to practise, revisit mistakes or try a timed mock exam."} />
 
       {/* Coverage — the single most useful thing to know before practising. */}
       <section className="card-3d mt-5 flex items-center gap-4 p-4">
@@ -112,7 +97,7 @@ export function PracticeArena({
       </section>
 
       <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-        <ActionTile icon="quiz" title="Practise one deck" detail="Saved MCQs at your chosen difficulty" onClick={onPractice} />
+        <ActionTile icon="quiz" title="Choose what to practise" detail="By course, block, topic or file" onClick={onPractice} />
         <ActionTile
           icon="target"
           title="Your mistakes"
@@ -124,44 +109,14 @@ export function PracticeArena({
                 : "Nothing missed yet"
           }
           disabled={!loading && !stats.missed}
-          busy={creatingMissed}
           onClick={onMissedQuestions}
         />
 
-        <ActionTile
-          icon="quiz"
-          title="Custom quiz"
-          detail="Pick subject, type and length"
-          onClick={onAdvanced}
-        />
-
-        <ActionTile
-          icon="steeplechase"
-          title="Steeplechase"
-          detail={
-            loading
-              ? "Checking…"
-              : stats.steeplechase?.stations
-                ? `${stats.steeplechase.stations} station${stats.steeplechase.stations === 1 ? "" : "s"} · ${rounds(stats.steeplechase)}`
-                : "No approved stations yet"
-          }
-          href="/steeplechase"
-          disabled={!loading && !stats.steeplechase?.stations}
-        />
-
-        <ActionTile
-          icon="histology"
-          title="Histology"
-          detail={
-            loading
-              ? "Checking…"
-              : stats.histology?.stations
-                ? `${stats.histology.stations} slide${stats.histology.stations === 1 ? "" : "s"} · ${rounds(stats.histology)}`
-                : "No approved slides yet"
-          }
-          href="/histology"
-          disabled={!loading && !stats.histology?.stations}
-        />
+        {tools.filter(t=>t.href!=="/postings").map(tool=>{
+          const mode=tool.symbol==="steeplechase"?stats.steeplechase:stats.histology;
+          const detail=bms && mode ? mode.stations+" stations · "+rounds(mode) : tool.detail;
+          return <ActionTile key={tool.href} icon={tool.symbol} title={tool.label} detail={detail} href={tool.href}/>;
+        })}
       </div>
 
       <Link href="/quiz/assessments" className="mt-5 block rounded-full border border-border bg-card py-3 text-center text-sm font-medium">
@@ -173,14 +128,7 @@ export function PracticeArena({
       <Link href="/quiz/mock" className="mt-3 block rounded-full border border-border bg-card py-3 text-center text-sm font-medium">
         Mock exam — course, module or submodule
       </Link>
-      <button
-        type="button"
-        onClick={onAdvanced}
-        className="press mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-border bg-card py-3 text-sm text-muted-foreground"
-      >
-        <Settings className="size-4" />
-        Advanced quiz configurator
-      </button>
+
     </div>
   );
 }
@@ -194,7 +142,7 @@ function ActionTile({
   disabled = false,
   busy = false,
 }: {
-  icon: "target" | "quiz" | "steeplechase" | "histology";
+  icon: "target" | StudyIconName;
   title: string;
   detail: string;
   href?: string;

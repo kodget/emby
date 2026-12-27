@@ -5,12 +5,10 @@ from .class_access import content_admin, member_class
 
 
 def can_reprocess_upload(user, obj):
-    if content_admin(user):
-        return True
     profile = getattr(user, 'profile', None)
     group = member_class(user)
-    return bool(profile and group and can_upload_slides(profile) and obj.class_group_id == group.pk
-                and (profile.is_class_head or obj.uploaded_by_id == user.pk))
+    return bool(profile and group and obj.class_group_id == group.pk and (content_admin(user) or (
+        can_upload_slides(profile) and (profile.is_class_head or obj.uploaded_by_id == user.pk))))
 
 
 class PlatformAdminWritesOnly(BasePermission):
@@ -43,9 +41,7 @@ class CanWriteUploadedContent(BasePermission):
     def has_object_permission(self, request, view, obj):
         if request.method in SAFE_METHODS:
             return True
-        if content_admin(request.user):
-            return True
         group = member_class(request.user)
         return bool(group and obj.class_group_id == group.pk and (
-            request.user.profile.is_class_head or obj.uploaded_by_id == request.user.pk
+            content_admin(request.user) or request.user.profile.is_class_head or obj.uploaded_by_id == request.user.pk
         ))

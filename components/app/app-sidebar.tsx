@@ -11,6 +11,7 @@
  *     old hamburger and slide-over sheet are gone and the two behaviours no longer fight.
  */
 
+import { useStudyTools } from "@/components/pathways/tools";
 import { EmbyLogo } from "@/components/brand/emby-logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -37,8 +38,6 @@ const STUDY: NavItem[] = [
   { label: "Search", href: "/search", match: /^\/search/ },
   { label: "Documents", href: "/decks", match: /^\/decks/ },
   { label: "Practice", href: "/quiz", match: /^\/quiz/ },
-  { label: "Steeplechase", href: "/steeplechase", match: /^\/steeplechase/ },
-  { label: "Histology", href: "/histology", match: /^\/histology/ },
   { label: "Flashcards", href: "/flashcards", match: /^\/flashcards/ },
   { label: "Brain Battle", href: "/battles", match: /^\/(battles|brainstorming)/ },
 ];
@@ -72,6 +71,7 @@ function readCollapsed(): boolean {
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { tools } = useStudyTools();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const isClassHead = useAppSelector((s) => s.user.isVerifiedClassHead);
   const streak = useAppSelector((s) => s.user.streak) || 0;
@@ -135,6 +135,10 @@ export function AppSidebar() {
       <nav aria-label="Main navigation" className="scroll-pane flex-1 overflow-y-auto px-3 py-4">
         <NavGroup title="Your study desk" items={STUDY} pathname={pathname} collapsed={collapsed} />
         <div className="mx-2 my-3 border-t border-sidebar-border" />
+        {tools.length > 0 && <>
+          <NavGroup title="Your stage" items={tools} pathname={pathname} collapsed={collapsed} />
+          <div className="mx-2 my-3 border-t border-sidebar-border" />
+        </>}
         <NavGroup title="Beyond the notes" items={items} pathname={pathname} collapsed={collapsed} />
       </nav>
 

@@ -31,7 +31,7 @@ const fraunces = localFont({
 export const metadata: Metadata = {
   title: "Emby | Study tools for medical students",
   description:
-    "Study your class slides, ask the AI tutor, make flashcards and practise for quizzes, histology and steeplechase exams with Emby.",
+    "Study your class slides, practise questions and build clinical reasoning with Emby, from basic medical sciences to final year.",
   icons: {
     icon: [{ url: "/favicon.ico" }, { url: "/icon.svg", type: "image/svg+xml" }],
     apple: "/apple-icon.png",

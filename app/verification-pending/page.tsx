@@ -1,5 +1,6 @@
 "use client";
 
+import { studyFields } from "@/lib/study-path";
 import { EmbyLogo } from "@/components/brand/emby-logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
@@ -51,6 +52,7 @@ export default function VerificationPendingPage() {
       photoUrl: profile.photo_url,
       school: profile.school_name,
       setName: profile.set_name,
+      ...studyFields(profile),
       backendRole: profile.class_role,
       isVerifiedClassHead: verified,
       isSignedIn: true,

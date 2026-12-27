@@ -1,4 +1,5 @@
 'use client';
+import { useStudyTools } from "@/components/pathways/tools";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -21,8 +22,6 @@ const links = [
   { label: 'Study plan', href: '/study-plan' },
   { label: 'Analytics', href: '/analytics' },
   { label: 'Brain Battle', href: '/battles' },
-  { label: 'Steeplechase', href: '/steeplechase' },
-  { label: 'Histology', href: '/histology' },
   { label: 'Community', href: '/community' },
   { label: 'Achievements', href: '/achievements' },
   { label: 'Profile', href: '/profile' },
@@ -32,6 +31,7 @@ const links = [
 ] as const;
 export function MobileTabBar() {
   const pathname = usePathname();
+  const { tools } = useStudyTools();
   const [open, setOpen] = useState(false);
   const moreButton = useRef<HTMLButtonElement>(null);
   const head = useAppSelector((state) => state.user.isVerifiedClassHead);
@@ -87,7 +87,7 @@ export function MobileTabBar() {
           <DialogTitle>Your workspace</DialogTitle>
           <DialogDescription>Find your tools, class and account.</DialogDescription>
           <div className="grid grid-cols-3 gap-2">
-            {[...links, ...(head ? [{ label: 'Manage class', href: '/class/curriculum' as const }] : [])].map(
+            {[...tools, ...links, ...(head ? [{ label: 'Manage class', href: '/class/curriculum' as const }] : [])].map(
               ({ label, href }) => {
                 const Icon = navigationIcons[href];
                 return (

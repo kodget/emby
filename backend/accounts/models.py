@@ -112,6 +112,21 @@ class Profile(models.Model):
     set_name = models.CharField(max_length=100, blank=True)
     class_group = models.ForeignKey(ClassGroup, on_delete=models.SET_NULL, null=True, blank=True, related_name='members')
     
+    # Study preferences are independent of class membership and permissions.
+    class Phase(models.TextChoices):
+        PRECLINICAL = 'preclinical', 'Preclinical'
+        CLINICAL = 'clinical', 'Clinical'
+
+    class Stage(models.TextChoices):
+        BMS = 'bms', 'Basic medical sciences'
+        PATH_PHARM = 'path_pharm', 'Pathology and pharmacology'
+        OBGYN_PAEDS = 'obgyn_paeds', 'Obstetrics, gynaecology and paediatrics'
+        FINAL_YEAR = 'final_year', 'Final year'
+
+    study_phase = models.CharField(max_length=16, choices=Phase.choices, blank=True, default='')
+    study_stage = models.CharField(max_length=16, choices=Stage.choices, blank=True, default='')
+    on_posting = models.BooleanField(null=True, blank=True)
+
     # Subscription
     subscription_tier = models.CharField(max_length=20, choices=SubscriptionTier.choices, default=SubscriptionTier.FREE)
     subscription_expires_at = models.DateTimeField(null=True, blank=True)

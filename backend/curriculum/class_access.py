@@ -34,7 +34,9 @@ def upload_class(user):
 def visible(model, user):
     """A queryset that can safely be further narrowed by an endpoint."""
     qs = model.objects.all()
-    if content_admin(user):
+    # Platform administration has separate review endpoints. The ordinary
+    # study library, search and tutor always use one active class.
+    if model.__name__ == 'SpotStation' and content_admin(user):
         return qs
     group = member_class(user)
     if group is None:
@@ -62,6 +64,15 @@ def visible(model, user):
     direct = {'Subject', 'Slide', 'Material', 'SlideDeck'}
     if name in direct:
         qs = qs.filter(class_group=group)
+        if name != 'Subject':
+            qs = qs.filter(Q(asset__isnull=True) | Q(asset__class_group=group))
+        if name == 'SlideDeck':
+            from .models import Slide, SlidePage
+            # Exclude the whole document if any linked page or bank points
+            # outside its owner. Nested serializers also read deck.pages.
+            bad_pages = SlidePage.objects.filter(asset__isnull=False).exclude(asset__class_group=group)
+            return qs.exclude(pk__in=bad_pages.values('deck_id')).filter(
+                Q(curriculum_slide__isnull=True) | Q(curriculum_slide__in=visible(Slide, user)))
         if name in {'Slide', 'Material'}:
             for path in ('subject', 'block__subject', 'sub_block__block__subject'):
                 qs = qs.filter(Q(**{path + '__isnull': True}) | Q(**{path + '__class_group': group}))
@@ -75,6 +86,9 @@ def visible(model, user):
         'UserProgress': 'slide__class_group', 'UpcomingTest': 'subject__class_group',
     }
     if name in paths:
+        if name == 'SlidePage':
+            from .models import SlideDeck
+            return qs.filter(deck__in=visible(SlideDeck, user))
         if paths[name].startswith('slide__'):
             from .models import Slide
             return qs.filter(slide__in=visible(Slide, user))
@@ -88,11 +102,12 @@ def visible(model, user):
                          Q(sub_block__isnull=True, block__subject__class_group=group)).filter(
                              Q(block__isnull=True) | Q(block__subject__class_group=group))
     if name == 'QuizQuestion':
+        from .models import Slide, Material
         return qs.filter(subject__class_group=group).filter(
             Q(block__isnull=True) | Q(block__subject__class_group=group)
         ).filter(Q(sub_block__isnull=True) | Q(sub_block__block__subject__class_group=group)).filter(
-            Q(source_slide__isnull=True) | Q(source_slide__class_group=group)
-        ).filter(Q(source_material__isnull=True) | Q(source_material__class_group=group))
+            Q(source_slide__isnull=True) | Q(source_slide__in=visible(Slide, user))
+        ).filter(Q(source_material__isnull=True) | Q(source_material__in=visible(Material, user)))
     raise ValueError(f'No class scope defined for {name}')
 
 
@@ -147,23 +162,40 @@ def visible_attempts(user):
     """Fail closed for historical attempts containing foreign source questions."""
     from .models import QuizAttempt, QuizQuestion, Subject, Slide, Block, SubBlock, Topic
     qs = QuizAttempt.objects.filter(user=user)
-    if content_admin(user):
-        return qs
+    # Platform administration has separate review endpoints. The ordinary
+    # study library, search and tutor always use one active class.
     group = member_class(user)
     formal_ids = list(qs.filter(assessment__class_group=group).values_list('pk', flat=True)) if group else []
     snapshot_ids = list(qs.filter(snapshot_class=group).values_list('pk', flat=True)) if group else []
     qs = qs.filter(assessment__isnull=True, snapshot_class__isnull=True)
     qs = scoped_optional_parents(qs, user, {'subject': Subject, 'block': Block,
         'sub_block': SubBlock, 'topic': Topic, 'slide': Slide})
-    question_ids = set(visible(QuizQuestion, user).values_list('pk', flat=True))
-    foreign_ids = set(QuizQuestion.objects.exclude(pk__in=question_ids).values_list('pk', flat=True))
-    allowed = []
-    for pk, ids, snapshots in qs.values_list('pk', 'question_ids', 'question_snapshots'):
-        if isinstance(ids, list) and all(isinstance(i, str) and (
-                i in question_ids if snapshots else i not in foreign_ids) for i in ids):
-            allowed.append(pk)
+    # Only check identifiers from this student's attempts. Avoid transferring
+    # the entire question bank (including other classes) on every answer.
+    candidates = []
+    referenced = set()
+    for pk, ids, snapshots in qs.values_list('pk', 'question_ids', 'question_snapshots').iterator():
+        if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+            continue
+        # Older mocks may only have snapshots for some questions. Every
+        # snapshot shown by the serializer must still be in the checked list.
+        if snapshots:
+            selected = set(ids)
+            if not isinstance(snapshots, list) or not all(
+                    isinstance(q, dict) and isinstance(q.get('id'), str) and q['id'] in selected
+                    for q in snapshots):
+                continue
+        candidates.append((pk, ids, bool(snapshots)))
+        referenced.update(ids)
+    permitted = visible(QuizQuestion, user)
+    existing = set(QuizQuestion.objects.filter(pk__in=referenced).values_list('pk', flat=True))
+    allowed_ids = set(permitted.filter(pk__in=referenced).values_list('pk', flat=True))
+    foreign_ids = existing - allowed_ids
+    # Older read-only records may reference deleted questions.
+    allowed = [pk for pk, ids, saved in candidates
+               if (allowed_ids.issuperset(ids) if saved else foreign_ids.isdisjoint(ids))]
     ordinary = qs.filter(pk__in=allowed).exclude(
-        responses__question__in=QuizQuestion.objects.exclude(pk__in=question_ids))
+        responses__question__in=QuizQuestion.objects.exclude(pk__in=permitted))
     return QuizAttempt.objects.filter(user=user).filter(Q(pk__in=ordinary) | Q(pk__in=formal_ids) | Q(pk__in=snapshot_ids))
 
 

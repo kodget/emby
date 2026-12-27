@@ -1,5 +1,6 @@
 "use client";
 
+import { studyFields } from "@/lib/study-path";
 import { AuthStudio } from "@/components/auth/auth-studio";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -69,6 +70,7 @@ export default function SignInPage() {
           photoUrl: response.user.photo_url,
           school: response.user.school_name,
           setName: response.user.set_name,
+          ...studyFields(response.user),
           backendRole: response.user.class_role,
           isVerifiedClassHead,
           isSignedIn: true,
@@ -131,6 +133,7 @@ export default function SignInPage() {
         photoUrl: user.photo_url,
         school: user.school_name,
         setName: user.set_name,
+        ...studyFields(user),
         backendRole: user.class_role,
         isVerifiedClassHead,
         isSignedIn: true,

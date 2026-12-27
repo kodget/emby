@@ -459,11 +459,14 @@ def update_profile(request):
         if 'first_name' in serializer.validated_data or 'last_name' in serializer.validated_data:
             user.save()
         
-        # Update profile photo if provided
-        if 'photo_url' in serializer.validated_data:
-            profile.photo_url = serializer.validated_data['photo_url']
-            profile.save()
-        
+        changes = []
+        for field in ('photo_url', 'study_phase', 'study_stage', 'on_posting'):
+            if field in serializer.validated_data:
+                setattr(profile, field, serializer.validated_data[field])
+                changes.append(field)
+        if changes:
+            profile.save(update_fields=changes)
+
         # Return updated profile
         return Response({
             'message': 'Profile updated successfully',

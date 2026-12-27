@@ -302,7 +302,7 @@ export default function SettingsPage() {
                       {
                         key: "academic_enabled",
                         label: "Academic Notifications",
-                        desc: "Get notified about quizzes, steeplechases, and academic activities",
+                        desc: "Get notified about quizzes, practicals and academic activities",
                       },
                       {
                         key: "community_enabled",

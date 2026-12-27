@@ -1,3 +1,4 @@
+import { blankPath, type StudyPath } from "@/lib/study-path";
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 export type UserRole = "student" | "uploader" | "class-rep";
@@ -22,6 +23,8 @@ type UserState = {
   photoUrl: string | null;
   school: string;
   setName: string;
+  studyPath: StudyPath;
+  classId: number | null;
   role: UserRole;
   isVerifiedClassHead: boolean; // true only when role=class_head AND class_head_verified=true
   authProvider: AuthProvider;
@@ -51,6 +54,8 @@ const initialState: UserState = {
   photoUrl: null,
   school: "",
   setName: "",
+  studyPath: blankPath,
+  classId: null,
   role: "student",
   isVerifiedClassHead: false,
   authProvider: null,

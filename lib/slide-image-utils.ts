@@ -1,3 +1,4 @@
+import { getStoredProfile } from "./guards";
 /**
  * Slide Image Utilities
  *
@@ -8,7 +9,10 @@
 
 const imageCache = new Map<string, { value: string; expires: number }>();
 let cacheSession: string | null = null;
-const currentSession = () => typeof window === "undefined" ? null : sessionStorage.getItem("token");
+const currentSession = () => {
+  const token = typeof window === "undefined" ? null : sessionStorage.getItem("token");
+  return token ? JSON.stringify([token, getStoredProfile()?.class_group]) : null;
+};
 
 /**
  * Download a slide image and convert to base64.

@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from .integrated_cases import integrated_case
 from .views import (
     SubjectViewSet,
     BlockViewSet,
@@ -76,6 +77,7 @@ urlpatterns = [
     path('study-time/weekly/', get_weekly_study_data, name='weekly-study-data'),
     path('study-time/log/', log_study_time, name='log-study-time'),
     # AI endpoints — slide-aware (new implementation)
+    path('ai/integrated-case/', integrated_case, name='integrated-case'),
     path('ai/chat/', chat_with_slide, name='ai-chat'),
     path('ai/chat/history/', chat_history, name='ai-chat-history'),
     path('ai/resources/', generate_resources, name='ai-resources'),

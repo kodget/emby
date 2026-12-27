@@ -21,6 +21,7 @@ export interface QuizQuestion {
 
 export interface QuizAttempt {
   historical_read_only?: boolean;
+  configuration?: { scope_label?: string };
   id: string;
   exam_type: "practice" | "mock" | "formal";
   status: "in_progress" | "submitted" | "auto_submitted" | "evaluated";

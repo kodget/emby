@@ -1,3 +1,4 @@
+import { studyFields } from "@/lib/study-path";
 import { useEffect } from "react";
 import { useAppDispatch } from "@/store/hooks";
 import { updateUserProfile } from "@/store/user-slice";
@@ -37,6 +38,7 @@ export function useUserInit() {
         photoUrl: profile.photo_url,
         school: profile.school_name,
         setName: profile.set_name,
+        ...studyFields(profile),
         role: mapRole(profile.class_role),
         isVerifiedClassHead,
         isSignedIn: true,

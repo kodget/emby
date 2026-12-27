@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 const sections = [
   { label: 'The experience', href: '#features' },
   { label: 'AI study partner', href: '#reader' },
-  { label: 'Practice', href: '#steeplechase' },
+  { label: 'Practice', href: '#practice' },
   { label: 'Pricing', href: '#pricing' },
 ];
 function Label({
@@ -190,8 +190,8 @@ export function LandingHero() {
               ['tutor', 'AI tutor'],
               ['flashcards', 'Flashcards'],
               ['quiz', 'Quizzes'],
-              ['steeplechase', 'Steeplechase'],
-              ['histology', 'Histology'],
+              ['recall', 'Integrated cases'],
+              ['histology', 'Practicals'],
             ] as const
           ).map(([name, label]) => (
             <li key={name}>
@@ -368,7 +368,7 @@ export function LandingReaderDemo() {
 
 export function LandingSteeplechase() {
   return (
-    <section id="steeplechase" className="studio-section studio-container">
+    <section id="practice" className="studio-section studio-container">
       <Label number="03">A little practice goes a long way</Label>
       <div className="mt-8 grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
         <div>
@@ -389,8 +389,8 @@ export function LandingSteeplechase() {
               },
               {
                 icon: studyIcons.histology,
-                title: 'Get familiar with the unfamiliar',
-                text: 'Build confidence with steeplechase and histology stations.',
+                title: 'Practice for your stage',
+                text: 'Try Steeplechase and Histology in BMS, then connect findings across disciplines in Path & Pharm.',
               },
               {
                 icon: studyIcons.battle,
@@ -436,13 +436,13 @@ const freePerks = [
   'Your class slides and materials',
   'Spaced-repetition flashcards',
   '10 MCQs per quiz',
-  '5 Steeplechase and 5 Histology rounds a month',
+  'BMS · 5 Steeplechase and 5 Histology rounds per month',
   'A monthly allowance of AI credits',
   'Read community questions and answers',
 ];
 const proPerks = [
   'Everything in Free',
-  'Unlimited Steeplechase and Histology rounds',
+  'BMS · Unlimited Steeplechase and Histology rounds',
   'The full question bank, up to 100 per quiz',
   'AI feedback on theory answers',
   'A larger monthly AI credit allowance',

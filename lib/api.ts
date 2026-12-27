@@ -1,3 +1,4 @@
+import type { StudyPath } from "./study-path";
 import axios from "axios";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -182,7 +183,7 @@ api.interceptors.response.use(
 // ==================== TYPES ====================
 
 // Auth Types - CORRECTED to match backend serializer
-export type UserProfile = {
+export type UserProfile = Partial<StudyPath> & {
   id: number;
   user_id: number;
   username: string;
@@ -641,7 +642,7 @@ export const authApi = {
   },
 
   // Update profile
-  updateProfile: async (data: {
+  updateProfile: async (data: Partial<StudyPath> & {
     first_name?: string;
     last_name?: string;
     photo_url?: string;
@@ -694,7 +695,7 @@ export const onboardingApi = {
   },
 
   // Submit onboarding
-  submitOnboarding: async (data: {
+  submitOnboarding: async (data: StudyPath & {
     class_role: "student" | "class_head" | "material_uploader";
     school_name: string;
     set_name: string;
@@ -1601,6 +1602,10 @@ export const quizApi = {
 
   // Create a new quiz attempt with full configuration
   createQuizAttempt: async (config: {
+    class_group?: number;
+    sub_block?: string;
+    all_topics?: boolean;
+    material?: string;
     subject?: string;
     block?: string;
     topic?: string;
@@ -1617,6 +1622,10 @@ export const quizApi = {
   }): Promise<{ id: string; message: string }> => {
     // Transform the config to match backend expectations
     const payload = {
+      class_group: config.class_group,
+      sub_block: config.sub_block,
+      all_topics: config.all_topics,
+      material: config.material,
       subject: config.subject || null,
       block: config.block || null,
       topic: config.topic || null,

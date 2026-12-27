@@ -43,10 +43,14 @@ class QuizAttemptViewSet(viewsets.ModelViewSet):
         from .mock_attempts import availability
         return Response(availability(request.user, request.query_params))
 
+    @action(detail=False, methods=['get'], url_path='practice-catalogue')
+    def practice_catalogue(self, request):
+        from .practice_scope import catalogue
+        return Response(catalogue(request.user), headers={'Cache-Control': 'private, no-store'})
+
     @action(detail=False, methods=['get'], url_path='practice-options')
     def practice_options(self, request):
-        return Response(practice_attempts.options(request.user, request.query_params.get('slide'),
-                        request.query_params.get('question_source', 'hierarchy')))
+        return Response(practice_attempts.options(request.user, request.query_params))
 
     @action(detail=True, methods=['post'], url_path='answer')
     @transaction.atomic
