@@ -6,7 +6,7 @@ import { getCatalogue, topicBlock, type Catalogue } from "@/lib/practice-catalog
 import { QuestionBankNotice } from "./question-bank-notice";
 
 type Link = { slide_id: string | null; can_generate: boolean; needs_assignment: boolean };
-export function DeckQuestionBank({ deckId }: { deckId: string }) {
+export function DeckQuestionBank({ deckId, onLinked }: { deckId: string; onLinked?: (id: string | null) => void }) {
   const [link, setLink] = useState<Link | null>(null);
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [topic, setTopic] = useState("");
@@ -16,6 +16,10 @@ export function DeckQuestionBank({ deckId }: { deckId: string }) {
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const version = useRef(0);
+  useEffect(() => {
+    onLinked?.(link?.slide_id || null);
+    return () => onLinked?.(null);
+  }, [link?.slide_id, onLinked]);
 
   useEffect(() => {
     const controller = new AbortController();

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { studyIcons } from "@/components/brand/study-icon";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from 'next/navigation';
@@ -72,6 +73,7 @@ export function DeckReader({
   const [downloading, setDownloading] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [practiceSlide, setPracticeSlide] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [loadedPage, setLoadedPage] = useState<number | null>(null);
   const requestVersion = useRef(0);
@@ -300,7 +302,7 @@ export function DeckReader({
           : 'Your reading progress has not synced. Keep this tab open and retry.'}{' '}
         <button className="underline" onClick={reading.retry}>Retry reading progress</button>
       </p>}
-      <div hidden={focused} className="max-h-[30dvh] overflow-y-auto"><DeckQuestionBank key={deckId} deckId={deckId} /></div>
+      <div hidden={focused} className="max-h-[30dvh] overflow-y-auto"><DeckQuestionBank key={deckId} deckId={deckId} onLinked={setPracticeSlide} /></div>
       {!focused && deck.text_extraction?.status !== "complete" && <div role="status" aria-label="Document text status" className="bg-amber-950 p-3 text-sm text-amber-100">
         {['pending', 'running'].includes(deck.ai_index?.status ?? '')
           ? "Ready to read. AI is preparing the document in the background; you can already ask about the page on screen."
@@ -417,14 +419,16 @@ export function DeckReader({
               <span className="ml-1">/ {pages.length}</span>
             </div>
 
-            <button
+            {currentPage===pages.length && practiceSlide ? (
+              <Link href={"/quiz?slide="+encodeURIComponent(practiceSlide)} className="inline-flex min-h-11 items-center rounded-full bg-primary px-3 text-sm font-bold text-white" aria-label="Practise this document">Practise</Link>
+            ) : <button
               onClick={handleNext}
               disabled={currentPage === pages.length}
               className="rounded p-2 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
               title="Next page"
             >
               <ChevronRight className="h-5 w-5 text-white" />
-            </button>
+            </button>}
           </div>
 
           {/* View controls */}

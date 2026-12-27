@@ -5383,3 +5383,20 @@ test("achievement progress and a single reminder for due flashcards survive relo
   await page.waitForLoadState("networkidle")
   await expect(page.getByText("3 flashcards are due today")).toHaveCount(0)
 })
+
+test("the last slide opens practice with this lecture selected", async ({ page }) => {
+  await page.setViewportSize({width: 320, height: 800});
+  await fixtures(page, readerResponse);
+  await page.goto("/read/anatomy/reader-a");
+  const nav=page.getByRole("navigation",{name:"Page navigation"});
+  const practise=nav.getByRole("link",{name:"Practise this lecture"});
+  await nav.getByRole("button",{name:"Next"}).click();
+  await expect(practise).toHaveCount(0);
+  await nav.getByRole("button",{name:"Next"}).click();
+  await expect(practise).toBeVisible();
+  await nav.getByRole("button",{name:"Previous"}).click();
+  await expect(practise).toHaveCount(0);
+  await nav.getByRole("button",{name:"Next"}).click();
+  await practise.click();
+  await expect(page).toHaveURL(/quiz\?slide=reader-a$/);
+});
