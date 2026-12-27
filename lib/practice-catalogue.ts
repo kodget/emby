@@ -131,7 +131,7 @@ export function selectionFrom(c: Catalogue, query: URLSearchParams): Selection |
   const topic = c.topics.find((t) => t.id === id);
   // Older course links used topic for a sub-block. Never substitute a different
   // sub-block for a missing topic, or change the scope of a linked document.
-  const legacySub = !file && !topic ? id : null;
+  const legacySub = !file && !topic && !query.has("practice") ? id : null;
   const subId = file ? file.sub_block : topic ? topic.sub_block : legacySub || query.get("sub_block");
   const sub = c.sub_blocks.find((t) => t.id === subId);
   if ((file?.topic && !topic) || (subId && !sub) || (topic && topic.sub_block !== subId)) return null;
