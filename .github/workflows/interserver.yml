@@ -1,0 +1,61 @@
+name: InterServer rehearsal
+on:
+  pull_request:
+    paths:
+      - "deploy/interserver/**"
+      - "backend/Dockerfile"
+      - "backend/requirements.txt"
+      - ".github/workflows/interserver.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: deploy/interserver
+    env:
+      EMBY_RELEASE: test
+      EMBY_API_HOST: localhost
+      COMPOSE_PROJECT_NAME: emby-ci
+      COMPOSE_FILE: compose.yaml:ci.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the isolated configuration and build the CPU image
+        run: |
+          export EMBY_ENV_FILE="$RUNNER_TEMP/emby-test.env"
+          echo "EMBY_ENV_FILE=$EMBY_ENV_FILE" >> "$GITHUB_ENV"
+          cat > "$EMBY_ENV_FILE" <<'ENV'
+          SECRET_KEY=test-only-throwaway-key-for-this-local-database
+          DATABASE_URL=postgresql://postgres@database:5432/emby_test
+          REDIS_URL=redis://cache:6379/0
+          FRONTEND_URL=https://emby.example.test
+          ALLOWED_HOSTS=localhost
+          CLOUDINARY_CLOUD_NAME=isolated-tests
+          CLOUDINARY_API_KEY=isolated-tests
+          CLOUDINARY_API_SECRET=isolated-tests
+          ENV
+          docker compose --profile jobs config --quiet
+          docker compose build web
+          docker compose run --rm --no-deps web python -c 'import torch, shutil, sentence_transformers; assert torch.version.cuda is None; assert all(shutil.which(x) for x in ("soffice","pdftoppm","tesseract"))'
+      - name: Rehearse the release against disposable PostgreSQL and Redis
+        run: |
+          docker compose up --wait --wait-timeout 90 database cache
+          docker compose run --rm --no-deps web python manage.py migrate --noinput
+          docker compose run --rm --no-deps web bash render_release.sh
+          docker compose up --wait --wait-timeout 120 web proxy
+          test -z "$(docker compose --profile jobs ps --status running -q worker beat)"
+          curl -kfsS --retry 5 --retry-connrefused https://localhost/health/ | grep -F emby-backend
+          test "$(curl -ksS -o /dev/null -w '%{http_code}' https://localhost/api/ai/integrated-case/)" = 401
+      - name: Verify worker and scheduler
+        run: |
+          docker compose --profile jobs up --wait --wait-timeout 90 worker beat
+          timeout 90 bash -c 'until docker compose exec -T web celery -A backend inspect ping --timeout=4 | grep -q pong; do sleep 3; done'
+          docker compose exec -T cache redis-cli EXISTS emby:celery:beat:leader:v1 | grep -qx 1
+      - name: Show isolated service logs on failure
+        if: failure()
+        run: docker compose --profile jobs logs --tail 80

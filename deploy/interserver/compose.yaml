@@ -1,0 +1,96 @@
+name: emby
+
+x-runtime: &runtime
+  image: emby-backend:${EMBY_RELEASE:?Set EMBY_RELEASE to the deployed Git revision}
+  pull_policy: never
+  init: true
+  restart: unless-stopped
+  env_file:
+    - path: ${EMBY_ENV_FILE:-/etc/emby/runtime.env}
+      format: raw
+  environment:
+    DEBUG: "False"
+    USE_SQLITE: "False"
+    CELERY_TASK_ALWAYS_EAGER: "False"
+    EMBY_API_HOST: ${EMBY_API_HOST:?Set EMBY_API_HOST to the new API hostname}
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+    MKL_NUM_THREADS: "1"
+    TOKENIZERS_PARALLELISM: "false"
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging:
+    driver: local
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  web:
+    <<: *runtime
+    build:
+      context: ../../backend
+      args:
+        CPU_ONLY: "true"
+    command:
+      - sh
+      - -ec
+      - |
+        python manage.py migrate --check
+        python manage.py collectstatic --noinput --verbosity 0
+        exec daphne -b 0.0.0.0 -p 8000 --http-timeout 180 --access-log /dev/null backend.asgi:application
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import http.client, json, os
+          c = http.client.HTTPConnection("127.0.0.1", 8000, timeout=4)
+          c.request("GET", "/health/", headers={"Host": os.environ["EMBY_API_HOST"], "X-Forwarded-Proto": "https"})
+          r = c.getresponse()
+          raise SystemExit(0 if r.status == 200 and json.load(r).get("service") == "emby-backend" else 1)
+      interval: 20s
+      start_period: 45s
+      timeout: 6s
+      retries: 3
+
+  worker:
+    <<: *runtime
+    profiles: [jobs]
+    depends_on:
+      web: {condition: service_healthy}
+    stop_grace_period: 5m
+    command:
+      - celery
+      - -A
+      - backend
+      - worker
+      - --pool=solo
+      - --concurrency=1
+      - --prefetch-multiplier=1
+      - --without-gossip
+      - --without-mingle
+      - --loglevel=WARNING
+
+  beat:
+    <<: *runtime
+    profiles: [jobs]
+    depends_on:
+      web: {condition: service_healthy}
+    command: ["bash", "render_start.sh", "scheduler"]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web: {condition: service_healthy}
+    environment:
+      EMBY_API_HOST: ${EMBY_API_HOST:?Set EMBY_API_HOST}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+
+volumes:
+  certificates:
+  caddy_config:

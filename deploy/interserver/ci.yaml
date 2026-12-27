@@ -1,0 +1,19 @@
+# Disposable services on the GitHub runner only. Never supply a production env file.
+services:
+  database:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: emby_test
+      POSTGRES_HOST_AUTH_METHOD: trust
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "emby_test"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+  cache:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
