@@ -139,3 +139,64 @@ class CommunityClassAccessTests(TestCase):
         admin.profile.save()
         self.assertEqual(self.request('retrieve', user=admin, post=self.posts[1]).status_code, 200)
 
+
+    def global_request(self, action, *, method="get", data=None, user=None, post=None):
+        from curriculum.views import GlobalCommunityPostViewSet
+        request = getattr(self.factory, method)('/api/community-global/', data or {}, format='json')
+        force_authenticate(request, user=user or self.users[0])
+        return GlobalCommunityPostViewSet.as_view({method: action})(
+            request, **({'pk': post.pk} if post else {})
+        )
+
+    def enable_community(self):
+        from django.utils import timezone
+        from datetime import timedelta
+        for user in self.users:
+            user.profile.subscription_tier = "premium"
+            user.profile.subscription_expires_at = timezone.now() + timedelta(days=1)
+            user.profile.save()
+
+    @patch("learning.notifications.schedule")
+    def test_global_questions_and_replies_are_explicitly_cross_class(self, schedule):
+        self.enable_community()
+        data = {'post_type': 'question', 'content': 'How do you learn this topic?'}
+        created = self.global_request('create', method='post', data=data)
+        self.assertEqual(created.status_code, 201)
+        post = CommunityPost.objects.get(id=created.data['id'])
+        self.assertTrue(post.is_global)
+        self.assertIsNone(post.class_group)
+        self.assertEqual(self.request('retrieve', post=post).status_code, 404)
+        self.assertEqual(self.global_request('retrieve', post=self.posts[0]).status_code, 404)
+        other = self.users[1]
+        feed = self.global_request('list', user=other)
+        self.assertEqual([p['id'] for p in feed.data], [post.id])
+        self.assertEqual(self.global_request('comment', method='post', data={'content':'Try drawing it.'},
+                                             user=other, post=post).status_code, 200)
+        self.assertEqual(self.global_request('like', method='post', user=other, post=post).status_code, 200)
+        refreshed = self.global_request('retrieve', user=other, post=post)
+        self.assertTrue(refreshed.data['liked'])
+        self.assertEqual(refreshed.data['comments_count'], 1)
+        self.assertEqual(refreshed.data['comments'][0]['content'], 'Try drawing it.')
+        self.assertFalse(self.global_request('retrieve', post=post).data['liked'])
+        self.assertEqual(schedule.call_args.kwargs['action_url'], f'/community?feed=global&post={post.id}')
+        self.assertEqual(self.global_request('destroy', method='delete', user=other, post=post).status_code, 403)
+        self.assertEqual(self.global_request('unlike', method='post', user=other, post=post).data['likes_count'], 0)
+
+    def test_global_posts_cannot_attach_class_content_or_change_audience(self):
+        self.enable_community()
+        data = {'post_type':'resource', 'content':'Useful study guide'}
+        for field, value in (('slide', self.slides[0].id), ('topic', self.topics[0].id),
+                             ('class_group', self.groups[0].id)):
+            self.assertEqual(self.global_request('create', method='post', data={**data,field:value}).status_code, 400)
+        self.assertEqual(self.request('partial_update', method='patch', post=self.posts[0],
+                                      data={'is_global':True}).status_code, 400)
+        self.assertEqual(self.global_request('list').data, [])
+        post = CommunityPost.objects.create(user=self.users[0], is_global=True, **data)
+        self.assertEqual(self.global_request('partial_update',method='patch',post=post,
+                                             data={'slide':self.slides[0].id}).status_code,400)
+        self.assertEqual(self.global_request('list',user=self.peer).status_code, 200)
+        self.assertEqual(self.global_request('create',method='post',data=data,user=self.peer).status_code,403)
+        self.peer.profile.class_group = None
+        self.peer.profile.save()
+        self.assertEqual(self.global_request('list',user=self.peer).data, [])
+        self.assertEqual(self.global_request('retrieve',post=post,user=self.peer).status_code,404)

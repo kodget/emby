@@ -7,7 +7,7 @@ from accounts.permissions import IsClassHeadOrReadOnly
 from .content_permissions import CanWriteUploadedContent, PlatformAdminWritesOnly
 from .class_access import visible, upload_class, ClassContentReferences, require_visible, visible_quizzes, visible_attempts
 from .private_media import upload_asset, discard_new_asset, content_file_url, page_payloads, PrivateMediaResponseMixin
-from django.db.models import Q, Sum
+from django.db.models import F, Q, Sum
 from django.db import transaction
 from django.utils import timezone
 from datetime import date, timedelta
@@ -443,13 +443,23 @@ class UserStatsViewSet(viewsets.ModelViewSet):
 # -------------------------
 class CommunityPostViewSet(viewsets.ModelViewSet):
     """Community posts and feed"""
+    global_feed = False
     serializer_class = CommunityPostSerializer
     permission_classes = [IsAuthenticated, ClassContentReferences]
     
     def get_queryset(self):
         from .class_access import content_admin, member_class
 
-        queryset = CommunityPost.objects.all()
+        from django.db.models import Exists, OuterRef
+        queryset = CommunityPost.objects.filter(is_global=self.global_feed).select_related(
+            'user__profile', 'slide'
+        ).prefetch_related('comments__user').annotate(
+            liked=Exists(PostLike.objects.filter(post_id=OuterRef('pk'), user=self.request.user))
+        )
+        if self.global_feed:
+            if member_class(self.request.user) or content_admin(self.request.user):
+                return queryset
+            return queryset.none()
         if content_admin(self.request.user):
             return queryset
         group = member_class(self.request.user)
@@ -466,7 +476,15 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         return queryset
     
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user, class_group=upload_class(self.request.user))
+        if self.global_feed:
+            upload_class(self.request.user)
+            serializer.save(user=self.request.user, is_global=True)
+        else:
+            serializer.save(user=self.request.user, class_group=upload_class(self.request.user))
+
+    def thread_url(self, post):
+        feed = 'global' if self.global_feed else 'class'
+        return f"/community?feed={feed}&post={post.pk}"
     
     def update(self, request, *args, **kwargs):
         """Update post - only owner can edit"""
@@ -502,8 +520,8 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         )
         
         if created:
-            post.likes_count += 1
-            post.save()
+            CommunityPost.objects.filter(pk=post.pk).update(likes_count=F('likes_count') + 1)
+            post.refresh_from_db(fields=['likes_count'])
             
             # Schedule notification for post author
             if post.user != request.user:
@@ -514,7 +532,7 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
                     type_=NotificationType.POST_LIKED,
                     title=f"{request.user.first_name or request.user.username} liked your post",
                     body=post.content[:100] + ("..." if len(post.content) > 100 else ""),
-                    action_url=f"/community/post/{post.id}",
+                    action_url=self.thread_url(post),
                     dedupe_key=f"like:post:{post.id}:user:{request.user.id}",
                 )
         
@@ -530,8 +548,8 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         ).delete()
         
         if deleted[0] > 0:
-            post.likes_count = max(0, post.likes_count - 1)
-            post.save()
+            CommunityPost.objects.filter(pk=post.pk, likes_count__gt=0).update(likes_count=F('likes_count') - 1)
+            post.refresh_from_db(fields=['likes_count'])
         
         return Response({'liked': False, 'likes_count': post.likes_count})
     
@@ -540,6 +558,7 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
         """Add a comment to a post"""
         post = self.get_object()
         content = request.data.get('content', '')
+        content = content.strip() if isinstance(content, str) else ''
         
         if not content:
             return Response(
@@ -553,8 +572,7 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
             content=content
         )
         
-        post.comments_count += 1
-        post.save()
+        CommunityPost.objects.filter(pk=post.pk).update(comments_count=F('comments_count') + 1)
         
         # Schedule notification for post author
         if post.user != request.user:
@@ -565,12 +583,24 @@ class CommunityPostViewSet(viewsets.ModelViewSet):
                 type_=NotificationType.POST_COMMENTED,
                 title=f"{request.user.first_name or request.user.username} commented on your post",
                 body=content[:100] + ("..." if len(content) > 100 else ""),
-                action_url=f"/community/post/{post.id}",
+                action_url=self.thread_url(post),
                 dedupe_key=f"comment:post:{post.id}:comment:{comment.id}",
             )
         
         serializer = PostCommentSerializer(comment)
         return Response(serializer.data)
+
+
+
+class GlobalCommunityPostViewSet(CommunityPostViewSet):
+    # A separate URL prevents an old server from silently accepting a global post into a class feed.
+    global_feed = True
+
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        if self.action in ('create', 'like', 'comment') and not request.user.profile.is_premium:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Community posting and replies are included in Pro.')
 
 
 # -------------------------

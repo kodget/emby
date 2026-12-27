@@ -72,7 +72,7 @@ class UserStatsAdmin(admin.ModelAdmin):
 @admin.register(CommunityPost)
 class CommunityPostAdmin(admin.ModelAdmin):
     list_display = ['user', 'post_type', 'content_preview', 'likes_count', 'comments_count', 'created_at']
-    list_filter = ['post_type', 'created_at']
+    list_filter = ['is_global', 'post_type', 'created_at']
     search_fields = ['user__username', 'content']
     readonly_fields = ['created_at', 'updated_at']
     
