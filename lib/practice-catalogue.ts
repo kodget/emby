@@ -23,7 +23,7 @@ export type Catalogue = {
 };
 export const fileKey = (f: ClassFile) => f.kind + ":" + f.id;
 export const filePracticeLink = (f: ClassFile) => "/quiz?" + new URLSearchParams({ [f.kind]: f.id });
-type Purpose = "practice" | "library" | "assignment";
+type Purpose = "practice" | "library" | "curriculum";
 export async function getCatalogue(signal: AbortSignal, purpose: Purpose = "practice") {
   const stored = getStoredProfile();
   if (stored && !hasStudyApi(stored)) {
@@ -61,7 +61,7 @@ async function deckCatalogue(profile: UserProfile, signal: AbortSignal, purpose:
   const [courses, blocks, slides, materials] = await Promise.all([
     list<Named & Owned>("/api/subjects/"),
     list<Block>("/api/blocks/"),
-    purpose === "assignment" ? [] : list<Upload>("/api/slides/"),
+    purpose === "curriculum" ? [] : list<Upload>("/api/slides/"),
     purpose === "library" ? list<Upload>("/api/materials/") : [],
   ]);
   result.subjects = courses.filter((s) => s.class_group === id && s.name?.trim());
