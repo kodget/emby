@@ -1351,7 +1351,7 @@ test("analytics shows study-only evidence and ignores stale period responses", a
   await fixtures(page, async (route, url) => {
     if (url.pathname !== "/api/learning/analytics/") return;
     const days = Number(url.searchParams.get("days"));
-    if (days === 7) {
+    if (days === 30) {
       oldRequested = true;
       await new Promise<void>((resolve) => {
         releaseOld = resolve;
@@ -1362,11 +1362,11 @@ test("analytics shows study-only evidence and ignores stale period responses", a
   });
   await page.goto("/analytics");
   await expect(
-    page.getByText("Evidence for 30 days includes today's study.", {
+    page.getByText("Evidence for 7 days includes today's study.", {
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "7 days", exact: true }).click();
+  await page.getByRole("button", { name: "30 days", exact: true }).click();
   await expect.poll(() => oldRequested).toBe(true);
   await page.getByRole("button", { name: "90 days", exact: true }).click();
   await expect(
@@ -1377,7 +1377,7 @@ test("analytics shows study-only evidence and ignores stale period responses", a
   const oldResponse = page.waitForResponse(
     (response) =>
       response.url().includes("/api/learning/analytics/") &&
-      response.url().includes("days=7"),
+      response.url().includes("days=30"),
   );
   releaseOld?.();
   await oldResponse;

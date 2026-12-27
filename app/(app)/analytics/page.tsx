@@ -32,7 +32,7 @@ const WINDOWS = [7, 30, 90] as const;
 
 export default function AnalyticsPage() {
   const [report, setReport] = useState<AnalyticsReport | null>(null);
-  const [days, setDays] = useState<number>(30);
+  const [days, setDays] = useState<number>(7);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
@@ -50,10 +50,10 @@ export default function AnalyticsPage() {
   return (
     <AuthGuard>
       <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-        <WorkspaceHeader tone="lime" eyebrow="Small steps, visible progress" title="Your progress" description="See the habits you’re building, the topics taking shape, and where a little more practice could help." />
+        <WorkspaceHeader tone="lime" eyebrow="Study analytics" title="Your progress" description="Compare your study time and accuracy to see which topics to revise next." />
 
         {/* Period */}
-        <div className="mt-5 flex gap-2" role="group" aria-label="Time period">
+        <div className="mt-5 flex gap-1 rounded-full bg-secondary p-1 sm:w-fit" role="group" aria-label="Time period">
           {WINDOWS.map((w) => (
             <button
               key={w}
@@ -61,10 +61,10 @@ export default function AnalyticsPage() {
               onClick={() => setDays(w)}
               aria-pressed={days === w}
               className={cn(
-                "press rounded-full border px-4 py-1.5 text-sm transition-colors",
+                "press min-h-11 flex-1 whitespace-nowrap rounded-full border px-3 py-2 sm:px-6 text-sm transition-colors",
                 days === w
-                  ? "border-primary bg-primary/10 font-medium text-primary"
-                  : "border-border bg-card hover:border-primary/40",
+                  ? "border-primary bg-primary font-medium text-white"
+                  : "border-transparent hover:border-primary/40",
               )}
             >
               {w} days
@@ -269,11 +269,11 @@ function ActivityChart({
 }: {
   data: Array<{ date: string; minutes: number; sessions: number }>;
 }) {
-  const peak = Math.max(1, ...data.map((d) => d.minutes));
+  const peak = Math.max(0, ...data.map((d) => d.minutes));
 
   return (
     <div className="mt-4">
-      <div className="flex h-28 items-end gap-[3px]" role="img" aria-label="Daily study minutes">
+      <div className="flex h-40 items-end gap-[2px] rounded-t-xl bg-linear-to-t from-lilac/60 to-transparent px-1 sm:gap-1" role="img" aria-label="Daily study minutes">
         {data.map((day) => {
           const height = day.minutes ? Math.max(6, (day.minutes / peak) * 100) : 3;
           return (
@@ -285,15 +285,16 @@ function ActivityChart({
             >
               <div
                 className={cn(
-                  "h-full w-full rounded-sm transition-colors",
-                  day.minutes ? "bg-primary/70 group-hover:bg-primary" : "bg-border",
+                  "mx-auto h-full w-full max-w-12 rounded-t-lg transition-colors",
+                  day.minutes ? "bg-primary/85 group-hover:bg-primary" : "bg-border",
                 )}
               />
             </div>
           );
         })}
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
+      {data.length === 7 && <div className="mt-2 grid grid-cols-7 px-1">{data.map(d=><div key={d.date} className="text-center text-[10px] sm:text-xs">{new Date(d.date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short"})}<strong className="block">{Math.round(d.minutes)}m</strong></div>)}</div>}
+      <div className="mt-3 flex justify-between text-[11px] text-muted-foreground">
         <span>{data[0]?.date.slice(5)}</span>
         <span className="tabular">peak {peak} min</span>
         <span>{data[data.length - 1]?.date.slice(5)}</span>

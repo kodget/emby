@@ -1,3 +1,4 @@
+import { Axo } from '@/components/brand/axo';
 import type { ReactNode } from 'react';
 import { ArrowUpRight, Sparkles, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -5,6 +6,7 @@ import { Pattern } from '@/components/brand/pattern';
 import { StudyIcon, type StudyIconName } from '@/components/brand/study-icon';
 
 type WorkspaceHeaderProps = {
+  mascot?: boolean;
   eyebrow?: string;
   title: ReactNode;
   description?: ReactNode;
@@ -16,6 +18,7 @@ type WorkspaceHeaderProps = {
 };
 
 export function WorkspaceHeader({
+  mascot,
   eyebrow = 'Your study studio',
   title,
   description,
@@ -29,10 +32,11 @@ export function WorkspaceHeader({
     <header className={cn('workspace-header', className)} data-tone={tone}>
       <div className="flex min-w-0 flex-1 flex-wrap items-end justify-between gap-5 p-6 sm:p-8">
         <div className="min-w-0 flex-[1_1_17rem]">
-          <p className="studio-eyebrow flex items-center gap-3">
-            {symbol && <StudyIcon name={symbol} className="size-6 shrink-0" />}
+          <div className="studio-eyebrow flex items-center gap-3">
+            {mascot && <Axo pose="thinking" size="sm" />}
+            {symbol && !mascot && <StudyIcon name={symbol} className="size-6 shrink-0" />}
             {eyebrow}
-          </p>
+          </div>
           <h1 className="mt-4 text-balance font-display text-[clamp(1.75rem,3vw,2rem)] font-bold leading-[1.19] tracking-[-.03em]">
             {title}
           </h1>

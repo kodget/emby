@@ -4,7 +4,7 @@
  * Momentum — the daily tracker strip.
  *
  * The dashboard stated numbers but never *showed* anything, which is what made the cards
- * feel inert. This card plots the last 28 days of real study minutes, the week's accuracy
+ * feel inert. This card plots the last 7 days of real study minutes, the week's accuracy
  * as a ring, and the current streak, so consistency is legible at a glance.
  *
  * Every value comes from /api/learning/analytics/. Nothing here is illustrative: when
@@ -27,7 +27,7 @@ export function Momentum({ className }: { className?: string }) {
     let cancelled = false;
     (async () => {
       try {
-        const data = await analyticsApi.getReport(28);
+        const data = await analyticsApi.getReport(7);
         if (!cancelled) {
           setReport(data);
           setState("ready");
@@ -52,7 +52,10 @@ export function Momentum({ className }: { className?: string }) {
 
   if (state === "error" || !report) return null;
 
-  const days = report.daily_activity.map((d) => ({ date: d.date, value: d.minutes }));
+  const days = report.daily_activity.map((d) => ({
+    date: d.date,
+    value: d.minutes,
+  }));
   const minutes = days.map((d) => d.value);
   const active = days.filter((d) => d.value > 0).length;
   const streak = report.consistency.current_streak;
@@ -64,8 +67,10 @@ export function Momentum({ className }: { className?: string }) {
       <div className="flex items-start gap-3 p-4 pb-3">
         <FeatureIcon name="streak" size="sm" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[15px] leading-tight">Your momentum</h2>
-          <p className="text-[11px] text-muted-foreground">Last 28 days</p>
+          <h2 className="font-display text-[15px] leading-tight">
+            Your momentum
+          </h2>
+          <p className="text-[11px] text-muted-foreground">Last 7 days</p>
         </div>
         <Link
           href="/analytics"
@@ -77,36 +82,76 @@ export function Momentum({ className }: { className?: string }) {
 
       {/* The tracker itself — gaps are the point, so empty days stay visible. */}
       <div className="px-4">
-        <DailyTracker days={days} tone="primary" />
+        <div className="grid grid-cols-7 gap-1 sm:gap-3">
+          {days.map((d) => (
+            <div
+              key={d.date}
+              className="rounded-xl bg-secondary/55 py-2 text-center text-[10px] sm:text-xs"
+            >
+              {new Date(d.date + "T12:00:00").toLocaleDateString("en-GB", {
+                weekday: "short",
+              })}
+              <div className="mx-auto my-1 flex h-10 w-3 items-end rounded-md bg-border">
+                <div
+                  className="w-full rounded-md bg-primary"
+                  style={{
+                    height: (100 * d.value) / Math.max(1, ...minutes) + "%",
+                  }}
+                />
+              </div>
+              <span className="tabular-nums">{Math.round(d.value)}m</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="mt-3 flex items-center gap-4 border-t border-border/60 px-4 py-3">
         <ProgressRing
           value={accuracy}
-          tone={accuracy === null ? "primary" : accuracy >= 0.7 ? "mastery" : accuracy >= 0.4 ? "review" : "weakness"}
+          tone={
+            accuracy === null
+              ? "primary"
+              : accuracy >= 0.7
+                ? "mastery"
+                : accuracy >= 0.4
+                  ? "review"
+                  : "weakness"
+          }
           sublabel="%"
-          label="Accuracy over the last 28 days"
+          label="Accuracy over the last 7 days"
         />
         <dl className="grid min-w-0 flex-1 grid-cols-3 gap-2 text-center">
           <div>
-            <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Streak</dt>
+            <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Streak
+            </dt>
             <dd className="font-mono text-base tabular">{streak}d</dd>
           </div>
           <div>
-            <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Active</dt>
-            <dd className="font-mono text-base tabular">{active}/28</dd>
+            <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Active
+            </dt>
+            <dd className="font-mono text-base tabular">{active}/7</dd>
           </div>
           <div>
-            <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Time</dt>
+            <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Time
+            </dt>
             <dd className="font-mono text-base tabular">
-              {Math.floor(totalMinutes / 60)}h{totalMinutes % 60 ? ` ${totalMinutes % 60}m` : ""}
+              {Math.floor(totalMinutes / 60)}h
+              {totalMinutes % 60 ? ` ${totalMinutes % 60}m` : ""}
             </dd>
           </div>
         </dl>
       </div>
 
       <div className="px-4 pb-4">
-        <Sparkline values={minutes} tone="primary" height={30} label="Study minutes per day" />
+        <Sparkline
+          values={minutes}
+          tone="primary"
+          height={30}
+          label="Study minutes per day"
+        />
       </div>
     </section>
   );
