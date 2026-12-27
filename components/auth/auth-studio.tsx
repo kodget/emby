@@ -19,13 +19,13 @@ export function AuthStudio({
           <EmbyLogo />
         </Link>
         <div className="relative my-auto py-10">
-          <p className="studio-eyebrow">A little clarity. Every day.</p>
+          <p className="studio-eyebrow">One study app for medical students.</p>
           <h2 className="mt-6 font-display text-[clamp(2.7rem,4.5vw,4.7rem)] font-bold leading-[1.06] tracking-[-.055em]">
             {mode === 'signup' ? (
               <>
-                A fresh page.
+                Study for exams
                 <br />
-                <em className="font-editorial text-primary">A place to grow.</em>
+                <em className="font-editorial text-primary">in less time.</em>
               </>
             ) : (
               <>

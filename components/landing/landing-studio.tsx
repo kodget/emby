@@ -12,27 +12,11 @@ import { HeroStudyCanvas, PracticePreview, RecallCard, TutorPreview } from './st
 import { cn } from '@/lib/utils';
 
 const sections = [
-  { label: 'The experience', href: '#features' },
+  { label: 'Features', href: '#features' },
   { label: 'AI study partner', href: '#reader' },
   { label: 'Practice', href: '#practice' },
   { label: 'Pricing', href: '#pricing' },
 ];
-function Label({
-  number,
-  children,
-  light = false,
-}: {
-  number: string;
-  children: React.ReactNode;
-  light?: boolean;
-}) {
-  return (
-    <p className={cn('studio-section-label', light && 'text-white/80')}>
-      <span className={cn('studio-section-number', light && 'border-white/25')}>{number}</span>
-      {children}
-    </p>
-  );
-}
 function PrimaryLink({
   children = 'Start studying free',
   href = '/signup',
@@ -75,9 +59,7 @@ export function LandingNav() {
         <Link href="/" aria-label="Emby home" className="flex min-h-11 items-center gap-2.5">
           <EmbyLogo className="w-24 sm:w-[120px]" />
           <span className="ml-2 hidden border-l border-border pl-3 text-[10px] uppercase leading-4 tracking-[.16em] text-muted-foreground xl:block">
-            A little clarity.
-            <br />
-            Every day.
+            One study app for<br />medical students
           </span>
         </Link>
         <div className="hidden items-center gap-7 lg:flex">
@@ -146,16 +128,15 @@ export function LandingHero() {
         <div className="relative z-10">
           <p className="studio-eyebrow flex items-center gap-3 text-primary">
             <span className="brand-dash" aria-hidden="true" />
-            For medical students
+            One study app for medical students
           </p>
           <h1 className="studio-hero-title mt-7">
-            Big lectures.
+            Study for exams
             <br />
-            <span className="font-editorial font-normal italic text-primary">Clearer thinking.</span>
+            <span className="font-editorial font-normal italic text-primary">in less time.</span>
           </h1>
           <p className="mt-7 max-w-[27rem] text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-            Read your class slides, ask the AI tutor about the part you missed, then turn the lecture into
-            flashcards and quizzes.
+            Turn your lecture slides into flashcards and practice questions. When you get stuck, ask the AI tutor to explain the slide you’re reading.
           </p>
           <div className="hero-actions mt-8 flex flex-wrap items-center gap-x-5 gap-y-2">
             <PrimaryLink />
@@ -177,7 +158,7 @@ export function LandingHero() {
                 </span>
               ))}
             </span>
-            <span className="text-balance">A free place to start. A whole class to learn with.</span>
+            <span className="text-balance">You can start studying with a free account.</span>
           </div>
         </div>
         <HeroStudyCanvas />
@@ -208,15 +189,14 @@ export function LandingHero() {
 export function LandingFeatures() {
   return (
     <section id="features" className="studio-section studio-container">
-      <Label number="01">Make room for learning</Label>
       <div className="mt-8 grid gap-5 md:grid-cols-[1.2fr_1fr] md:items-end">
         <h2 className="studio-heading">
-          A home for your
+          Your lectures and
           <br />
-          <span className="font-editorial font-normal italic">“oh, now I get it.”</span>
+          <span className="font-editorial font-normal italic">revision in one app</span>
         </h2>
         <p className="max-w-sm text-base leading-7 text-muted-foreground md:justify-self-end">
-          The file in one app. The explanation in another. Let’s bring your study day back together.
+          Looking for the lecture your class shared last week? Search for the topic and open the exact page you need.
         </p>
       </div>
       <div className="mt-10 grid gap-4 lg:grid-cols-12">
@@ -236,7 +216,7 @@ export function LandingFeatures() {
             </p>
             <h3 className="mt-5 text-3xl">Everything has a place. Finally.</h3>
             <p className="mt-3 text-white/80">
-              Open Anatomy, Physiology or Biochemistry to find the slides and resources your class shared.
+              Find the files your class shared by course, block or topic, from your first year to your final exams.
             </p>
           </div>
         </article>
@@ -251,9 +231,9 @@ export function LandingFeatures() {
         </article>
         <article className="rounded-[24px] border border-border bg-white p-6 sm:p-8 lg:col-span-5">
           <StudyIcon name="search" className="text-primary" />
-          <h3 className="mt-5 text-3xl">Find the bit you need.</h3>
+          <h3 className="mt-5 text-3xl">Search inside your slides.</h3>
           <p className="mt-3 text-muted-foreground">
-            Search across slide text, topics, questions, cards and class updates.
+            Search across slide text, topics, questions, flashcards and class updates.
           </p>
           <div className="mt-6 rounded-2xl bg-background p-5">
             <p className="studio-eyebrow text-muted-foreground">Example search</p>
@@ -274,11 +254,9 @@ export function LandingFeatures() {
               Your class
             </p>
             <h3 className="mt-5 text-3xl">
-              On the same page.
-              <br />
-              Even between lectures.
+              Stay in touch with your classmates.
             </h3>
-            <p className="mt-3 max-w-lg">Keep announcements, exam dates and shared materials together.</p>
+            <p className="mt-3 max-w-lg">Discuss difficult questions with classmates after lectures and keep track of announcements, exam dates and shared files.</p>
             <p className="mt-6 flex items-center gap-3 text-sm font-bold text-highlight">
               <StudyIcon name="calendar" size={20} />
               Sample notice · New lecture notes are ready.
@@ -289,20 +267,11 @@ export function LandingFeatures() {
       </div>
       <div id="how-it-works" className="mt-16 grid border-y border-foreground/15 py-7 md:grid-cols-3">
         {[
-          ['01', 'Find your people.', 'Join with your class code and open the materials your class shares.'],
-          [
-            '02',
-            'Follow your curiosity.',
-            'Read a slide, find a concept, ask a question. Stay with it until it makes sense.',
-          ],
-          [
-            '03',
-            'Make a little progress.',
-            'Review a card. Try a question. Build a routine you can come back to.',
-          ],
-        ].map(([number, title, body]) => (
-          <div key={number} className="flex gap-4 py-4 md:px-6 first:md:pl-0 md:border-r last:border-0">
-            <span className="font-editorial text-4xl italic text-primary">{number}</span>
+          ['Join your class', 'Enter the code from your class head to see the files your classmates are studying.'],
+          ['Open a lecture', 'If you get stuck on a slide, ask the tutor to explain it while you read.'],
+          ['Test yourself', 'Practise questions from the lecture and review any answers you missed.'],
+        ].map(([title, body]) => (
+          <div key={title} className="flex gap-4 py-4 md:px-6 first:md:pl-0 md:border-r last:border-0">
             <div>
               <h3 className="text-sm font-semibold">{title}</h3>
               <p className="mt-2 max-w-xs text-xs leading-6 text-muted-foreground">{body}</p>
@@ -319,17 +288,13 @@ export function LandingReaderDemo() {
     <section id="reader" className="studio-ink-section overflow-hidden">
       <div className="studio-container studio-section grid items-center gap-12 lg:grid-cols-2 lg:gap-24">
         <div>
-          <Label number="02" light>
-            Understanding lives in the details
-          </Label>
-          <h2 className="studio-heading mt-9 text-white">
-            Keep the page.
+          <h2 className="studio-heading text-white">
+            Stuck on a slide?
             <br />
-            <span className="font-editorial font-normal italic text-lilac">Find the meaning.</span>
+            <span className="font-editorial font-normal italic text-lilac">Ask your AI tutor.</span>
           </h2>
           <p className="mt-6 max-w-md text-base leading-8 text-white/80">
-            When a slide leaves you with more questions, stay curious. Your AI tutor sits beside the material,
-            so the conversation stays connected to what you’re learning.
+            You can ask about a diagram or a sentence you don’t understand without losing your place in the lecture.
           </p>
           <ul className="mt-7 space-y-4">
             {[
@@ -354,12 +319,7 @@ export function LandingReaderDemo() {
             Try a sample conversation <ArrowDown className="size-4" />
           </div>
           <TutorPreview />
-          <span
-            aria-hidden="true"
-            className="absolute -bottom-8 right-0 hidden rotate-[-5deg] font-editorial text-2xl italic text-highlight sm:block"
-          >
-            the question is a good place to start.
-          </span>
+
         </div>
       </div>
     </section>
@@ -369,22 +329,21 @@ export function LandingReaderDemo() {
 export function LandingSteeplechase() {
   return (
     <section id="practice" className="studio-section studio-container">
-      <Label number="03">A little practice goes a long way</Label>
       <div className="mt-8 grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
         <div>
           <h2 className="studio-heading">
-            Give your knowledge
+            See what you know
             <br />
-            <span className="font-editorial font-normal italic">some room to grow.</span>
+            <span className="font-editorial font-normal italic">before exam day.</span>
           </h2>
           <p className="mt-6 max-w-md text-base leading-7 text-muted-foreground">
-            Knowing it on the page is one thing. Bringing it back when you need it takes practice.
+            Choose a topic from your class materials, then check your answers to see what you still need to revise.
           </p>
           <div className="mt-8 space-y-5">
             {[
               {
                 icon: studyIcons.written,
-                title: 'Questions that meet your moment',
+                title: 'Practise under exam conditions',
                 text: 'MCQs, written questions and mock exams, with room to review your answers.',
               },
               {
@@ -394,8 +353,8 @@ export function LandingSteeplechase() {
               },
               {
                 icon: studyIcons.battle,
-                title: 'A challenge is better together',
-                text: 'Bring your class into a Brain Battle and learn as you play.',
+                title: 'Compete with classmates',
+                text: 'See how you rank when your classmates answer the same questions in a Brain Battle.',
               },
             ].map(({ icon: Icon, title, text }) => (
               <div key={title} className="flex gap-4">
@@ -413,7 +372,7 @@ export function LandingSteeplechase() {
             href="/signup"
             className="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"
           >
-            Find your practice rhythm <ArrowRight className="size-4" />
+            Start practising <ArrowRight className="size-4" />
           </Link>
         </div>
         <div className="studio-practice-frame">
@@ -423,8 +382,8 @@ export function LandingSteeplechase() {
           </div>
           <PracticePreview />
           <div className="mt-5 flex items-center justify-between px-2 text-[11px] text-muted-foreground">
-            <span>Try. Learn. Try again.</span>
-            <span>No marks. Just a preview.</span>
+            <span>Try a sample question.</span>
+            <span>It won’t affect your score.</span>
           </div>
         </div>
       </div>
@@ -453,17 +412,15 @@ export function LandingPricing() {
   return (
     <section id="pricing" className="border-y border-foreground/10 bg-lilac">
       <div className="studio-section studio-container">
-        <Label number="04">Find your kind of study space</Label>
         <div className="mt-8 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
           <div>
             <h2 className="studio-heading">
-              Start where you are.
+              Study for free or get
               <br />
-              <span className="font-editorial font-normal italic">Grow when you’re ready.</span>
+              <span className="font-editorial font-normal italic">Pro for about ₦100 a day.</span>
             </h2>
             <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
-              Build a routine for free. Choose Pro when you want more practice, more feedback and more space
-              for questions.
+              With Pro, you can take longer quizzes and get feedback on written answers. The daily cost is based on a 30-day month, with monthly or yearly billing.
             </p>
           </div>
           <div
@@ -491,12 +448,12 @@ export function LandingPricing() {
           <article className="flex flex-col rounded-[24px] border border-foreground/10 bg-white p-7 sm:p-9">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold">Free</p>
-              <span className="studio-example">A good beginning</span>
+              <span className="studio-example">No subscription</span>
             </div>
             <p className="mt-6 font-display font-bold text-5xl sm:text-6xl">
               ₦0<span className="ml-2 font-sans text-xs text-muted-foreground">/ month</span>
             </p>
-            <p className="mt-3 text-sm text-muted-foreground">Get to know your study space.</p>
+            <p className="mt-3 text-sm text-muted-foreground">Read class slides, review flashcards and take short quizzes.</p>
             <ul className="my-8 space-y-3 border-t border-border pt-7">
               {freePerks.map((text) => (
                 <li key={text} className="flex gap-3 text-sm">
@@ -516,7 +473,7 @@ export function LandingPricing() {
             <div className="relative flex items-center justify-between">
               <p className="text-sm font-semibold">Pro</p>
               <span className="rounded-full bg-highlight px-3 py-1.5 text-[10px] font-semibold text-foreground">
-                More room to practise
+                Exam prep
               </span>
             </div>
             <p className="relative mt-6 font-display font-bold text-5xl sm:text-6xl">
@@ -526,7 +483,7 @@ export function LandingPricing() {
             <p className="mt-3 text-sm text-white">
               {yearly
                 ? `Save ${formatNaira(yearlySavings())} over monthly billing.`
-                : 'For the questions you want to go deeper into.'}
+                : 'Practise up to 100 questions at a time and see which topics need more work.'}
             </p>
             <ul className="relative my-8 space-y-3 border-t border-white/20 pt-7">
               {proPerks.map((text) => (
@@ -560,7 +517,7 @@ const faqs = [
   ],
   [
     'Can I study from my own lecture slides?',
-    'Class heads and authorised uploaders can add PDF, PowerPoint and Word documents. Once the pages are ready, classmates can read them; AI preparation runs separately for the study tools.',
+    'Class heads and authorised uploaders can add PDF, PowerPoint and Word documents. Once the pages are ready, you can read them while Emby prepares the study tools.',
   ],
   [
     'Do I need Pro to get started?',
@@ -579,11 +536,10 @@ export function LandingFooter() {
         className="studio-section studio-container grid gap-10 lg:grid-cols-[.8fr_1.2fr]"
       >
         <div>
-          <Label number="05">A few things you might be wondering</Label>
-          <h2 className="studio-heading mt-8">
-            Good questions.
+          <h2 className="studio-heading">
+            Questions about
             <br />
-            <span className="font-editorial font-normal italic">Clear answers.</span>
+            <span className="font-editorial font-normal italic">using Emby</span>
           </h2>
         </div>
         <div>
@@ -602,20 +558,20 @@ export function LandingFooter() {
         <div className="studio-container pt-16 sm:pt-24">
           <div className="grid items-end gap-8 border-b border-white/20 pb-12 md:grid-cols-[1fr_auto]">
             <div>
-              <p className="studio-eyebrow text-highlight">One page is a good place to start.</p>
+
               <h2 className="mt-5 font-display text-5xl font-bold leading-[1.06] text-white sm:text-7xl">
-                Here’s to your next
+                Ready to revise
                 <br />
-                <em className="font-editorial text-lilac">“I’ve got this.”</em>
+                <em className="font-editorial text-lilac">your next lecture?</em>
               </h2>
             </div>
             <div>
               <PrimaryLink light />
-              <p className="mt-4 text-xs text-white/75">Your next chapter starts here.</p>
+
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-5 py-7 text-xs text-white/60">
-            <span>A little clarity. Every day.</span>
+            <span>One study app for medical students.</span>
             <div className="flex gap-6">
               <a href="#questions" className="flex min-h-11 items-center hover:text-white">
                 Questions
