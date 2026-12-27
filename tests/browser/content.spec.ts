@@ -5426,3 +5426,69 @@ test("study home prioritises a permitted lecture, streak and due flashcards", as
   await expect(page.getByRole("region",{name:"Your study day"}).getByRole("region",{name:"Daily agenda"})).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
+
+test("community keeps attachments in class, supports replies and surfaces global resources separately",async({page})=>{
+  await page.setViewportSize({width:360,height:840})
+  const paid={...profile,is_premium:true,subscription_tier:"premium"}
+  const row={id:14,post_type:"question",user:77,user_name:"Amina",content:"Can anyone explain the hand diagram?",likes_count:0,comments_count:0,comments:[],created_at:"2026-09-23T19:00:00Z"}
+  let posted:any
+  let audience=""
+  await fixtures(page,async(route,url)=>{
+    const root=url.pathname
+    if(root==="/api/slides/"){
+      await route.fulfill({json:[{class_group:1,id:"reader-a",subject:"anatomy",title:"Hand anatomy"},{class_group:2,id:"other",title:"Foreign slide",subject:"anatomy"}]})
+    }else if(root==="/api/community/14/like/"){
+      await route.fulfill({json:{liked:true,likes_count:1}})
+    }else if(root==="/api/community/14/comment/"){
+      await route.fulfill({json:{id:3,user:42,user_name:"Test",content:route.request().postDataJSON().content,created_at:row.created_at}})
+    }else if(root==="/api/community/"||root==="/api/community-global/"){
+      const global=root.includes("global")
+      if(route.request().method()==="POST"){
+        posted=route.request().postDataJSON();audience=root
+        await route.fulfill({json:{...row,...posted,id:19,user:42,user_name:"Test",is_global:global,slide_title:posted.slide?"Hand anatomy":null,slide_subject:posted.slide?"anatomy":null}})
+      }else await route.fulfill({json:global?[{...row,id:33,is_global:true,content:"What study groups are available across schools?"}]:[row]})
+    }else return readerResponse(route,url)
+    return true
+  },paid)
+  await page.goto("/community")
+  const thread=page.getByRole("article",{name:"Question by Amina"})
+  await thread.getByRole("button",{name:"Like",exact:true}).click()
+  await expect(thread.getByRole("button",{name:"Unlike"})).toBeVisible()
+  await thread.getByRole("button",{name:"Reply"}).click()
+  await thread.getByLabel("Write a reply").fill("Page two has a labelled drawing.")
+  await thread.getByLabel("Send reply").click()
+  await expect(thread.getByText("Page two has a labelled drawing.")).toBeVisible()
+  await thread.getByLabel("Bookmark post").click()
+  await page.getByRole("button",{name:"Saved",exact:true}).click()
+  await expect(thread).toBeVisible()
+  await page.getByRole("button",{name:"Share material"}).click()
+  await page.getByLabel("Post text").fill("Here is the diagram.")
+  await page.getByLabel("Attach a class file").selectOption("reader-a")
+  await expect(page.getByText("Foreign slide")).toHaveCount(0)
+  await page.getByRole("button",{name:"Post to my class"}).click()
+  await expect(page.getByRole("link",{name:/Hand anatomy/})).toHaveAttribute("href","/read/anatomy/reader-a")
+  expect(posted.slide).toBe("reader-a")
+  await page.getByRole("link",{name:"Global",exact:true}).click()
+  await expect(page.getByText("Here is the diagram.")).toHaveCount(0)
+  await page.getByRole("button",{name:"Share material"}).click()
+  await expect(page.getByLabel("Attach a class file")).toHaveCount(0)
+  await page.getByLabel("Post text").fill("A useful revision guide.")
+  await page.getByLabel("Public study link").fill("https://example.org/revision")
+  await page.getByRole("button",{name:"Post to Global"}).click()
+  await expect(page.getByRole("link",{name:/example.org/})).toHaveAttribute("href","https://example.org/revision")
+  expect(audience).toBe("/api/community-global/")
+  expect(posted.slide).toBeUndefined()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
+
+test("a missing global API cannot send a post to the class endpoint",async({page})=>{
+  let fallback=false
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/community-global/"){await route.fulfill({status:404,json:{}});return true}
+    if(url.pathname==="/api/community/")fallback=true
+  })
+  await page.goto("/community?feed=global")
+  await expect(page.getByText("Global discussions aren’t available yet")).toBeVisible()
+  await expect(page.getByLabel("Post text")).toHaveCount(0)
+  expect(fallback).toBe(false)
+})
