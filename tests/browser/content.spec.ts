@@ -5359,3 +5359,24 @@ test("Brain Battle shows the five highest scores on a phone", async ({
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
 });
+
+test("achievement progress and a single reminder for due flashcards survive reload", async ({ page }) => {
+  await fixtures(page, async (route, url) => {
+    const data: Record<string, unknown> = {
+      "/api/learning/notifications/preferences/": { max_per_day: 4, system_enabled: true, flashcards_enabled: true, quiet_hours_start: 0, quiet_hours_end: 0 },
+      "/api/learning/gamification/profile/": { xp: 120, current_streak: 5, longest_streak: 7 },
+      "/api/flashcards/stats/": { due_today: 3 }
+    }
+    if (url.pathname in data) {
+      await route.fulfill({ json: data[url.pathname] })
+      return true
+    }
+  })
+  await page.goto("/achievements")
+  await expect(page.getByText("30 XP to Regular learner")).toBeVisible()
+  await expect(page.getByText("3 flashcards are due today").first()).toBeVisible()
+  await page.reload()
+  await expect(page.getByText("30 XP to Regular learner")).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  await expect(page.getByText("3 flashcards are due today")).toHaveCount(0)
+})
