@@ -1,7 +1,7 @@
 "use client";
 
 import { StudyPathForm } from "@/components/pathways/study-path-form";
-import { studyFields, blankPath, hasPath } from "@/lib/study-path";
+import { studyFields, blankPath, hasPath, hasStudyApi, saveDevicePath } from "@/lib/study-path";
 import { EmbyLogo } from "@/components/brand/emby-logo";
 import { MONTHLY_PRICE_LABEL, YEARLY_PRICE_LABEL, formatNaira, yearlySavings } from "@/lib/pricing";
 import { useState, useEffect } from "react";
@@ -203,14 +203,11 @@ export default function OnboardingPage() {
         responses: responsesArray,
       };
 
-
-
       const result = await onboardingApi.submitOnboarding(data);
-
-
 
       // Update sessionStorage with new user data
       const updatedUser = { ...result.user, onboarding_completed: true };
+      const stageSaved = hasStudyApi(updatedUser) || saveDevicePath(updatedUser.id, studyPath);
       sessionStorage.setItem("user", JSON.stringify(updatedUser));
       
       const isVerifiedClassHead = updatedUser.class_role === "class_head" && updatedUser.class_head_verified === true;
@@ -234,7 +231,7 @@ export default function OnboardingPage() {
 
       toast({
         title: "Onboarding complete!",
-        description: result.message,
+        description: stageSaved ? result.message : "Your account is ready. Allow browser storage and set your study stage from the dashboard.",
       });
 
       // Handle different scenarios

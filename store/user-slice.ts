@@ -24,6 +24,7 @@ type UserState = {
   school: string;
   setName: string;
   studyPath: StudyPath;
+  studyApi: boolean;
   classId: number | null;
   role: UserRole;
   isVerifiedClassHead: boolean; // true only when role=class_head AND class_head_verified=true
@@ -55,6 +56,7 @@ const initialState: UserState = {
   school: "",
   setName: "",
   studyPath: blankPath,
+  studyApi: false,
   classId: null,
   role: "student",
   isVerifiedClassHead: false,

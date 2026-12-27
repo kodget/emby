@@ -445,7 +445,7 @@ export default function ProfilePage() {
           <Card>
             <CardHeader>
               <CardTitle>Study stage</CardTitle>
-              <CardDescription>{stages.find(s => s.id === profile.study_stage)?.label || "Choose your study stage"}{profile.on_posting && " · On clinical posting"}</CardDescription>
+              <CardDescription>{stages.find(s => s.id === user.studyPath.study_stage)?.label || "Choose your study stage"}{user.studyPath.on_posting && " · On clinical posting"}</CardDescription>
             </CardHeader>
             <CardContent><Button variant="outline" asChild><Link href="/study-path">Edit study stage</Link></Button></CardContent>
           </Card>
