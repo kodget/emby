@@ -1,4 +1,3 @@
 {
-  "regions": ["iad1"],
-  "ignoreCommand": "sh scripts/check-study-api.sh"
+  "regions": ["iad1"]
 }
