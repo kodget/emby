@@ -3,7 +3,9 @@ import { useState } from "react";
 import { StudyTool } from "@/components/pathways/tools";
 import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { useAppSelector } from "@/store/hooks";
 import api from "@/lib/api";
 
 const disciplines = {
@@ -24,6 +26,7 @@ type Case = {
 };
 
 function Cases() {
+  const canGenerate = useAppSelector((s) => s.user.studyApi);
   const [topic, setTopic] = useState("");
   const [item, setItem] = useState<Case | null>(null);
   const [choice, setChoice] = useState<number | null>(null);
@@ -31,7 +34,7 @@ function Cases() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function generate() {
-    if (busy || topic.trim().length < 2) return;
+    if (!canGenerate || busy || topic.trim().length < 2) return;
     setBusy(true);
     setError("");
     try {
@@ -63,13 +66,15 @@ function Cases() {
             tone="lime"
             eyebrow="Path & Pharm"
             title="Integrated cases"
-            description="Start with one topic. Follow the clues across disciplines, choose the best answer and check the reasoning against your slides."
+            description={canGenerate
+              ? "Start with one topic. Follow the clues across disciplines, choose the best answer and check the reasoning against your slides."
+              : "Take a case from your class slides. Work through the five prompts, then explain how two of your findings fit together."}
           />
           <form
             className="space-y-4 rounded-3xl border bg-card p-5 sm:p-7"
             onSubmit={(e) => {
               e.preventDefault();
-              void generate();
+              if (canGenerate) void generate();
             }}
           >
             <label className="block font-semibold">
@@ -87,12 +92,14 @@ function Cases() {
               />
             </label>
             <p className="text-sm leading-6 text-muted-foreground">
-              Enter a study topic only. Leave out patient details. Each AI case uses tutor credits and needs
-              evidence for at least two disciplines.
+              Enter a study topic only. Leave out patient details.{" "}
+              {canGenerate
+                ? "Each AI case uses tutor credits and needs evidence for at least two disciplines."
+                : "These notes stay on this page and clear when you leave."}
             </p>
-            <Button className="min-h-12 w-full" disabled={busy || topic.trim().length < 2}>
+            {canGenerate && <Button className="min-h-12 w-full" disabled={busy || topic.trim().length < 2}>
               {busy ? "Reading your class slides…" : "Build a case"}
-            </Button>
+            </Button>}
             {error && (
               <p role="alert" className="text-sm">
                 {error}
@@ -166,9 +173,12 @@ function Cases() {
           return (
             <article key={key} className="flex gap-4 rounded-2xl border bg-card p-4 sm:p-5">
               <span className="text-sm font-bold text-primary">0{index + 1}</span>
-              <div>
+              <div className="min-w-0 flex-1">
                 <h3 className="font-semibold">{name}</h3>
                 <p className="mt-1 text-sm leading-6">{source?.reasoning || prompt}</p>
+                {!canGenerate && (
+                  <Textarea className="mt-3" aria-label={name + " notes"} placeholder="Note a clue and what it suggests" />
+                )}
                 {source ? (
                   <p className="mt-2 text-xs font-medium text-primary">
                     {source.title}
@@ -186,9 +196,18 @@ function Cases() {
           );
         })}
       </section>
-      <p className="text-xs leading-5 text-muted-foreground">
+      {canGenerate ? <p className="text-xs leading-5 text-muted-foreground">
         Ungraded study practice. Check AI-generated explanations against the cited class material.
-      </p>
+      </p> : (
+        <section className="rounded-2xl bg-lilac p-5 text-foreground">
+          <h2 className="font-semibold wrap-anywhere">{topic.trim() || "Connect the findings"}</h2>
+          <label className="mt-2 block text-sm leading-6">
+            Which two findings point to the same explanation? What would make you reconsider it?
+            <Textarea className="mt-3 bg-card" placeholder="Explain the link in your own words" />
+          </label>
+          <p className="mt-3 text-xs leading-5">Check your explanation against your slides before leaving this page.</p>
+        </section>
+      )}
     </div>
   );
 }
