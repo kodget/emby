@@ -2588,8 +2588,8 @@ test("reader navigation saves immediately and resumes the saved page after reloa
   await expect(
     page
       .getByRole("navigation", { name: "Page navigation" })
-      .getByRole("button", { name: "Next" }),
-  ).toBeDisabled();
+      .getByRole("link", { name: "Practise this lecture" }),
+  ).toHaveAttribute("href", "/quiz?slide=reader-a");
   expect(
     minutes.every(
       (value) => Number.isInteger(value) && value >= 0 && value < 60,
@@ -3070,6 +3070,13 @@ test("standalone reading resumes, records visible time and restores the saved pa
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await expect.poll(() => writes.length).toBeGreaterThanOrEqual(2);
+  // Hiding the page flushes the last visible second. Wait for that request to
+  // settle before checking that time spent in the background is excluded.
+  await expect.poll(() => page.evaluate(() => {
+    const key = Object.keys(sessionStorage).find(k =>
+      k.startsWith("emby:deck-reading:") && k.endsWith(":timed-reader"));
+    return key ? JSON.parse(sessionStorage.getItem(key) || "[]").length : -1;
+  })).toBe(0);
   const before = writes.reduce((n, row) => n + row.seconds, 0);
   await page.clock.runFor(30000);
   expect(writes.reduce((n, row) => n + row.seconds, 0)).toBe(before);
@@ -5469,6 +5476,7 @@ test("community keeps attachments in class, supports replies and surfaces global
   await expect(page.getByRole("link",{name:/Hand anatomy/})).toHaveAttribute("href","/read/anatomy/reader-a")
   expect(posted.slide).toBe("reader-a")
   await page.getByRole("link",{name:"Global",exact:true}).click()
+  await expect(page.getByText("Discussions across medical schools")).toBeVisible()
   await expect(page.getByText("Here is the diagram.")).toHaveCount(0)
   await page.getByRole("button",{name:"Share material"}).click()
   await expect(page.getByLabel("Attach a class file")).toHaveCount(0)
