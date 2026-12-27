@@ -33,15 +33,15 @@ export function AppTopbar() {
 
   return (
     <>
-      <header className="studio-topbar sticky top-0 z-30 flex min-w-0 h-[72px] items-center gap-1 border-b border-border px-2 sm:gap-2 backdrop-blur-xl sm:px-6">
+      <header className="studio-topbar sticky top-0 z-30 flex min-w-0 h-[72px] items-center gap-0 min-[360px]:gap-1 border-b border-border px-1 min-[360px]:px-2 sm:gap-2 backdrop-blur-xl sm:px-6">
         <MobileMenu />
-        <Link href="/dashboard" aria-label="Emby home" className="hidden min-[400px]:grid size-11 shrink-0 place-items-center md:hidden">
+        <Link href="/dashboard" aria-label="Emby home" className="grid h-11 w-8 min-[360px]:w-11 shrink-0 place-items-center md:hidden">
           <EmbyLogo variant="symbol" className="w-6" />
         </Link>
         {/* Search */}
         <GlobalSearch />
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-0 min-[360px]:gap-1 sm:gap-2">
           {/* Upgrade prompt for free users */}
           {mounted && isFree && (
             <Link
