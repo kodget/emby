@@ -247,7 +247,7 @@ function StudyDay() {
               >
                 <s.icon className="mb-1 size-5 text-primary" />
                 <strong className="text-sm">{s.label}</strong>
-                <span className="block truncate text-xs text-muted-foreground">
+                <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
                   {s.value}
                 </span>
               </Link>

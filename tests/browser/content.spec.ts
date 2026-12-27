@@ -3202,6 +3202,9 @@ test("standalone reader recovers from load failure and clamps page controls on m
   await page.getByLabel("Page number").fill("99");
   await expect(page.getByAltText("Page 2", { exact: true })).toBeVisible();
   await expect(page.getByTitle("Next page", { exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Maximise document" }).click();
+  await expect(page.getByAltText("Page 2", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Restore document" }).click();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

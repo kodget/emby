@@ -20,11 +20,11 @@ export default function BattlesPage() {
             <h1 className="font-display text-3xl font-bold sm:text-5xl">
               Brain Battles
             </h1>
-            <p className="mt-3 text-white/90">
+            <p className="mt-3 text-sm sm:text-base text-white/90">
               Test your knowledge by competing with your classmates.
             </p>
           </div>
-          <Axo pose="celebrate" size="lg" />
+          <Axo pose="celebrate" size="lg" className="w-20 sm:w-32" />
         </div>
         <Pattern purpose="practical" scale={128} className="h-4" />
       </section>

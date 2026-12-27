@@ -41,7 +41,8 @@ export default function AnalyticsPage() {
     let cancelled = false;
     setLoading(true);
     setFailed(false);
-    analyticsApi.getReport(days).then(data => { if (!cancelled) setReport(data); })
+    analyticsApi.getReport(days).then(data => { if (!data?.overview || !data.consistency || !Array.isArray(data.daily_activity) || !Number.isFinite(data.overview.attempted)) throw Error("Incomplete report");
+      if (!cancelled) setReport(data); })
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -111,7 +112,7 @@ function Report({ report }: { report: AnalyticsReport }) {
     v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`;
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="mt-6 grid min-w-0 grid-cols-1 gap-5">
       {report.evidence && <div className="rounded border p-3 text-sm text-muted-foreground">
         <p>{report.evidence.note}</p>
         <p>{report.evidence.historical_assessments_excluded} historical assessments excluded; {report.evidence.assessments_awaiting_written_grades} assessments awaiting written grades.</p>
@@ -129,7 +130,7 @@ function Report({ report }: { report: AnalyticsReport }) {
           icon={<FeatureIcon name="target" size="sm" />}
         />
         <StatTile
-          label="Scored items"
+          label="Questions graded"
           value={overview.attempted.toLocaleString()}
           hint={`${overview.sessions} sessions`}
           icon={<FeatureIcon name="quiz" size="sm" />}
@@ -148,12 +149,23 @@ function Report({ report }: { report: AnalyticsReport }) {
         />
       </div>
 
+      {/* Consistency — real per-day minutes, gaps included */}
+      <section className="card-3d p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-base font-semibold">Daily study time</h2>
+          <span className="text-xs text-muted-foreground tabular">
+            {consistency.average_minutes_per_active_day} min per active day
+          </span>
+        </div>
+        <ActivityChart data={report.daily_activity} />
+      </section>
+
       {/* Am I improving? — the honest version */}
       <section className="card-3d p-5">
         <h2 className="font-display text-base font-semibold">Am I improving?</h2>
-        {improvement.direction === "insufficient_data" ? (
+        {!improvement || improvement.direction === "insufficient_data" ? (
           <p className="mt-2 text-pretty text-sm text-muted-foreground">
-            {improvement.note}
+            {improvement?.note || "Practise on more than one day to compare your accuracy."}
           </p>
         ) : (
           <div className="mt-3 flex flex-wrap items-center gap-4">
@@ -189,21 +201,10 @@ function Report({ report }: { report: AnalyticsReport }) {
         )}
       </section>
 
-      {/* Consistency — real per-day minutes, gaps included */}
-      <section className="card-3d p-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-display text-base font-semibold">How consistent am I?</h2>
-          <span className="text-xs text-muted-foreground tabular">
-            {consistency.average_minutes_per_active_day} min per active day
-          </span>
-        </div>
-        <ActivityChart data={report.daily_activity} />
-      </section>
-
       {/* Where the work happened */}
-      {report.by_assessment.length > 0 && (
+      {report.by_assessment?.length > 0 && (
         <section className="card-3d p-5">
-          <h2 className="font-display text-base font-semibold">Where did it happen?</h2>
+          <h2 className="font-display text-base font-semibold">Results by activity</h2>
           <ul className="mt-3 space-y-2.5">
             {report.by_assessment.map((row) => (
               <li key={row.activity}>
@@ -248,7 +249,7 @@ function Report({ report }: { report: AnalyticsReport }) {
               Topic-level analysis
             </h2>
             <p className="mt-1 text-pretty text-sm text-muted-foreground">
-              Premium shows observed topic accuracy and areas to revise within the selected period.
+              With Premium, you can see your accuracy for each topic and decide what to revise first.
             </p>
             <Link
               href="/premium"
@@ -311,10 +312,9 @@ function TopicPerformance({
   if (topics.tracked_nodes === 0) {
     return (
       <section className="card-3d p-5">
-        <h2 className="font-display text-base font-semibold">What am I weak at?</h2>
+        <h2 className="font-display text-base font-semibold">Topics to revisit</h2>
         <p className="mt-2 text-pretty text-sm text-muted-foreground">
-          Nothing tracked yet. Once you have answered questions across a few topics, the
-          weakest ones will be ranked here by how urgently they need revision.
+          After you practise a few topics, you’ll see where you missed the most questions.
         </p>
       </section>
     );
@@ -325,7 +325,7 @@ function TopicPerformance({
       <section className="card-3d p-5">
         <h2 className="font-display text-base font-semibold">What should I revise?</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Observed accuracy in this period, using at least three scored items per area. This is not a prediction of mastery.
+          These results include topics with at least three graded answers in the selected period.
         </p>
         <ul className="mt-3 space-y-2">
           {topics.weakest.map((topic) => (
