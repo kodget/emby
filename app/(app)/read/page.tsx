@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FileText, Sparkles, Loader2, Clock } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
+import { isCurrentFile } from "@/lib/course-library";
+import { getStoredProfile } from "@/lib/guards";
 import { useContentSessionKey } from "@/store/hooks";
 import {
   curriculumApi,
@@ -41,7 +43,8 @@ export default function ReaderPage() {
         ]);
 
         if (!active()) return;
-        setSubjects(subjectsData);
+        const group = getStoredProfile()?.class_group;
+        setSubjects(group ? subjectsData.filter((s) => s.class_group === group) : []);
 
         // Build last 3 opened slides with their full slide data
         if (recentProgress.length > 0) {
@@ -53,7 +56,7 @@ export default function ReaderPage() {
           const items: RecentSlide[] = [];
           for (let i = 0; i < top3.length; i++) {
             const slide = slideDetails[i];
-            if (!slide) continue;
+            if (!slide || !isCurrentFile(slide, top3[i].slide)) continue;
             const courseId = slide.block || slide.subject || slide.id;
             items.push({
               slide,
@@ -152,7 +155,7 @@ export default function ReaderPage() {
                 return (
                   <Link
                     key={subject.id}
-                    href={`/courses?subject=${subject.id}`}
+                    href={"/courses?" + new URLSearchParams({ subject: subject.id })}
                     className={`group flex flex-col items-center gap-4 rounded-2xl border ${c.border} ${c.bg} p-6 transition-all hover:-translate-y-1 hover:shadow-lg`}
                   >
                     <div

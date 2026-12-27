@@ -281,6 +281,7 @@ export type PaymentTransaction = {
 };
 
 export type Subject = {
+  class_group?: number | null;
   id: string;
   name: string;
   description: string;
@@ -322,6 +323,7 @@ export type Block = {
 };
 
 export type Slide = {
+  class_group?: number | null;
   id: string;
   title: string;
   subject: string | null;
@@ -382,9 +384,11 @@ export type SlideDeck = {
 };
 
 export type Material = {
+  class_group?: number | null;
   id: string;
   title: string;
   description: string;
+  sub_block?: string | null;
   material_type:
     | "video"
     | "image"

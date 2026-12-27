@@ -1,3 +1,5 @@
+import type { Slide, Material } from "./api";
+import { getStoredProfile } from "./guards";
 import type { Catalogue } from "./practice-catalogue";
 
 type Subject = Catalogue["subjects"][number];
@@ -71,4 +73,17 @@ export function resolveSection(c: Catalogue, parts: string[], directTopic: boole
   if (!topic || (topic.sub_block && !c.sub_blocks.some((s) => s.block === blockId && s.id === topic.sub_block)))
     return null;
   return { subject, block, topic };
+}
+
+export function sectionFileFilter(group: number, row: CourseSection) {
+  const { subject, block, sub, topic } = row;
+  return (file: Slide | Material) => file.class_group === group &&
+    file.subject === subject.id && file.block === block.id &&
+    (!sub || file.sub_block === sub.id) &&
+    (!topic || (file.topic === topic.id && (file.sub_block ?? null) === topic.sub_block));
+}
+
+export function isCurrentFile(file: Slide | Material, id: string) {
+  const group = getStoredProfile()?.class_group;
+  return !!group && file.id === id && file.class_group === group;
 }

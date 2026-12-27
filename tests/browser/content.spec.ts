@@ -28,7 +28,7 @@ const profile = {
   is_staff: false,
   is_superuser: false,
 };
-const subject = { id: "anatomy", name: "Anatomy" };
+const subject = { id: "anatomy", name: "Anatomy", class_group: 1 };
 const block = {
   id: "upper",
   subject: "anatomy",
@@ -1867,6 +1867,7 @@ test("a three-segment sub-block course path opens materials and exposes slide te
           {
             id: "reader-a",
             title: "Scanned lecture",
+            class_group: 1,
             subject: "anatomy",
             block: "upper",
             sub_block: "hand",
@@ -2081,6 +2082,7 @@ test("reading a saved page does not wait for suggested videos", async ({
         json: {
           id: "reading-slide",
           title: "Readable deck",
+          class_group: 1,
           subject: "anatomy",
           block: "upper",
           file_type: "pdf",
@@ -2135,6 +2137,7 @@ test("opening a material rechecks access instead of using its cached file link",
           {
             id: "private-notes",
             title: "Private notes",
+            class_group: 1, subject: subject.id, block: block.id, sub_block: sub.id, topic: topic.id,
             material_type: "pdf",
             file_url: "https://expired.example.test/notes.pdf",
             file_size: 100,
@@ -2391,6 +2394,7 @@ async function readerResponse(route: Route, url: URL) {
       : {
           id: match[1],
           title: `Lecture ${match[1]}`,
+          class_group: 1,
           subject: "anatomy",
           file_type: "pdf",
           page_count: 3,

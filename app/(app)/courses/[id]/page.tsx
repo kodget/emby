@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+import { useParams } from "next/navigation"
 import { ArrowLeft, FileText, Link as LinkIcon } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
-import { curriculumApi, progressApi, type Topic, type Block, type Slide, type Material, type UserProgress } from "@/lib/api"
+import { curriculumApi, progressApi, type Topic, type Slide, type Material } from "@/lib/api"
 import { ModuleUploadButton } from "@/components/app/module-upload-button"
 import { MaterialFileLink } from "@/components/app/material-file-link"
-import { useAppSelector, useHydrated } from "@/store/hooks"
+import { useAppSelector, useHydrated, useContentSessionKey } from "@/store/hooks"
+import { getStoredProfile } from "@/lib/guards"
+import { sectionFileFilter, sectionFilters, sectionNames } from "@/lib/course-library"
+import { isAxiosError } from "axios"
 
 const subjectColors: Record<string, string> = {
   anatomy: "#0d6b5e",
@@ -17,131 +20,83 @@ const subjectColors: Record<string, string> = {
 }
 
 export default function CourseDetailPage() {
+  const session = useContentSessionKey()
+  const { id } = useParams<{ id: string }>()
+  return <CourseDetail key={JSON.stringify([session, id])} id={id} />
+}
+
+function CourseDetail({ id }: { id: string }) {
   const hydrated = useHydrated()
   const studyApi = useAppSelector((state) => state.user.studyApi)
-  const params = useParams()
-  const router = useRouter()
-  const id = params.id as string
-  
   const [loading, setLoading] = useState(true)
+  const [revision, retry] = useState(0)
   const [courseData, setCourseData] = useState<{
     id: string
     name: string
-    subject: string
     subjectId: string
+    blockId: string
     breadcrumb: string
     color: string
-    isTopic: boolean
+    practice: string
   } | null>(null)
   const [slides, setSlides] = useState<Slide[]>([])
   const [materials, setMaterials] = useState<Material[]>([])
   const [progress, setProgress] = useState(0)
-  
+
   useEffect(() => {
+    let active = true
+    const profile = getStoredProfile()
     async function fetchData() {
+      setLoading(true)
       try {
-        setLoading(true)
-        
-        // Try to fetch as topic first
-        let topicData: Topic | null = null
-        let blockData: Block | null = null
-        let isTopic = false
-        
+        const group = profile?.class_group
+        if (!group) return
+        let topic: Topic | undefined
         try {
-          topicData = await curriculumApi.getTopic(id)
-          isTopic = true
+          topic = await curriculumApi.getTopic(id)
         } catch (error) {
-          // Not a topic, try as block
-          try {
-            blockData = await curriculumApi.getBlock(id)
-          } catch (blockError) {
-            // Neither topic nor block found
-            router.push('/courses')
-            return
-          }
+          if (!isAxiosError(error) || error.response?.status !== 404) throw error
         }
-        
-        // Get subject info
-        let subjectId = ''
-        let subjectName = ''
-        
-        if (topicData) {
-          const parentBlockId = topicData.block || (topicData.sub_block
-            ? (await curriculumApi.getSubBlock(topicData.sub_block)).block : null)
-          if (!parentBlockId) throw new Error('This topic has no parent module')
-          const block = await curriculumApi.getBlock(parentBlockId)
-          subjectId = block.subject
-          const subject = await curriculumApi.getSubjects().then(subjects => 
-            subjects.find(s => s.id === subjectId)
-          )
-          subjectName = subject?.name || ''
-        } else if (blockData) {
-          subjectId = blockData.subject
-          const subject = await curriculumApi.getSubjects().then(subjects => 
-            subjects.find(s => s.id === subjectId)
-          )
-          subjectName = subject?.name || ''
-        }
-        
-        const courseName = topicData ? topicData.name : blockData!.name
-        const color = subjectColors[subjectId] || "#0d6b5e"
-        
-        // Build breadcrumb
-        let breadcrumb = subjectName
-        if (blockData) {
-          breadcrumb += ` · ${blockData.name}`
-        }
-        if (topicData) {
-          breadcrumb += ` · ${topicData.name}`
-        }
-        
-        setCourseData({
-          id,
-          name: courseName,
-          subject: subjectName,
-          subjectId,
-          breadcrumb,
-          color,
-          isTopic,
-        })
-        
-        // Fetch slides and materials
-        const [slidesData, materialsData] = await Promise.all([
-          isTopic 
-            ? curriculumApi.getSlides({ topic: id })
-            : curriculumApi.getSlides({ block: id }),
-          isTopic
-            ? curriculumApi.getMaterials({ topic: id })
-            : curriculumApi.getMaterials({ block: id })
+        const sub = topic?.sub_block ? await curriculumApi.getSubBlock(topic.sub_block) : undefined
+        const parent = topic ? topic.block || sub?.block : id
+        if (!parent || (sub && sub.block !== parent)) return
+        const [block, subjects] = await Promise.all([
+          curriculumApi.getBlock(parent), curriculumApi.getSubjects(),
         ])
-        
-        setSlides(slidesData)
-        setMaterials(materialsData)
-        
-        // Fetch user progress
-        try {
-          const progressData = await progressApi.getProgress()
-          const courseSlideIds = slidesData.map(s => s.id)
-          const courseProgress = progressData.filter(p => courseSlideIds.includes(p.slide))
-          
-          if (courseProgress.length > 0) {
-            const avgProgress = courseProgress.reduce((sum, p) => sum + p.progress_percentage, 0) / courseProgress.length
-            setProgress(Math.round(avgProgress))
-          }
-        } catch (error) {
-          console.log('Progress data not available:', error)
-        }
-        
-      } catch (error) {
-        console.error('Error fetching course data:', error)
+        const subject = subjects.find((s) => s.id === block.subject && s.class_group === group)
+        if (!subject || block.id !== parent || (topic && topic.id !== id) || (sub && sub.id !== topic?.sub_block)) return
+        const row = { subject, block, sub, topic }
+        const filters = sectionFilters(row)
+        const [slideRows, materialRows] = await Promise.all([
+          curriculumApi.getSlides(filters), curriculumApi.getMaterials(filters),
+        ])
+        const current = getStoredProfile()
+        if (!active || current?.id !== profile.id || current.class_group !== group) return
+        const belongs = sectionFileFilter(group, row)
+        const visible = slideRows.filter(belongs)
+        setSlides(visible)
+        setMaterials(materialRows.filter(belongs))
+        setCourseData({
+          id, name: topic?.name ?? block.name, subjectId: subject.id, blockId: block.id,
+          breadcrumb: sectionNames(row).slice(0, -1).join(" · "),
+          color: subjectColors[subject.id] || "var(--primary)",
+          practice: "/quiz?" + new URLSearchParams({ class_group: String(group), ...filters }),
+        })
+        const ids = new Set(visible.map((s) => s.id))
+        const progressRows = await progressApi.getProgress().catch(() => [])
+        const values = progressRows.filter((p) => ids.has(p.slide))
+        if (active && values.length)
+          setProgress(Math.round(values.reduce((sum, p) => sum + p.progress_percentage, 0) / values.length))
+      } catch {
+        if (active) setCourseData(null)
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
-    
-    fetchData()
-  }, [id, router])
-  
+    void fetchData()
+    return () => { active = false }
+  }, [id, revision])
+
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
@@ -156,7 +111,11 @@ export default function CourseDetailPage() {
   }
   
   if (!courseData) {
-    return null
+    return <div role="alert" className="mx-auto max-w-3xl space-y-3 p-6">
+      <p>Could not open this course for your class.</p>
+      <button className="mr-4 min-h-11 underline" onClick={() => retry((n) => n + 1)}>Try again</button>
+      <Link className="text-primary underline" href="/courses">All courses</Link>
+    </div>
   }
   
   const totalSlides = slides.reduce((sum, s) => sum + s.page_count, 0)
@@ -189,14 +148,14 @@ export default function CourseDetailPage() {
             {slides.length > 0 && (
               <>
                 <Link
-                  href={`/read/${courseData.id}/${slides[0].id}`}
+                  href={`/read/${encodeURIComponent(courseData.subjectId)}/${encodeURIComponent(slides[0].id)}`}
                   className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
                 >
                   <studyIcons.read className="size-5" aria-hidden="true" />
                   Start reading
                 </Link>
                 <Link
-                  href={`/quiz?${courseData.isTopic ? "topic" : "block"}=${encodeURIComponent(courseData.id)}`}
+                  href={courseData.practice}
                   className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium hover:border-primary"
                 >
                   <studyIcons.quiz className="size-5" aria-hidden="true" />
@@ -239,7 +198,7 @@ export default function CourseDetailPage() {
         <ul className="mt-4 space-y-4">
           {/* Upload button */}
           <li>
-            <ModuleUploadButton courseId={courseData.id} moduleId={courseData.id} />
+            <ModuleUploadButton courseId={courseData.subjectId} moduleId={courseData.blockId} />
           </li>
           
           {slides.length === 0 && (
@@ -253,7 +212,7 @@ export default function CourseDetailPage() {
             <li key={slide.id}>
               <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 transition-all hover:border-primary/40">
                 <Link
-                  href={`/read/${courseData.id}/${slide.id}`}
+                  href={`/read/${encodeURIComponent(courseData.subjectId)}/${encodeURIComponent(slide.id)}`}
                   className="group flex flex-1 items-center gap-4 min-w-0"
                 >
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary">
@@ -268,7 +227,7 @@ export default function CourseDetailPage() {
                 </Link>
                 <div className="flex items-center gap-2">
                   <Link
-                    href={`/quiz?subject=${courseData.subjectId}&${courseData.isTopic ? 'topic' : 'block'}=${courseData.id}&slide=${slide.id}`}
+                    href={courseData.practice + "&" + new URLSearchParams({ slide: slide.id })}
                     className="shrink-0 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition-all flex items-center gap-1"
                   >
                     <studyIcons.quiz className="size-3" />

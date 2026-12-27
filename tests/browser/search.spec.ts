@@ -161,7 +161,7 @@ test('search page links override a saved reading position in both readers', asyn
   const pages = [1, 2, 3].map(number => ({ id: number, page_number: number, slide_number: number, image_url: image, text: `Page ${number}`, width: 400, height: 300 }));
   await fixtures(page, async (route, url) => {
     const data: Record<string, unknown> = {
-      '/api/slides/lesson/': { id: 'lesson', title: 'Saved lecture', subject: 'anatomy', file_type: 'pdf', page_count: 3 },
+      '/api/slides/lesson/': { id: 'lesson', title: 'Saved lecture', class_group: 1, subject: 'anatomy', file_type: 'pdf', page_count: 3 },
       '/api/slides/lesson/content/': { total_pages: 3, pages },
       '/api/progress/': [{ slide: 'lesson', current_page: 1 }],
       '/api/decks/document/': { id: 'document', title: 'Saved document', processing_status: 'completed', page_count: 3, file_type: 'pdf', pages },

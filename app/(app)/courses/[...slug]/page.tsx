@@ -1,118 +1,97 @@
 "use client";
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, FileText, Loader2, Play } from "lucide-react";
-import { studyIcons } from "@/components/brand/study-icon";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { isAxiosError } from "axios";
 import Link from "next/link";
-import { curriculumApi } from "@/lib/api";
-import type { Slide, Material, SubBlock } from "@/lib/api";
-import { useAppSelector, useContentSessionKey, useHydrated } from "@/store/hooks";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
+import { studyIcons } from "@/components/brand/study-icon";
 import { MaterialFileLink } from "@/components/app/material-file-link";
+import { useCourseCatalogue } from "@/hooks/use-course-catalogue";
+import { curriculumApi, type Slide, type Material } from "@/lib/api";
+import { resolveSection, sectionFileFilter, sectionFilters, sectionNames, type CourseSection } from "@/lib/course-library";
+import type { Catalogue } from "@/lib/practice-catalogue";
+
+const pending = <p role="status" className="p-6 text-sm">Loading class materials…</p>;
 
 export default function CourseMaterialsPage() {
-  const hydrated = useHydrated();
-  const studyApi = useAppSelector((state) => state.user.studyApi);
-  const params = useParams();
-  const sessionKey = useContentSessionKey();
-  const router = useRouter();
+  return <Suspense fallback={pending}><CourseRoute /></Suspense>;
+}
+
+function CourseRoute() {
+  const { catalogue, retry } = useCourseCatalogue();
+  const path = usePathname();
+  const direct = useSearchParams().get("node") === "topic";
+  const row = useMemo(() => {
+    if (!catalogue?.group) return null;
+    try {
+      return resolveSection(catalogue, path.split("/").slice(2).map(decodeURIComponent), direct);
+    } catch { return null; }
+  }, [catalogue, path, direct]);
+  if (catalogue === undefined) return pending;
+  if (!catalogue?.group || !row) return (
+    <div className="mx-auto max-w-3xl space-y-3 p-6">
+      <p role="alert">{catalogue ? "This section is unavailable in your class." : "Could not load these materials."}</p>
+      {!catalogue && <button className="mr-4 min-h-11 underline" onClick={retry}>Try again</button>}
+      <Link href="/courses" className="inline-flex min-h-11 items-center text-primary underline">Back to courses</Link>
+    </div>
+  );
+  return <Materials key={JSON.stringify([catalogue.group.id, path, direct])} row={row} catalogue={catalogue} />;
+}
+
+function Materials({ row, catalogue }: { row: CourseSection; catalogue: Catalogue }) {
+  const group = catalogue.group!;
   const [slides, setSlides] = useState<Slide[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
-  const [pageTitle, setPageTitle] = useState("Course Materials");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-
-  const pathSegments = params.slug as string[];
-  const subjectId = pathSegments[0];
-  const blockId = pathSegments[1];
-  const topicId = pathSegments.length === 4 ? pathSegments[2] : undefined;
-  const sectionId = pathSegments.length === 4 ? pathSegments[3] : undefined;
-  const childId = pathSegments.length === 3 ? pathSegments[2] : undefined;
 
   useEffect(() => {
     let active = true;
     const session = sessionStorage.getItem("user");
     const current = () => active && session === sessionStorage.getItem("user");
-    async function loadMaterials() {
-      setLoading(true);
-      setError(""); setSlides([]); setMaterials([]);
-      try {
-        let filters: { subject: string; block: string; sub_block?: string; topic?: string } = {
-          subject: subjectId,
-          block: blockId,
-        };
-        let node: { name: string };
-
-        if (sectionId && topicId) {
-          filters = { ...filters, sub_block: topicId, topic: sectionId };
-          node = await curriculumApi.getTopic(sectionId);
-        } else if (childId) {
-          let subBlock: SubBlock | undefined;
-          try {
-            subBlock = await curriculumApi.getSubBlock(childId);
-          } catch (error: any) {
-            if (error?.response?.status !== 404) throw error;
-          }
-          if (subBlock?.block === blockId) {
-            filters = { ...filters, sub_block: childId };
-            node = subBlock;
-          } else {
-            const topic = await curriculumApi.getTopic(childId);
-            if (topic.block !== blockId) throw new Error("Course section does not belong to this module.");
-            filters = { ...filters, topic: childId };
-            node = topic;
-          }
-        } else {
-          node = await curriculumApi.getBlock(blockId);
-        }
-
-        const [nextSlides, nextMaterials] = await Promise.all([
-          curriculumApi.getSlides(filters),
-          curriculumApi.getMaterials(filters),
-        ]);
-        if (current()) {
-          setSlides(nextSlides);
-          setMaterials(nextMaterials);
-          setPageTitle(node.name);
-        }
-      } catch (error) {
-        if (current()) {
-          setError(isAxiosError(error) && error.response
-            ? `Could not load these materials (HTTP ${error.response.status}). Please try again.`
-            : "Could not load these materials. Please try again.");
-        }
-      } finally {
-        if (current()) setLoading(false);
-      }
-    }
-    loadMaterials();
+    const filters = sectionFilters(row);
+    setLoading(true);
+    setError("");
+    Promise.all([curriculumApi.getSlides(filters), curriculumApi.getMaterials(filters)])
+      .then(([nextSlides, nextMaterials]) => {
+        if (!current()) return;
+        const belongs = sectionFileFilter(group.id, row);
+        setSlides(nextSlides.filter(belongs));
+        setMaterials(nextMaterials.filter(belongs));
+      })
+      .catch((error) => {
+        if (current()) setError(isAxiosError(error) && error.response
+          ? `Could not load these materials (HTTP ${error.response.status}). Please try again.`
+          : "Could not load these materials. Please try again.");
+      })
+      .finally(() => { if (current()) setLoading(false); });
     return () => { active = false; };
-  }, [subjectId, blockId, topicId, sectionId, childId, sessionKey, attempt]);
+  }, [row, group.id, attempt]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
+  if (loading) return pending;
   const hasContent = slides.length > 0 || materials.length > 0;
-
+  const names = sectionNames(row);
+  const practice = new URLSearchParams({ class_group: String(group.id), ...sectionFilters(row) });
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      <button
-        onClick={() => router.back()}
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
-      >
-        <ArrowLeft className="size-4" />
-        Back to courses
-      </button>
-
-      <WorkspaceHeader symbol="slides" className="mb-6" eyebrow="Follow the subject" title={pageTitle} description={error ? "Materials are temporarily unavailable." : hasContent ? "Open a material, follow a concept, and start making connections." : "Your class materials will appear here once they’re shared."} />
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <Link href={"/courses?" + new URLSearchParams({ subject: row.subject.id })}
+        className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" />Back to courses
+      </Link>
+      <WorkspaceHeader symbol="slides" className="mb-6" eyebrow={group.name}
+        title={<span className="wrap-anywhere">{names.at(-1)}</span>}
+        description={<span className="wrap-anywhere">{names.slice(0, -1).join(" · ")}</span>}
+        action={!error && (!catalogue.deckOnly || slides.length > 0) && (
+          <Link className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-primary hover:underline"
+            href={"/quiz?" + practice}>
+            <studyIcons.quiz className="size-5" />
+            {row.topic ? "Practise this topic" : row.sub ? "Practise this section" : "Practise this block"}
+          </Link>
+        )}
+      />
 
       {error ? (
         <div role="alert" className="rounded-xl border border-destructive p-4">
@@ -130,7 +109,7 @@ export default function CourseMaterialsPage() {
           <studyIcons.read className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
           <h3 className="font-serif text-xl mb-2">No materials available</h3>
           <p className="text-sm text-muted-foreground mb-6">
-            Materials will appear here once they're uploaded by class heads
+            Your class head or uploader can add files here.
           </p>
           <Link
             href="/courses"
@@ -145,19 +124,19 @@ export default function CourseMaterialsPage() {
           {slides.length > 0 && (
             <section>
               <h2 className="font-serif text-2xl font-semibold mb-4 flex items-center gap-2">
-                <FileText className="size-6 text-primary" />
-                Slides for Reading
+                <studyIcons.slides className="size-6 text-primary" />
+                Lecture slides
               </h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {slides.map((slide) => (
                   <div key={slide.id} className="flex min-w-0 flex-col">
                   <Link
-                    href={`/read/${subjectId}/${slide.id}`}
+                    href={`/read/${encodeURIComponent(row.subject.id)}/${encodeURIComponent(slide.id)}`}
                     className="group block grow rounded-2xl border border-border bg-card p-5 hover:border-primary/50 hover:shadow-lg transition-all"
                   >
                     <div className="flex items-start gap-3 mb-3">
                       <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                        <FileText className="size-6" />
+                        <studyIcons.slides className="size-6" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold leading-tight group-hover:text-primary transition-colors line-clamp-2">
@@ -201,9 +180,9 @@ export default function CourseMaterialsPage() {
                     <div className="flex items-start gap-3 mb-3">
                       <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                         {material.material_type === "video" ? (
-                          <Play className="size-6" />
+                          <studyIcons.video className="size-6" />
                         ) : (
-                          <FileText className="size-6" />
+                          <studyIcons.slides className="size-6" />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -227,7 +206,7 @@ export default function CourseMaterialsPage() {
                       </span>
                     </div>
                   </MaterialFileLink>
-                  {hydrated && studyApi && <Link className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-primary hover:underline" href={`/quiz?material=${encodeURIComponent(material.id)}`}>
+                  {!catalogue.deckOnly && <Link className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-primary hover:underline" href={`/quiz?material=${encodeURIComponent(material.id)}`}>
                     <studyIcons.quiz className="size-4" /> Practise this file<span className="sr-only"> {material.title}</span>
                   </Link>}
                   </div>

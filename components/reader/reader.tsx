@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 
+import { sectionPath } from "@/lib/course-library";
 import type { Slide } from "@/lib/api";
 import axios from "axios";
 import { aiApi, progressApi } from "@/lib/api";
@@ -276,7 +277,9 @@ export function Reader({
       </div>}
       {/* ── Toolbar ─────────────────────────────────────────────────────── */}
       <ReaderToolbar
-        courseId={courseId}
+        backHref={slide.subject && slide.block
+          ? sectionPath(slide.subject, slide.block, slide.sub_block, slide.topic)
+          : "/courses?" + new URLSearchParams({ subject: slide.subject || courseId })}
         courseBreadcrumb={courseBreadcrumb}
         slideTitle={slide.title}
         panelOpen={panelOpen}
@@ -400,13 +403,13 @@ export function Reader({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function ReaderToolbar({
-  courseId,
+  backHref,
   courseBreadcrumb,
   slideTitle,
   panelOpen,
   onTogglePanel,
 }: {
-  courseId: string;
+  backHref: string;
   courseBreadcrumb: string;
   slideTitle: string;
   panelOpen: boolean;
@@ -415,8 +418,9 @@ function ReaderToolbar({
   return (
     <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-2.5 backdrop-blur-md sm:px-6">
       <Link
-        href={`/courses/${courseId}`}
-        className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground ml-1"
+        href={backHref}
+        aria-label="Back to course materials"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
         <span className="hidden sm:inline">Back</span>
