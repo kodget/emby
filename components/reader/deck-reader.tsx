@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { rememberDocument } from "@/lib/continue-reading";
 import { studyIcons } from "@/components/brand/study-icon";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from 'next/navigation';
@@ -96,6 +97,10 @@ export function DeckReader({
     setPage: value => setCurrentPage(Math.max(1, Math.min(value, pages.length))),
     denied: denyAccess, authorized: () => !accessRevoked.current,
   });
+
+  useEffect(() => {
+    if (deck?.id === deckId && loadedPage === currentPage && !accessRevoked.current && !imageError) rememberDocument(deckId);
+  }, [deck?.id, deckId, currentPage, loadedPage, imageError]);
 
   // Load deck
   useEffect(() => {

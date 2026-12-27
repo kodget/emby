@@ -5400,3 +5400,29 @@ test("the last slide opens practice with this lecture selected", async ({ page }
   await practise.click();
   await expect(page).toHaveURL(/quiz\?slide=reader-a$/);
 });
+
+test("study home prioritises a permitted lecture, streak and due flashcards", async ({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await fixtures(page,async(route,url)=>{
+    const data: Record<string, unknown> = {
+      "/api/learning/dashboard/snapshot/":{credits:{remaining:12},xp:110,streak:7,cards_due:4},
+      "/api/progress/recent/":[
+        {slide:"other",completed:false,total_pages:8,current_page:5,last_accessed:"2026-11-10"},
+        {slide:"reader-a",completed:false,total_pages:3,current_page:2,last_accessed:"2026-11-09"}
+      ],
+      "/api/slides/other/":{id:"other",title:"Another class",class_group:2,subject:"anatomy"}
+    }
+    if(url.pathname in data){await route.fulfill({json:data[url.pathname]});return true}
+    return readerResponse(route,url)
+  })
+  await page.goto("/dashboard")
+  const start=page.getByRole("region",{name:"Study now"})
+  await expect(start.getByText("Lecture reader-a")).toBeVisible()
+  await expect(start.getByText("Page 2 of 3")).toBeVisible()
+  await expect(start.getByText("7-day streak")).toBeVisible()
+  await expect(start.getByText("4 due today")).toBeVisible()
+  await expect(start.getByText(/AI credits|Another class/)).toHaveCount(0)
+  await expect(start.getByRole("link",{name:"Continue reading"})).toHaveAttribute("href","/read/anatomy/reader-a")
+  await expect(page.getByRole("region",{name:"Your study day"}).getByRole("region",{name:"Daily agenda"})).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
