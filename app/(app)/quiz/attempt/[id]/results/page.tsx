@@ -28,7 +28,9 @@ import api from "@/lib/api";
 import { useFeatureAccess } from "@/hooks/use-feature-access";
 import { SessionFooter } from "@/components/session-footer";
 
-interface ResultData {
+import { practiceLabel, repeatPracticeLink, type PracticeRecord } from "@/lib/practice-record";
+
+interface ResultData extends PracticeRecord {
   historical_read_only?: boolean;
   history_notice?: string;
   recorded_result?: { mcq_score: number; mcq_total: number; theory_score: number | string; overall_percentage: number } | null;
@@ -185,6 +187,8 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
     <Link href="/quiz">Start a new practice or mock exam</Link>
   </main>;
 
+  const scope = practiceLabel(result);
+  const repeatLink = repeatPracticeLink(result);
   const score = Math.round(result.overall_percentage ?? 0);
   const isPassing = score >= 50;
   const isPremium = hasAccess("premium" as any);
@@ -206,6 +210,15 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-accent/10">
       <div className="max-w-4xl mx-auto px-4 py-10 space-y-8">
+        {scope && <section aria-label="Practice selection" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-lilac p-4 text-foreground sm:p-5">
+          <div className="min-w-0 flex-[1_1_16rem]">
+            <p className="studio-eyebrow mb-2 flex items-center gap-2"><studyIcons.quiz className="size-5" />Practice selection</p>
+            <p className="text-sm font-semibold leading-6 wrap-anywhere">{scope}</p>
+          </div>
+          {!isSession && repeatLink && <Button asChild size="sm"><Link href={repeatLink}>
+            <studyIcons.recall className="size-5" />Practise again
+          </Link></Button>}
+        </section>}
         {statusError && <p role="alert" className="rounded border border-destructive p-3 text-destructive">{statusError}</p>}
         {result.feedback && <Card><CardHeader><CardTitle>Study guidance from this paper</CardTitle></CardHeader>
           <CardContent className="space-y-4">
@@ -247,8 +260,8 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
               {(result.assessment || result.exam_type === "mock") && !result.theory_grading_pending && result.analysis_data?.total_maximum_marks !== undefined && <p className="text-sm text-muted-foreground">Overall mark: {result.mcq_score + Number(result.theory_score || 0)} / {result.analysis_data.total_maximum_marks}</p>}
               {result.assessment && !result.answers_released && <p className="mt-3 text-sm text-muted-foreground">Answer keys will be available after your class head closes entries and releases them.</p>}
               <div className="flex items-center justify-center gap-2 text-muted-foreground flex-wrap">
-                {result.subject_name && <span>{result.subject_name}</span>}
-                {result.subject_name && <span>•</span>}
+                {!scope && result.subject_name && <span>{result.subject_name}</span>}
+                {!scope && result.subject_name && <span>•</span>}
                 <span className="capitalize">{result.exam_type} exam</span>
                 {result.grade && <Badge variant="outline" className="ml-1">{result.grade}</Badge>}
               </div>

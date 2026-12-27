@@ -34,7 +34,7 @@ export function DeckQuestionBank({ deckId }: { deckId: string }) {
         if (typeof data.can_generate !== "boolean") throw new Error("Invalid status");
         setLink(data);
         if (data.needs_assignment && data.can_generate) {
-          const data = await getCatalogue(controller.signal, "assignment");
+          const data = await getCatalogue(controller.signal, "curriculum");
           if (current !== version.current || session !== sessionStorage.getItem("user")) return;
           setCatalogue(data);
         }

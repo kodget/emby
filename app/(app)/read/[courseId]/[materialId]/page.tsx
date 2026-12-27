@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { api, curriculumApi, type Slide } from "@/lib/api"
+import { isCurrentFile } from "@/lib/course-library"
 import { Reader } from "@/components/reader/reader"
 import { SessionFooter } from "@/components/session-footer"
 import { usePrivateMediaRefresh } from "@/hooks/use-private-media-refresh"
@@ -25,14 +26,23 @@ export default function ReadPage() {
   const [preparing, setPreparing] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const unavailable = () => {
+    loadVersion.current++
+    setSlide(null); setSlideContent(null); setSuggestedVideos([]); setCourseBreadcrumb('')
+    router.push('/courses')
+  }
   const refreshMedia = usePrivateMediaRefresh(`${materialId}:${sessionKey}`,
-    () => Promise.all([curriculumApi.getSlide(materialId), curriculumApi.getSlideContent(materialId)]),
-    ([freshSlide, content]) => { setSlide(freshSlide); setSlideContent(content) },
-    () => {
-      loadVersion.current++
-      setSlide(null); setSlideContent(null); setSuggestedVideos([]); setCourseBreadcrumb('')
-      router.push('/courses')
+    async () => {
+      const freshSlide = await curriculumApi.getSlide(materialId)
+      if (!isCurrentFile(freshSlide, materialId)) return null
+      return { freshSlide, content: await curriculumApi.getSlideContent(materialId) }
     },
+    (fresh) => {
+      if (!fresh) return unavailable()
+      setSlide(fresh.freshSlide)
+      setSlideContent(fresh.content)
+    },
+    unavailable,
   )
 
   useEffect(() => {
@@ -69,6 +79,10 @@ export default function ReadPage() {
         // Fetch slide
         const slideData = await curriculumApi.getSlide(materialId)
         if (!active()) return
+        if (!isCurrentFile(slideData, materialId)) {
+          setError('This document is no longer available to your class.')
+          return
+        }
         setSlide(slideData)
         
         // Fetch slide content (extracted text and images)
@@ -102,7 +116,10 @@ export default function ReadPage() {
         }).catch(() => {})
         
         // Build breadcrumb
-        if (slideData.topic) {
+        const labels = [slideData.subject_name, slideData.block_name, slideData.sub_block_name, slideData.topic_name].filter(Boolean)
+        if (labels.length) {
+          setCourseBreadcrumb(labels.join(" · "))
+        } else if (slideData.topic) {
           const topic = await curriculumApi.getTopic(slideData.topic).catch(() => null)
           if (!active()) return
           const topicName = topic?.name || ''

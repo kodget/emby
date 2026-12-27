@@ -16,6 +16,7 @@ import {
   navigateToQuestion, nextQuestion, prevQuestion,
   setMCQAnswer, setTheoryAnswer, toggleFlag, tickTimer, startTimer, resetAttempt
 } from "@/store/quiz-attempt-slice";
+import { practiceLabel } from "@/lib/practice-record";
 import { ExamTimer } from "@/components/quiz/exam-timer";
 import { MCQQuestionCard } from "@/components/quiz/mcq-question-card";
 import { TheoryQuestionCard } from "@/components/quiz/theory-question-card";
@@ -172,9 +173,7 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
   const questionIds = questions.map((q) => q.id);
   const answeredCount = Object.values(answers).filter(answer => answer.selected_option || answer.text_answer?.trim()).length;
   const totalSeconds = currentAttempt.duration_minutes ? currentAttempt.duration_minutes * 60 : 0;
-  const scope = currentAttempt.configuration?.scope_label || (currentAttempt.exam_type === "practice" &&
-    [...new Set([currentAttempt.subject_name, currentAttempt.block_name, currentAttempt.sub_block_name,
-      currentAttempt.topic_name, currentAttempt.slide_name].filter(Boolean))].join(" · "));
+  const scope = practiceLabel(currentAttempt);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

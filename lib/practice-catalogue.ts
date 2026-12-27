@@ -23,7 +23,7 @@ export type Catalogue = {
 };
 export const fileKey = (f: ClassFile) => f.kind + ":" + f.id;
 export const filePracticeLink = (f: ClassFile) => "/quiz?" + new URLSearchParams({ [f.kind]: f.id });
-type Purpose = "practice" | "library" | "assignment";
+type Purpose = "practice" | "library" | "curriculum";
 export async function getCatalogue(signal: AbortSignal, purpose: Purpose = "practice") {
   const stored = getStoredProfile();
   if (stored && !hasStudyApi(stored)) {
@@ -61,7 +61,7 @@ async function deckCatalogue(profile: UserProfile, signal: AbortSignal, purpose:
   const [courses, blocks, slides, materials] = await Promise.all([
     list<Named & Owned>("/api/subjects/"),
     list<Block>("/api/blocks/"),
-    purpose === "assignment" ? [] : list<Upload>("/api/slides/"),
+    purpose === "curriculum" ? [] : list<Upload>("/api/slides/"),
     purpose === "library" ? list<Upload>("/api/materials/") : [],
   ]);
   result.subjects = courses.filter((s) => s.class_group === id && s.name?.trim());
@@ -131,7 +131,7 @@ export function selectionFrom(c: Catalogue, query: URLSearchParams): Selection |
   const topic = c.topics.find((t) => t.id === id);
   // Older course links used topic for a sub-block. Never substitute a different
   // sub-block for a missing topic, or change the scope of a linked document.
-  const legacySub = !file && !topic ? id : null;
+  const legacySub = !file && !topic && !query.has("practice") ? id : null;
   const subId = file ? file.sub_block : topic ? topic.sub_block : legacySub || query.get("sub_block");
   const sub = c.sub_blocks.find((t) => t.id === subId);
   if ((file?.topic && !topic) || (subId && !sub) || (topic && topic.sub_block !== subId)) return null;
