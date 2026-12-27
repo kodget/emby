@@ -46,7 +46,7 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
       setSessionComplete(false);
       setReviewed(0);
     } catch (e: any) {
-      setError(e?.response?.data?.detail || "Failed to load cards.");
+      setError(e?.response?.data?.detail || "Failed to load flashcards.");
     } finally {
       setIsLoading(false);
     }
@@ -149,7 +149,7 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
               <p className="mt-1 text-sm text-muted-foreground">
                 You reviewed{" "}
                 <span className="font-medium text-foreground tabular">{reviewed}</span>{" "}
-                card{reviewed === 1 ? "" : "s"}.
+                flashcard{reviewed === 1 ? "" : "s"}.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">

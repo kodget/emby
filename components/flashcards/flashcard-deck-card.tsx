@@ -25,7 +25,7 @@ export function FlashcardDeckCard({ deck }: FlashcardDeckCardProps) {
           </div>
           <div>
             <h3 className="font-semibold text-foreground text-sm leading-tight">{deck.subject_name}</h3>
-            <p className="text-xs text-muted-foreground">{deck.total_cards} cards</p>
+            <p className="text-xs text-muted-foreground">{deck.total_cards} flashcards</p>
           </div>
         </div>
         <ChevronRight className="w-4 h-4 text-muted-foreground/50 group-hover:text-primary transition-colors mt-1" />

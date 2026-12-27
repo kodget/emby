@@ -22,8 +22,8 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  PanelRightClose,
-  PanelRightOpen,
+  Maximize2,
+  Minimize2,
   Play,
   X,
   Highlighter,
@@ -49,6 +49,7 @@ import {
 } from "@/store/slide-store";
 import { prefetchSlideImages } from "@/lib/slide-image-utils";
 import { AiChatPanel } from "./ai-chat-panel";
+import { ReaderQuiz } from "./reader-quiz";
 import { ResourcePanel } from "./resource-panel";
 import { ExtractionNotice } from "./extraction-notice";
 import { QuestionBankNotice } from "./question-bank-notice";
@@ -81,7 +82,28 @@ export function Reader({
   const [slideContent, setSlideContent] = useState(initialSlideContent);
   useEffect(() => setSlideContent(initialSlideContent), [initialSlideContent]);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [focus, maximise] = useState(false);
+  const [quizOpened, keepQuiz] = useState(false);
+  const panelButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<Tab>("ai");
+  useEffect(() => {
+    if (tab === "quiz") keepQuiz(true);
+  }, [tab]);
+  const close = useCallback(() => {
+    setPanelOpen(false);
+    panelButton.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (panelOpen && window.innerWidth < 1024) closeButton.current?.focus();
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector("[role=dialog]")) return;
+      if (panelOpen) close();
+      else maximise(false);
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [panelOpen, close]);
   const [selection, setSelection] = useState<SelectionPayload | null>(null);
   const requestVersion = useRef(0);
   const [loadedPage, setLoadedPage] = useState<string | null>(null);
@@ -100,9 +122,11 @@ export function Reader({
   useEffect(() => {
     requestVersion.current++;
     useSlideStore.getState().reset();
-    return () => { requestVersion.current++; useSlideStore.getState().reset(); };
+    return () => {
+      requestVersion.current++;
+      useSlideStore.getState().reset();
+    };
   }, [slide.id, user.id, user.school, user.setName, user.isSignedIn]);
-
 
   // ── Slide store ─────────────────────────────────────────────────────────
   const {
@@ -140,23 +164,37 @@ export function Reader({
     prefetchSlideImages(urls, currentSlideIndex, 2);
   }, [currentSlideIndex, slides]);
 
-  const pageKey = `${currentSlideIndex}:${slideContent?.pages?.[currentSlideIndex]?.image_url ?? ''}`;
-  const reading = useReadingProgress({ sourceId: slide.id, namespace: 'course-reading',
-    initialPage: Number(searchParams.get('page')) || undefined,
-    ready: slides.length > 0, page: currentSlideIndex + 1, maxPage: slides.length, loaded: loadedPage === pageKey,
-    setPage: page => {
+  const pageKey = `${currentSlideIndex}:${slideContent?.pages?.[currentSlideIndex]?.image_url ?? ""}`;
+  const reading = useReadingProgress({
+    sourceId: slide.id,
+    namespace: "course-reading",
+    initialPage: Number(searchParams.get("page")) || undefined,
+    ready: slides.length > 0,
+    page: currentSlideIndex + 1,
+    maxPage: slides.length,
+    loaded: loadedPage === pageKey,
+    setPage: (page) => {
       const index = Math.max(0, Math.min(slides.length - 1, page - 1));
-      if (index !== useSlideStore.getState().currentSlideIndex) setLoadedPage(null);
+      if (index !== useSlideStore.getState().currentSlideIndex)
+        setLoadedPage(null);
       setCurrentSlideIndex(index);
     },
     load: async () => {
       const rows = await progressApi.getProgress(slide.id);
-      const saved = rows.find(row => row.slide === slide.id);
-      return { current_page: Math.max(1, Math.min(slides.length, saved?.current_page ?? 1)) };
+      const saved = rows.find((row) => row.slide === slide.id);
+      return {
+        current_page: Math.max(
+          1,
+          Math.min(slides.length, saved?.current_page ?? 1),
+        ),
+      };
     },
-    save: data => progressApi.updateProgress({ slide_id: slide.id, ...data }),
+    save: (data) => progressApi.updateProgress({ slide_id: slide.id, ...data }),
     authorized: () => !accessRevoked.current,
-    denied: () => { accessRevoked.current = true; onAccessDenied(); },
+    denied: () => {
+      accessRevoked.current = true;
+      onAccessDenied();
+    },
   });
 
   // ── AI chat ───────────────────────────────────────────────────────────────
@@ -165,8 +203,10 @@ export function Reader({
       if (!text.trim()) return;
 
       const version = requestVersion.current;
-      const session = sessionStorage.getItem('user');
-      const active = () => version === requestVersion.current && session === sessionStorage.getItem('user');
+      const session = sessionStorage.getItem("user");
+      const active = () =>
+        version === requestVersion.current &&
+        session === sessionStorage.getItem("user");
       const idx = currentSlideIndex;
       const currentSlide = slides[idx];
 
@@ -182,10 +222,12 @@ export function Reader({
       try {
         if (!active()) return;
         // Build conversation history for THIS slide only
-        const history = getChatHistory(idx).filter((m) => m.id !== userMsg.id && !m.id.startsWith("err-")).map((m) => ({
-          role: m.role === "ai" ? "assistant" : "user",
-          content: m.content,
-        }));
+        const history = getChatHistory(idx)
+          .filter((m) => m.id !== userMsg.id && !m.id.startsWith("err-"))
+          .map((m) => ({
+            role: m.role === "ai" ? "assistant" : "user",
+            content: m.content,
+          }));
 
         // Call backend proxy — API key is NEVER in frontend
         const result = await aiApi.chatWithSlide({
@@ -214,13 +256,26 @@ export function Reader({
         addChatMessage(idx, aiMsg);
       } catch (err) {
         if (!active()) return;
-        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-        const detail = axios.isAxiosError(err) ? err.response?.data?.error : undefined;
-        const message = status === 429 ? (typeof detail === "string" ? detail : "AI capacity is temporarily unavailable. Please try again after the quota wait.")
-          : status === 401 ? "Your session expired. Sign in again, then retry your question."
-          : status === 403 ? "Your account cannot access this document's AI tools."
-          : !status ? "The request did not complete. Check your connection and retry your question. Your document remains open."
-          : typeof detail === "string" ? detail : `The server could not answer this question (HTTP ${status}). Please retry.`;
+        const status = axios.isAxiosError(err)
+          ? err.response?.status
+          : undefined;
+        const detail = axios.isAxiosError(err)
+          ? err.response?.data?.error
+          : undefined;
+        const message =
+          status === 429
+            ? typeof detail === "string"
+              ? detail
+              : "AI capacity is temporarily unavailable. Please try again after the quota wait."
+            : status === 401
+              ? "Your session expired. Sign in again, then retry your question."
+              : status === 403
+                ? "Your account cannot access this document's AI tools."
+                : !status
+                  ? "The request did not complete. Check your connection and retry your question. Your document remains open."
+                  : typeof detail === "string"
+                    ? detail
+                    : `The server could not answer this question (HTTP ${status}). Please retry.`;
         addChatMessage(idx, {
           id: `err-${Date.now()}`,
           role: "ai",
@@ -264,24 +319,80 @@ export function Reader({
   const canNext = currentSlideIndex < totalPages - 1;
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] flex-col">
-      <ExtractionNotice key={slide.id} slideId={slide.id} summary={slideContent?.text_extraction} aiIndex={slideContent?.ai_index} canReprocess={slideContent?.can_reprocess} canPrepare={slideContent?.can_prepare_ai} onDemandAI={slideContent?.ai_generation_mode === "on_demand"} onContentUpdate={setSlideContent} />
-      <QuestionBankNotice key={`${slide.id}:${user.id}:${user.school}:${user.setName}`} slideId={slide.id} canGenerate={!!(slideContent?.can_prepare_ai ?? slideContent?.can_reprocess)} canForce={!!slideContent?.can_reprocess} onDemandAI={slideContent?.ai_generation_mode === "on_demand"} textReady={slideContent?.text_extraction?.status === "complete"} />
-      {reading.loadError && <div role="status" className="p-2 text-center text-sm">
-        Your saved reading position could not be loaded. Reading time is paused until you retry. <button className="underline" onClick={reading.retry}>Retry saved position</button>
-      </div>}
-      {reading.unavailableSave && <UnavailableReadingSave checkpoint={reading.unavailableSave}
-        retry={reading.retry} discard={reading.discardUnavailable} />}
-      {reading.saveError && !reading.unavailableSave && <div role="status" className="p-2 text-center text-sm">
-        Your reading position and time have not synced. Keep this tab open and retry. <button className="underline" onClick={reading.retry}>Retry saving</button>
-      </div>}
+    <div
+      className={cn(
+        "flex min-h-0 flex-col bg-background",
+        focus
+          ? "fixed inset-0 z-[65] h-dvh"
+          : "h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-72px)]",
+        isSession && !focus && "pb-20",
+      )}
+    >
+      <div hidden={focus}>
+        <ExtractionNotice
+          key={slide.id}
+          slideId={slide.id}
+          summary={slideContent?.text_extraction}
+          aiIndex={slideContent?.ai_index}
+          canReprocess={slideContent?.can_reprocess}
+          canPrepare={slideContent?.can_prepare_ai}
+          onDemandAI={slideContent?.ai_generation_mode === "on_demand"}
+          onContentUpdate={setSlideContent}
+        />
+        <QuestionBankNotice
+          key={`${slide.id}:${user.id}:${user.school}:${user.setName}`}
+          slideId={slide.id}
+          canGenerate={
+            !!(slideContent?.can_prepare_ai ?? slideContent?.can_reprocess)
+          }
+          canForce={!!slideContent?.can_reprocess}
+          onDemandAI={slideContent?.ai_generation_mode === "on_demand"}
+          textReady={slideContent?.text_extraction?.status === "complete"}
+        />
+      </div>
+      {reading.loadError && (
+        <div role="status" className="p-2 text-center text-sm">
+          Your saved reading position could not be loaded. Reading time is
+          paused until you retry.{" "}
+          <button className="underline" onClick={reading.retry}>
+            Retry saved position
+          </button>
+        </div>
+      )}
+      {reading.unavailableSave && (
+        <UnavailableReadingSave
+          checkpoint={reading.unavailableSave}
+          retry={reading.retry}
+          discard={reading.discardUnavailable}
+        />
+      )}
+      {reading.saveError && !reading.unavailableSave && (
+        <div role="status" className="p-2 text-center text-sm">
+          Your reading position and time have not synced. Keep this tab open and
+          retry.{" "}
+          <button className="underline" onClick={reading.retry}>
+            Retry saving
+          </button>
+        </div>
+      )}
       {/* ── Toolbar ─────────────────────────────────────────────────────── */}
       <ReaderToolbar
-        backHref={slide.subject && slide.block
-          ? sectionPath(slide.subject, slide.block, slide.sub_block, slide.topic)
-          : "/courses?" + new URLSearchParams({ subject: slide.subject || courseId })}
+        backHref={
+          slide.subject && slide.block
+            ? sectionPath(
+                slide.subject,
+                slide.block,
+                slide.sub_block,
+                slide.topic,
+              )
+            : "/courses?" +
+              new URLSearchParams({ subject: slide.subject || courseId })
+        }
         courseBreadcrumb={courseBreadcrumb}
         slideTitle={slide.title}
+        focus={focus}
+        toggleFocus={() => maximise(!focus)}
+        panelButton={panelButton}
         panelOpen={panelOpen}
         onTogglePanel={() => setPanelOpen((v) => !v)}
       />
@@ -291,10 +402,21 @@ export function Reader({
         <div
           className={cn(
             "flex-1 min-w-0 border-r border-border transition-[margin] flex flex-col",
-            slideContent && slideContent.pages && slideContent.pages.length > 0 ? "overflow-hidden bg-muted/20" : "overflow-y-auto"
+            slideContent && slideContent.pages && slideContent.pages.length > 0
+              ? "overflow-hidden bg-muted/20"
+              : "overflow-y-auto",
           )}
         >
-          <div className={cn("mx-auto w-full flex-1 flex flex-col min-h-0", slideContent && slideContent.pages && slideContent.pages.length > 0 ? "px-0 py-0" : "px-4 sm:px-8 py-6")}>
+          <div
+            className={cn(
+              "mx-auto w-full flex-1 flex flex-col min-h-0",
+              slideContent &&
+                slideContent.pages &&
+                slideContent.pages.length > 0
+                ? "px-0 py-0"
+                : "px-4 sm:px-8 py-6",
+            )}
+          >
             <ReaderContent
               blocks={[]}
               slideContent={slideContent}
@@ -310,7 +432,11 @@ export function Reader({
             <nav
               className={cn(
                 "shrink-0 flex items-center justify-between border-t border-border text-sm",
-                slideContent && slideContent.pages && slideContent.pages.length > 0 ? "px-6 py-3 bg-card" : "mt-10 pt-6"
+                slideContent &&
+                  slideContent.pages &&
+                  slideContent.pages.length > 0
+                  ? "px-2 py-1 sm:px-5 bg-card"
+                  : "mt-10 pt-6",
               )}
               aria-label="Page navigation"
             >
@@ -318,7 +444,7 @@ export function Reader({
                 type="button"
                 disabled={!canPrev}
                 onClick={() => goToPage(currentSlideIndex - 1)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-muted-foreground hover:text-foreground disabled:opacity-40"
+                className="inline-flex h-11 items-center gap-1 rounded-full border border-border bg-card px-2 text-muted-foreground hover:text-foreground disabled:opacity-40"
               >
                 <ChevronLeft className="size-4" />
                 Previous
@@ -336,7 +462,7 @@ export function Reader({
                 type="button"
                 disabled={!canNext}
                 onClick={() => goToPage(currentSlideIndex + 1)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-primary-foreground hover:opacity-90 disabled:opacity-40"
+                className="inline-flex h-11 items-center gap-1 rounded-full bg-primary px-2 text-primary-foreground hover:opacity-90 disabled:opacity-40"
               >
                 Next
                 <ChevronRight className="size-4" />
@@ -346,26 +472,44 @@ export function Reader({
         </div>
 
         {/* ── Right: AI + Resource Panel ───────────────────────────────── */}
-        {panelOpen && (
-          <aside className={cn(
-            "absolute inset-0 z-40 flex flex-col border-l border-border bg-card lg:static lg:h-[calc(100vh-4rem-3.5rem)] lg:w-[420px] lg:z-auto shadow-2xl lg:shadow-none",
-            isSession ? "pb-28" : ""
-          )}>
-            <PanelTabs tab={tab} onChange={setTab} onClose={() => setPanelOpen(false)} />
+        {(panelOpen || quizOpened) && (
+          <aside
+            aria-label="Study tools"
+            className={cn(
+              "fixed inset-0 z-[75] flex-col border-l bg-card pb-[env(safe-area-inset-bottom)] lg:static lg:w-[420px] lg:z-auto shadow-2xl lg:shadow-none",
+              panelOpen ? "flex" : "hidden",
+            )}
+          >
+            <PanelTabs
+              closeButton={closeButton}
+              tab={tab}
+              onChange={setTab}
+              onClose={close}
+            />
             <div className="flex-1 min-h-0 overflow-y-auto">
               {/* AI Chat */}
-              {tab === "ai" && (
-                  <AiChatPanel
-                    slideIndex={currentSlideIndex}
-                    isLoading={isLoading.chat}
-                    onSend={sendMessage}
-                  />
-                )}
+              {quizOpened && (
+                <div hidden={tab !== "quiz"}>
+                  <ReaderQuiz slideId={slide.id} />
+                </div>
+              )}
+              {panelOpen && tab === "ai" && (
+                <AiChatPanel
+                  slideIndex={currentSlideIndex}
+                  isLoading={isLoading.chat}
+                  onSend={sendMessage}
+                />
+              )}
 
               {/* Resources: textbook + videos + MCQs + Flashcards */}
-              {(tab === "textbook" || tab === "videos" || tab === "quiz" || tab === "flashcards") && (
+              {panelOpen &&
+                (tab === "textbook" ||
+                  tab === "videos" ||
+                  tab === "flashcards") && (
                   <ResourcePanel
-                    onDemandAI={slideContent?.ai_generation_mode === "on_demand"}
+                    onDemandAI={
+                      slideContent?.ai_generation_mode === "on_demand"
+                    }
                     slideId={slide.id}
                     slideIndex={currentSlideIndex}
                     activeTab={tab}
@@ -407,25 +551,36 @@ function ReaderToolbar({
   courseBreadcrumb,
   slideTitle,
   panelOpen,
+  focus,
+  toggleFocus,
+  panelButton,
   onTogglePanel,
 }: {
   backHref: string;
   courseBreadcrumb: string;
   slideTitle: string;
   panelOpen: boolean;
+  focus: boolean;
+  toggleFocus: () => void;
+  panelButton: React.RefObject<HTMLButtonElement | null>;
   onTogglePanel: () => void;
 }) {
   return (
-    <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-2.5 backdrop-blur-md sm:px-6">
+    <div className="flex shrink-0 items-center gap-1 border-b bg-background px-2 py-1 sm:px-5">
       <Link
         href={backHref}
         aria-label="Back to course materials"
-        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+        className={cn(
+          "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-foreground",
+          focus && "hidden",
+        )}
       >
         <ArrowLeft className="size-4" />
         <span className="hidden sm:inline">Back</span>
       </Link>
-      <span className="hidden text-xs text-muted-foreground sm:inline">/</span>
+      <span className="hidden text-xs text-muted-foreground sm:inline">
+        {focus ? "" : "/"}
+      </span>
       <p className="truncate flex-1 min-w-0 text-xs text-muted-foreground">
         <span className="text-foreground">{courseBreadcrumb}</span> ·{" "}
         {slideTitle}
@@ -436,16 +591,25 @@ function ReaderToolbar({
           Emby tutor
         </span>
         <button
+          aria-label={focus ? "Exit reading focus" : "Maximise reader"}
+          aria-pressed={focus}
+          className="grid size-11 place-items-center rounded-full hover:bg-secondary"
+          onClick={toggleFocus}
+        >
+          {focus ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+        </button>
+        <button
+          ref={panelButton}
           type="button"
           onClick={onTogglePanel}
           aria-pressed={panelOpen}
           aria-label={panelOpen ? "Hide Emby panel" : "Show Emby panel"}
-          className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground"
+          className="flex size-11 items-center justify-center rounded-full bg-primary text-white"
         >
           {panelOpen ? (
-            <PanelRightClose className="size-4" />
+            <X className="size-5" />
           ) : (
-            <PanelRightOpen className="size-4" />
+            <studyIcons.tutor className="size-6" />
           )}
         </button>
       </div>
@@ -458,10 +622,12 @@ function ReaderToolbar({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function PanelTabs({
+  closeButton,
   tab,
   onChange,
   onClose,
 }: {
+  closeButton: React.RefObject<HTMLButtonElement | null>;
   tab: Tab;
   onChange: (t: Tab) => void;
   onClose: () => void;
@@ -475,11 +641,11 @@ function PanelTabs({
     { id: "textbook", label: "Books", icon: studyIcons.read },
     { id: "videos", label: "Videos", icon: studyIcons.video },
     { id: "quiz", label: "Quiz", icon: studyIcons.quiz },
-    { id: "flashcards", label: "Cards", icon: studyIcons.flashcards },
+    { id: "flashcards", label: "Flashcards", icon: studyIcons.flashcards },
   ];
   return (
-    <div className="flex items-center justify-between border-b border-border px-3 py-2 gap-2">
-      <div className="flex flex-1 min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
+    <div className="flex items-center justify-between border-b border-border px-1 py-1 gap-1">
+      <div className="flex flex-1 min-w-0 items-center justify-between gap-0 overflow-x-auto no-scrollbar">
         {tabs.map((t) => {
           const active = tab === t.id;
           return (
@@ -487,7 +653,7 @@ function PanelTabs({
               key={t.id}
               onClick={() => onChange(t.id)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors",
+                "inline-flex min-h-11 shrink-0 flex-col justify-center items-center gap-1 rounded-xl px-1 min-[375px]:px-2 text-[10px] font-medium transition-colors",
                 active
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:bg-muted",
@@ -502,10 +668,11 @@ function PanelTabs({
       </div>
       <button
         onClick={onClose}
+        ref={closeButton}
         aria-label="Close panel"
         className="ml-2 flex shrink-0 size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
       >
-        <PanelRightClose className="size-4" />
+        <X className="size-5" />
       </button>
     </div>
   );

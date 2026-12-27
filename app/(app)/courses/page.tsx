@@ -70,7 +70,7 @@ function CourseLibrary() {
   const unknown = subject && !subjects.some((s) => s.id === subject);
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6">
-      <WorkspaceHeader
+      <WorkspaceHeader mascot
         symbol="library"
         eyebrow="Your class library"
         title="My courses"

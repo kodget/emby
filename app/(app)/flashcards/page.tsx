@@ -2,7 +2,7 @@
 
 export const metadata = {
   title: "Flashcards | Emby",
-  description: "Review your flashcards with spaced repetition. Cards are automatically generated from quiz mistakes.",
+  description: "Review your flashcards with spaced repetition. Flashcards are automatically generated from quiz mistakes.",
 };
 
 export default function FlashcardsPage() {

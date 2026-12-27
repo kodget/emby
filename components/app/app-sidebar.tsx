@@ -35,11 +35,11 @@ type NavItem = {
 const STUDY: NavItem[] = [
   { label: "Home", href: "/dashboard", match: /^\/dashboard$/ },
   { label: "Learn", href: "/courses", match: /^\/(courses|read)/ },
-  { label: "Search", href: "/search", match: /^\/search/ },
-  { label: "Documents", href: "/decks", match: /^\/decks/ },
   { label: "Practice", href: "/quiz", match: /^\/quiz/ },
+  { label: "Community", href: "/community", match: /^\/community/ },
   { label: "Flashcards", href: "/flashcards", match: /^\/flashcards/ },
   { label: "Brain Battle", href: "/battles", match: /^\/(battles|brainstorming)/ },
+  { label: "Documents", href: "/decks", match: /^\/decks/ },
 ];
 
 const TOOLS: NavItem[] = [
@@ -47,7 +47,6 @@ const TOOLS: NavItem[] = [
   { label: "Analytics", href: "/analytics", match: /^\/analytics/ },
   { label: "Study Plan", href: "/study-plan", match: /^\/study-plan/ },
   { label: "Achievements", href: "/achievements", match: /^\/achievements/ },
-  { label: "Community", href: "/community", match: /^\/community/ },
   { label: "Profile", href: "/profile", match: /^\/profile$/ },
   { label: "Settings", href: "/settings", match: /^\/settings$/ },
   { label: "Premium", href: "/premium", match: /^\/premium$/ },

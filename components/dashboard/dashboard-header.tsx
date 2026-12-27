@@ -80,7 +80,7 @@ export function DashboardHeader({
                 animate={{ opacity: 1, y: 0 }}
                 className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-muted-foreground"
               >
-                {message?.body || "A little reading. A little recall. Make space for what you’ll understand today."}
+                {message?.body || "Even if you only have ten minutes, you can finish a page or review a few flashcards."}
               </motion.p>
             )
           )}
@@ -110,7 +110,7 @@ export function DashboardHeader({
           icon={<FeatureIcon name="credits" size="sm" />}
         />
         <StatTile
-          label="Cards due"
+          label="Flashcards due"
           value={snapshot?.cardsDue ?? "—"}
           icon={<FeatureIcon name="flashcards" size="sm" />}
           tone={snapshot?.cardsDue ? "weakness" : "mastery"}

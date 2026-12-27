@@ -74,7 +74,7 @@ export function PracticeArena({
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader symbol="quiz" tone="lime" eyebrow="Turn knowing into doing" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `Your accuracy is ${Math.round(stats.accuracy * 100)}% over the last 30 days. Choose your next challenge.` : "Choose an area to practise, revisit mistakes or try a timed mock exam."} />
+      <WorkspaceHeader mascot symbol="quiz" tone="lime" eyebrow="Exam preparation" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `Your accuracy is ${Math.round(stats.accuracy * 100)}% over the last 30 days. Review missed questions or choose another topic.` : "Choose an area to practise, revisit mistakes or try a timed mock exam."} />
 
       {/* Coverage — the single most useful thing to know before practising. */}
       <section className="card-3d mt-5 flex items-center gap-4 p-4">
@@ -91,7 +91,7 @@ export function PracticeArena({
               ? "Checking…"
               : stats.bankTotal
                 ? `${stats.bankSeen} of ${stats.bankTotal} seen · ${stats.missed} missed at least once`
-                : "Your question bank starts with the slides your class shares. Open a document to generate practice."}
+                : "Open a lecture in Learn to prepare questions from your slides."}
           </p>
         </div>
       </section>

@@ -61,7 +61,7 @@ function fromApi(row: ApiScheduleItem): ScheduleItem {
     id: String(row.id),
     type: (row.activity_type as ScheduleItemType) || "read",
     title: row.title,
-    courseId: row.sub_block || row.block || "",
+    courseId: row.block || row.sub_block || "",
     courseName: row.sub_block_name || row.block_name || "",
     slideId: row.slide || undefined,
     topicId: row.sub_block || undefined,
@@ -205,7 +205,7 @@ const scheduleSlice = createSlice({
   initialState,
   reducers: {
     openScheduleModal: (state, action: PayloadAction<ScheduleItem | null>) => {
-      state.isModalOpen = true;
+      state.error = null; state.isModalOpen = true;
       state.editingItem = action.payload;
     },
     closeScheduleModal: (state) => {
@@ -228,7 +228,7 @@ const scheduleSlice = createSlice({
   },
   extraReducers: (builder) => {
     const upsert = (state: ScheduleState, item: ScheduleItem) => {
-      const index = state.items.findIndex((i) => i.id === item.id);
+      state.error=null; const index = state.items.findIndex((i) => i.id === item.id);
       if (index >= 0) state.items[index] = item;
       else state.items.push(item);
       state.pending = state.pending.filter((id) => id !== item.id);

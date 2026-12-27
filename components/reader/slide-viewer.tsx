@@ -33,7 +33,7 @@ export function SlideViewer({ src, alt, caption, className, onLoad, onError }: P
         loading="lazy" 
       />
       </button>
-      {failedSource === src && <p role="alert" className="p-3 text-center text-sm">This page image could not load. Use Try again to refresh the document.</p>}
+      {failedSource === src && <p role="alert" className="p-3 text-center text-sm">This page image could not load. <button onClick={()=>window.location.reload()} className="underline">Try again</button></p>}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent aria-describedby={undefined} className="flex h-[90dvh] w-[95vw] max-w-none flex-col p-3 sm:max-w-none">
           <DialogTitle>{alt}</DialogTitle>

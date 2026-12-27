@@ -4,6 +4,7 @@ import { studyIcons } from "@/components/brand/study-icon";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from 'next/navigation';
 import {
+  Maximize2, Minimize2,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -70,6 +71,7 @@ export function DeckReader({
   const [downloadError, setDownloadError] = useState("");
   const [downloading, setDownloading] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [loadedPage, setLoadedPage] = useState<number | null>(null);
   const requestVersion = useRef(0);
@@ -288,7 +290,9 @@ export function DeckReader({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col bg-gray-900">
+    <div className={cn("flex min-h-0 flex-col bg-gray-900",focused ? "fixed inset-0 z-[75] h-dvh" : "h-[calc(100dvh-9rem)] lg:h-[calc(100dvh-4rem)]")} onKeyDown={event=>{
+      if(event.key==="Escape"){if(chatOpen)setChatOpen(false);else setFocused(false)}
+    }}>
       {reading.unavailableSave && <UnavailableReadingSave checkpoint={reading.unavailableSave}
         retry={reading.retry} discard={reading.discardUnavailable} />}
       {(reading.loadError || (reading.saveError && !reading.unavailableSave)) && <p role="alert" className="bg-amber-950 p-3 text-sm text-amber-100">
@@ -296,8 +300,8 @@ export function DeckReader({
           : 'Your reading progress has not synced. Keep this tab open and retry.'}{' '}
         <button className="underline" onClick={reading.retry}>Retry reading progress</button>
       </p>}
-      <DeckQuestionBank key={deckId} deckId={deckId} />
-      {deck.text_extraction?.status !== "complete" && <div role="status" aria-label="Document text status" className="bg-amber-950 p-3 text-sm text-amber-100">
+      <div hidden={focused} className="max-h-[30dvh] overflow-y-auto"><DeckQuestionBank key={deckId} deckId={deckId} /></div>
+      {!focused && deck.text_extraction?.status !== "complete" && <div role="status" aria-label="Document text status" className="bg-amber-950 p-3 text-sm text-amber-100">
         {['pending', 'running'].includes(deck.ai_index?.status ?? '')
           ? "Ready to read. AI is preparing the document in the background; you can already ask about the page on screen."
           : deck.text_extraction?.missing_pages?.length
@@ -313,19 +317,20 @@ export function DeckReader({
         This page could not be displayed. <button className="underline" onClick={() => setAttempt(value => value + 1)}>Try again</button>
       </div>}
       {/* Header */}
-      <div className="border-b border-gray-700 bg-gray-800 px-4 py-3">
+      <div className="border-b border-gray-700 bg-gray-800 px-2 py-1 sm:px-4 sm:py-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <studyIcons.slides className="size-6 text-lilac" />
-            <div>
-              <h1 className="text-lg font-semibold text-white">{deck.title || title}</h1>
+          <div className={cn("min-w-0 flex-1 items-center gap-3",focused?"hidden":"flex")}>
+            <studyIcons.slides className="hidden sm:block size-6 text-lilac" />
+            <div className="min-w-0">
+              <h1 className="truncate sm:text-lg font-semibold text-white">{deck.title || title}</h1>
               <p className="text-sm text-gray-400">
                 {deck.file_type.toUpperCase()} • {pages.length} pages
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="text-sm text-gray-400">
+          <div className="ml-auto flex items-center gap-2">
+            <button className="p-2 text-white" aria-label={focused?"Restore document":"Maximise document"} onClick={()=>setFocused(!focused)}>{focused?<Minimize2/>:<Maximize2/>}</button>
+            <div className="hidden sm:block text-sm text-gray-400">
               Page {currentPage} of {pages.length}
             </div>
             <button
@@ -335,8 +340,8 @@ export function DeckReader({
               aria-label={chatOpen ? "Close document AI chat" : "Ask AI about this document"}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-500"
             >
-              <studyIcons.tutor className="size-5" />
-              <span>{chatOpen ? "Close Emby" : "Ask Emby"}</span>
+              {chatOpen?<X className="size-5"/>:<studyIcons.tutor className="size-5" />}
+              <span className="hidden sm:inline">{chatOpen ? "Close Emby" : "Ask Emby"}</span>
             </button>
           </div>
         </div>
@@ -380,7 +385,7 @@ export function DeckReader({
       </div>
 
       {/* Toolbar */}
-      <div className="border-t border-gray-700 bg-gray-800 px-4 py-3">
+      <div className={cn("border-t border-gray-700 bg-gray-800 px-2 py-1 sm:px-4 sm:py-3",chatOpen&&"hidden lg:block")}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Navigation */}
           <div className="flex items-center space-x-2">
@@ -502,7 +507,7 @@ export function DeckReader({
           </div>
 
           {/* File info */}
-          <div className="text-sm text-gray-400">
+          <div className="hidden sm:block text-sm text-gray-400">
             {currentPageData && (
               <span>
                 {currentPageData.width} × {currentPageData.height}px

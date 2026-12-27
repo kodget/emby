@@ -18,7 +18,7 @@ export function FlashcardStatsBar({ stats }: FlashcardStatsBarProps) {
     },
     {
       icon: Brain,
-      label: "Total Cards",
+      label: "Total Flashcards",
       value: stats.total_cards,
       color: "text-cyan-400",
       bg: "from-cyan-900/30 to-cyan-800/10 border-cyan-500/20",

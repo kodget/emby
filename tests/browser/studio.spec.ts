@@ -8,7 +8,8 @@ test('study studio landing has usable demos, pricing and responsive compositions
     return route.abort();
   });
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Big lectures.');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Study for exams');
+  await expect(page.locator('.studio-section-number')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Ask', exact: true }).click();
   await expect(page.getByRole('tabpanel')).toContainText('How should I break down this slide?');
   await page.getByRole('tab', { name: 'Recall', exact: true }).click();

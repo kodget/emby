@@ -39,7 +39,7 @@ export function ResourcePanel({
 }: {
   slideId: string;
   slideIndex: number;
-  activeTab: "textbook" | "videos" | "quiz" | "flashcards";
+  activeTab: "textbook" | "videos" | "flashcards";
   onTabChange?: (tab: string) => void;
   selection: string | null;
   onDemandAI?: boolean;
@@ -91,12 +91,6 @@ export function ResourcePanel({
   };
 
   const resources = getResources(slideIndex);
-
-  if (activeTab === "quiz") return <div className="p-5 space-y-3">
-    <h3 className="font-semibold">Practise this deck</h3>
-    <p className="text-sm text-muted-foreground">Choose a difficulty and up to 20 saved questions from the whole deck. Answers and scores are saved to your attempt.</p>
-    <Link className="text-primary underline" href={`/quiz?slide=${encodeURIComponent(slideId)}`}>Choose practice questions</Link>
-  </div>;
 
   if (activeTab === "flashcards") {
     return <FlashcardsTab slideId={slideId} slideImageUrl={slides[slideIndex]?.imageUrl} />;
@@ -234,10 +228,10 @@ function FlashcardsTab({ slideId, slideImageUrl }: { slideId: string, slideImage
           const shortfall = job.generated_count < job.requested_count;
           setCanGenerateMore(shortfall);
           if (shortfall && found) {
-            setError(`Generated ${job.generated_count} of ${job.requested_count} requested cards. Generate the remaining cards to continue.`);
+            setError(`Generated ${job.generated_count} of ${job.requested_count} requested flashcards. Generate the remaining flashcards to continue.`);
           } else if (!found) {
             setCanGenerateMore(true);
-            setError("Generation completed, but no cards were returned. Please retry.");
+            setError("Generation completed, but no flashcards were returned. Please retry.");
           }
           sessionStorage.removeItem(generationStorageKey);
           setGenerationJobId(null);
@@ -319,7 +313,7 @@ function FlashcardsTab({ slideId, slideImageUrl }: { slideId: string, slideImage
         <div className="mt-6 space-y-4">
           {flashcards.map((card, i) => (
             <div key={card.id} className="rounded-xl border border-border bg-card p-4">
-              <div className="text-xs font-semibold text-primary mb-2">Card {i + 1}</div>
+              <div className="text-xs font-semibold text-primary mb-2">Flashcard {i + 1}</div>
               <div className="font-medium text-foreground mb-3">{card.front}</div>
               <div className="text-sm text-muted-foreground border-t border-border pt-3">
                 {card.back}
@@ -327,7 +321,7 @@ function FlashcardsTab({ slideId, slideImageUrl }: { slideId: string, slideImage
             </div>
           ))}
           <p className="text-xs text-center text-muted-foreground mt-4">
-            These cards have been added to your daily review queue.
+            These flashcards have been added to your daily review queue.
           </p>
           {canGenerateMore && (
             <button
@@ -344,7 +338,7 @@ function FlashcardsTab({ slideId, slideImageUrl }: { slideId: string, slideImage
               ) : (
                 <>
                   <RefreshCw className="size-4" />
-                  Generate remaining cards
+                  Generate remaining flashcards
                 </>
               )}
             </button>

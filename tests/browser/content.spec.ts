@@ -401,9 +401,9 @@ test("reader and study session enter saved deck practice without generating ques
   });
   await page.goto("/read/anatomy/reader-a");
   await page.getByRole("button", { name: "Quiz", exact: true }).click();
-  await expect(
-    page.getByRole("link", { name: "Choose practice questions" }),
-  ).toHaveAttribute("href", "/quiz?slide=reader-a");
+  await page.getByRole("button", {name:"Choose practice questions"}).click()
+  await expect(page.getByLabel("Number of questions")).toHaveValue("5")
+  await expect(page).toHaveURL(/read\/anatomy\/reader-a/)
   expect(providerCalls).toEqual([]);
   await page.goto("/session?step=3");
   await page.getByRole("button", { name: "Start Practice Quiz" }).click();
@@ -1351,7 +1351,7 @@ test("analytics shows study-only evidence and ignores stale period responses", a
   await fixtures(page, async (route, url) => {
     if (url.pathname !== "/api/learning/analytics/") return;
     const days = Number(url.searchParams.get("days"));
-    if (days === 7) {
+    if (days === 30) {
       oldRequested = true;
       await new Promise<void>((resolve) => {
         releaseOld = resolve;
@@ -1362,11 +1362,11 @@ test("analytics shows study-only evidence and ignores stale period responses", a
   });
   await page.goto("/analytics");
   await expect(
-    page.getByText("Evidence for 30 days includes today's study.", {
+    page.getByText("Evidence for 7 days includes today's study.", {
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "7 days", exact: true }).click();
+  await page.getByRole("button", { name: "30 days", exact: true }).click();
   await expect.poll(() => oldRequested).toBe(true);
   await page.getByRole("button", { name: "90 days", exact: true }).click();
   await expect(
@@ -1377,7 +1377,7 @@ test("analytics shows study-only evidence and ignores stale period responses", a
   const oldResponse = page.waitForResponse(
     (response) =>
       response.url().includes("/api/learning/analytics/") &&
-      response.url().includes("days=7"),
+      response.url().includes("days=30"),
   );
   releaseOld?.();
   await oldResponse;
@@ -2222,11 +2222,11 @@ test("opening manual imports indexes automatically while generated content waits
   await page.goto("/read/anatomy/reader-a");
   await expect(page.getByAltText("Page 1", { exact: true })).toBeVisible();
   const notice = page.getByRole("status", { name: "Document text status" });
-  await expect(notice).toContainText("Text recognition and indexing started when you opened this slide");
+  await expect(notice).toContainText("Preparing study tools");
   await expect(page.getByRole("progressbar", { name: "Pages indexed" })).toHaveAttribute("aria-valuenow", "0");
   await page.screenshot({ path: testInfo.outputPath("reader-indexing.png"), fullPage: true });
   expect(indexRequests + bankRequests + resourceRequests).toBe(0);
-  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await expect.poll(() => cardReads).toBeGreaterThan(0);
   expect(resourceRequests).toBe(0);
   await page.getByRole("button", { name: "Videos", exact: true }).click();
@@ -2238,7 +2238,7 @@ test("opening manual imports indexes automatically while generated content waits
   expect(videoRequests).toBe(0);
   textReady = true;
   await expect(notice).toHaveCount(0);
-  await expect(page.getByRole("status", { name: "Study tools ready" })).toBeVisible();
+  await expect(page.getByRole("status", { name: "Study tools ready" })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("reader-ready.png"), fullPage: true });
   expect(indexRequests).toBe(0);
   await page.getByRole("button", { name: "Prepare saved questions", exact: true }).click();
@@ -2504,7 +2504,7 @@ test("visual slide preparation keeps scanned pages readable and sends the select
   await page.goto("/read/anatomy/reader-a");
   await expect(page.getByAltText("Page 1", { exact: true })).toBeVisible();
   const notice = page.getByRole("status", { name: "Document text status" });
-  await expect(notice).toContainText("Ready to read");
+  await expect(notice).toContainText("Preparing study tools");
   await expect(
     notice.getByRole("button", { name: "Retry AI preparation" }),
   ).toHaveCount(0);
@@ -2974,7 +2974,9 @@ test("late AI replies cannot appear in another document", async ({ page }) => {
   await page.goto(
     "/read/anatomy/reader-a?session=true&step=1&queue=reader-a,reader-b",
   );
-  await page.getByRole("button", { name: "Summarise", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Summarise", exact: true })).toHaveCount(0);
+  await page.getByLabel("Ask the Emby tutor").fill("Can you summarise this page?");
+  await page.getByLabel("Ask the Emby tutor").press("Enter");
   await expect.poll(() => Boolean(pending)).toBe(true);
   await page
     .locator("footer")
@@ -3200,6 +3202,9 @@ test("standalone reader recovers from load failure and clamps page controls on m
   await page.getByLabel("Page number").fill("99");
   await expect(page.getByAltText("Page 2", { exact: true })).toBeVisible();
   await expect(page.getByTitle("Next page", { exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Maximise document" }).click();
+  await expect(page.getByAltText("Page 2", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Restore document" }).click();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -3839,7 +3844,7 @@ test("flashcard generation resumes its saved job after reload and allows retry a
   );
 
   await page.goto("/read/anatomy/reader-a");
-  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await page
     .getByRole("button", { name: "Generate Flashcards", exact: true })
     .click();
@@ -3847,7 +3852,7 @@ test("flashcard generation resumes its saved job after reload and allows retry a
   await page.clock.fastForward(3000);
   await expect.poll(() => statusRequests).toBeGreaterThanOrEqual(1);
   await page.reload();
-  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   expect(
     await page.evaluate(() =>
       sessionStorage.getItem("flashcard-generation:reader-a"),
@@ -3905,7 +3910,7 @@ test("flashcard quota waits keep polling automatically past two minutes", async 
     return readerResponse(route, url);
   }, { ...profile, class_role: "class_head", class_head_verified: true, is_premium: true });
   await page.goto("/read/anatomy/reader-a");
-  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await page.getByRole("button", { name: "Generate Flashcards", exact: true }).click();
   await expect.poll(() => generationRequests).toBe(1);
   await page.clock.fastForward(3000);
@@ -3982,7 +3987,7 @@ test("flashcard shortfalls are shown and can be filled in a second generation", 
   );
 
   await page.goto("/read/anatomy/reader-a");
-  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await page
     .getByRole("button", { name: "Generate Flashcards", exact: true })
     .click();
@@ -3991,21 +3996,21 @@ test("flashcard shortfalls are shown and can be filled in a second generation", 
   await expect.poll(() => statusRequests).toBe(1);
   await expect(
     page.getByText(
-      "Generated 3 of 5 requested cards. Generate the remaining cards to continue.",
+      "Generated 3 of 5 requested flashcards. Generate the remaining flashcards to continue.",
       { exact: true },
     ),
   ).toBeVisible();
   await expect(page.getByText("Question 3", { exact: true })).toBeVisible();
 
   await page
-    .getByRole("button", { name: "Generate remaining cards", exact: true })
+    .getByRole("button", { name: "Generate remaining flashcards", exact: true })
     .click();
   await expect.poll(() => generationRequests).toBe(2);
   await page.clock.fastForward(3000);
   await expect.poll(() => statusRequests).toBe(2);
   await expect(page.getByText("Question 5", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Generate remaining cards", exact: true }),
+    page.getByRole("button", { name: "Generate remaining flashcards", exact: true }),
   ).toHaveCount(0);
 });
 
@@ -4281,7 +4286,7 @@ test("saved question bank shows 5 each and permits an uploader to retry without 
   });
   await page.goto("/read/anatomy/reader-a");
   const notice = page.getByRole("status", { name: "Saved question bank" });
-  await expect(notice).toContainText("Target: 15 (5 each)");
+  await expect(notice).toContainText("Target: 15 MCQs");
   await expect(notice).toContainText("2 question(s) awaiting review");
   await notice
     .getByRole("button", { name: "Retry question generation" })
@@ -4291,8 +4296,8 @@ test("saved question bank shows 5 each and permits an uploader to retry without 
   await notice
     .getByRole("button", { name: "Retry question generation" })
     .click();
-  await expect(notice).toContainText("5 easy, 5 medium, 5 hard");
-  await expect(notice).toContainText("Bank ready");
+  await expect(notice).toContainText("Saved 15 MCQs");
+  await expect(notice).toContainText("100%");
   await expect(notice).toContainText("cite 1 of 5 source pages");
   expect(attempts).toBe(2);
 });
@@ -4331,11 +4336,11 @@ test("saved question bank continues from a quota wait without another generation
   await page.goto("/read/anatomy/reader-a");
   const notice = page.getByRole("status", { name: "Saved question bank" });
   await notice.getByRole("button", { name: "Prepare saved questions" }).click();
-  await expect(notice).toContainText("no retry click is needed");
+  await expect(notice).toContainText("Preparation will resume automatically");
   await expect(notice.getByRole("button", { name: "Retry question generation" })).toHaveCount(0);
   ready = true;
   await page.clock.fastForward(5000);
-  await expect(notice).toContainText("Bank ready");
+  await expect(notice).toContainText("100%");
   expect(generationRequests).toBe(1);
 });
 
@@ -4471,11 +4476,11 @@ test("standalone bank assignment filters modules and recovers after a failed sub
   await setup.getByRole("button", { name: "Prepare saved questions" }).click();
   await expect(
     page.getByRole("status", { name: "Saved question bank" }),
-  ).toContainText("5 easy, 5 medium, 5 hard");
+  ).toContainText("Saved 15 MCQs");
   await page.reload();
   await expect(
     page.getByRole("status", { name: "Saved question bank" }),
-  ).toContainText("Bank ready");
+  ).toContainText("100%");
   await expect(page.getByLabel("Standalone question setup")).toHaveCount(0);
   expect(requests).toBe(2);
 });
@@ -5256,3 +5261,125 @@ test("practice history shows the source and repeats through the picker without s
   await expect(page.getByRole("button", { name: "Start practice" })).toBeEnabled();
   expect(starts).toBe(0);
 });
+
+test("mobile focus mode keeps a timed quiz and answer review beside the current lecture", async ({ page }) => {
+  const file = {...catalogue.files[0],id:"reader-a"};
+  const question = {id:"q",question_type:"mcq",question_text:"Which option?",option_a:"First",option_b:"Second"};
+  let chosen="",submitted=false;
+  await fixtures(page, async(route,url)=>{
+    const path=url.pathname.replace("/api/quiz-attempts/","");
+    const send=async(json:unknown)=>{await route.fulfill({json});return true};
+    if(path==="practice-catalogue/")return send({...catalogue,files:[file]});
+    if(path==="practice-options/")return send({scope_label:"Anatomy · Hand · Saved anatomy deck",available:{medium:1}});
+    if(path===""){
+      expect(route.request().postDataJSON()).toMatchObject({slide:"reader-a",is_timed:true,duration_minutes:10,configuration:{mcq_count:1}});
+      return send({id:"inline"});
+    }
+    if(path==="inline/answer/"){chosen=route.request().postDataJSON().selected_option;return send({});}
+    if(path==="inline/submit/"){submitted=true;return send({});}
+    if(path==="inline/"||path==="inline/result/")return send({
+      id:"inline",slide:file.id,exam_type:"practice",is_timed:true,time_remaining_seconds:599,
+      status:submitted?"submitted":"in_progress",questions:[submitted?{...question,correct_option:"B",explanation:"Second is correct."}:question],
+      responses:chosen?[{question,selected_option:chosen}]:[],overall_percentage:0,
+    });
+    return readerResponse(route,url);
+  });
+  await page.setViewportSize({width:360,height:740});
+  await page.goto("/read/anatomy/reader-a");
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await expect(button("Quiz")).toHaveCount(0);
+  await button("Maximise reader").click();
+  await button("Show Emby panel").click();
+  await expect(button("Explain simply")).toHaveCount(0);
+  await button("Quiz").click();
+  await button("Choose practice questions").click();
+  await page.getByLabel("Number of questions").fill("1");
+  await page.getByLabel("Timed practice").check();
+  await button("Start practice").click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await button("A. First").click();
+  await expect(button("Submit quiz")).toBeEnabled();
+  await button("Close panel").click();
+  await button("Show Emby panel").click();
+  await button("Submit quiz").click();
+  await expect(page.getByText("Second is correct.")).toBeVisible();
+  await expect(page).toHaveURL(/read\/anatomy\/reader-a/);
+  await button("Close panel").click();
+  await button("Exit reading focus").click();
+  await expect(page.getByAltText("Page 1",{exact:true})).toBeVisible();
+});
+
+test("calendar shows timed activities, opens the selected date and records completion",async({page})=>{
+  const row={id:7,title:"Study the hand",activity_type:"read",block:block.id,block_name:block.name,scheduled_date:"2027-01-13",scheduled_time:"19:00:00",estimated_minutes:120,completed:false};
+  await page.clock.setFixedTime(new Date(2027,0,13,19,30));
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/schedule/"){await route.fulfill({json:[row]});return true}
+    if(url.pathname==="/api/schedule/7/complete/"){await route.fulfill({json:{...row,completed:true}});return true}
+  });
+  await page.goto("/study-plan");
+  await expect(page.getByText("19:00 – 21:00",{exact:false})).toBeVisible();
+  await expect(page.getByText("Now",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Mark done"}).click();
+  await expect(page.getByText(/1 of 1 done/)).toBeVisible();
+  await page.getByRole("button",{name:/14 January 2027/}).click();
+  await page.getByRole("button",{name:"Add activity"}).click();
+  await expect(page.getByLabel("Date",{exact:true})).toHaveValue("2027-01-14");
+});
+
+test("Brain Battle shows the five highest scores on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/api/battles/91/") {
+      await route.fulfill({ json: { id: 91, host: 42 } });
+      return true;
+    }
+  });
+  await page.routeWebSocket("ws://127.0.0.1:8600/ws/battle/91/**", (socket) => {
+    socket.send(
+      JSON.stringify({
+        type: "battle_state",
+        state: {
+          status: "completed",
+          current_question_index: 0,
+          total_questions: 1,
+        },
+        participants: [1, 2, 3, 4, 5, 6].map((id) => ({
+          id,
+          user_name: "Player " + id,
+          score: id * 100,
+        })),
+      }),
+    );
+  });
+  await page.goto("/battles/91");
+  await expect(page.getByText("Player 6 wins!")).toBeVisible();
+  const scores = page.getByRole("list").filter({ hasText: "600 pts" });
+  await expect(scores.getByRole("listitem")).toHaveCount(5);
+  await expect(scores.getByRole("listitem").last()).toContainText("200 pts");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
+
+test("achievement progress and a single reminder for due flashcards survive reload", async ({ page }) => {
+  await fixtures(page, async (route, url) => {
+    const data: Record<string, unknown> = {
+      "/api/learning/notifications/preferences/": { max_per_day: 4, system_enabled: true, flashcards_enabled: true, quiet_hours_start: 0, quiet_hours_end: 0 },
+      "/api/learning/gamification/profile/": { xp: 120, current_streak: 5, longest_streak: 7 },
+      "/api/flashcards/stats/": { due_today: 3 }
+    }
+    if (url.pathname in data) {
+      await route.fulfill({ json: data[url.pathname] })
+      return true
+    }
+  })
+  await page.goto("/achievements")
+  await expect(page.getByText("30 XP to Regular learner")).toBeVisible()
+  await expect(page.getByText("3 flashcards are due today").first()).toBeVisible()
+  await page.reload()
+  await expect(page.getByText("30 XP to Regular learner")).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  await expect(page.getByText("3 flashcards are due today")).toHaveCount(0)
+})
