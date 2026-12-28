@@ -1,4 +1,5 @@
 "use client";
+import { interests, type Interest } from "@/lib/student/preferences";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -113,8 +114,12 @@ export function Thread({
           </h3>
           <p className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
             {global ? <Globe2 size={13} /> : <LockKeyhole size={13} />}
-            {global ? "Global" : "My class"} ·{" "}
-            <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
+            {global
+              ? post.topic && Object.hasOwn(interests, post.topic)
+                ? interests[post.topic as Interest]
+                : "Global"
+              : "My class"}{" "}
+            · <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
           </p>
         </div>
         <span

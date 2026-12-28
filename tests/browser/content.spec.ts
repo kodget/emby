@@ -67,6 +67,7 @@ async function fixtures(
   await page.routeWebSocket("ws://127.0.0.1:8600/**", () => {});
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.startsWith("/api/student/global") && await handler?.(route,url))return;
     if (url.origin === new URL(test.info().project.use.baseURL!).origin)
       return route.continue();
     if (url.origin !== "http://127.0.0.1:8600") return route.abort();
@@ -5462,12 +5463,12 @@ test("community keeps attachments in class, supports replies and surfaces global
       await route.fulfill({json:{liked:true,likes_count:1}})
     }else if(root==="/api/community/14/comment/"){
       await route.fulfill({json:{id:3,user:42,user_name:"Test",content:route.request().postDataJSON().content,created_at:row.created_at}})
-    }else if(root==="/api/community/"||root==="/api/community-global/"){
+    }else if(root==="/api/community/"||root==="/api/student/global"){
       const global=root.includes("global")
       if(route.request().method()==="POST"){
         posted=route.request().postDataJSON();audience=root
         await route.fulfill({json:{...row,...posted,id:19,user:42,user_name:"Test",is_global:global,slide_title:posted.slide?"Hand anatomy":null,slide_subject:posted.slide?"anatomy":null}})
-      }else await route.fulfill({json:global?[{...row,id:33,is_global:true,content:"What study groups are available across schools?"}]:[row]})
+      }else await route.fulfill({json:global?{page:0,posts:[{...row,id:33,is_global:true,content:"What study groups are available across schools?"}]}:[row]})
     }else return readerResponse(route,url)
     return true
   },paid)
@@ -5498,7 +5499,7 @@ test("community keeps attachments in class, supports replies and surfaces global
   await page.getByLabel("Public study link").fill("https://example.org/revision")
   await page.getByRole("button",{name:"Post to Global"}).click()
   await expect(page.getByRole("link",{name:/example.org/})).toHaveAttribute("href","https://example.org/revision")
-  expect(audience).toBe("/api/community-global/")
+  expect(audience).toBe("/api/student/global")
   expect(posted.slide).toBeUndefined()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
@@ -5506,11 +5507,11 @@ test("community keeps attachments in class, supports replies and surfaces global
 test("a missing global API cannot send a post to the class endpoint",async({page})=>{
   let fallback=false
   await fixtures(page,async(route,url)=>{
-    if(url.pathname==="/api/community-global/"){await route.fulfill({status:404,json:{}});return true}
+    if(url.pathname==="/api/student/global"){await route.fulfill({status:404,json:{}});return true}
     if(url.pathname==="/api/community/")fallback=true
   })
   await page.goto("/community?feed=global")
-  await expect(page.getByText("Global discussions aren’t available yet")).toBeVisible()
+  await expect(page.getByText("Couldn’t reach Global")).toBeVisible()
   await expect(page.getByLabel("Post text")).toHaveCount(0)
   expect(fallback).toBe(false)
 })

@@ -9,15 +9,18 @@ import {
   type UserProfile,
 } from "@/lib/api";
 import { Face, feedFor, kinds, publicUrl, type Kind } from "./social";
+import { interests, type Interest } from "@/lib/student/preferences";
 import { cn } from "@/lib/utils";
 
 export function Composer({
   feed,
   user,
   posted,
+  topic,
 }: {
   feed: CommunityAudience;
   user: UserProfile;
+  topic?: Interest | null;
   posted: (post: CommunityPost) => void;
 }) {
   const [kind, choose] = useState<Kind>();
@@ -86,6 +89,7 @@ export function Composer({
     try {
       const post = await feedFor(feed).createPost({
         post_type: kind,
+        ...(global && topic ? { topic } : {}),
         content: [body.trim(), url].filter(Boolean).join("\n\n"),
         ...(!global && slide ? { slide } : {}),
       });
@@ -125,7 +129,11 @@ export function Composer({
               <p className="truncate text-sm font-bold">{name}</p>
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
                 {global ? <Globe2 size={14} /> : <LockKeyhole size={14} />}
-                {global ? "Everyone on Emby" : "Only your class"}
+                {global
+                  ? topic
+                    ? interests[topic] + " · Everyone on Emby"
+                    : "Everyone on Emby"
+                  : "Only your class"}
               </p>
             </div>
             <button
