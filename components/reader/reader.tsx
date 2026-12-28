@@ -568,14 +568,11 @@ function ReaderToolbar({
   toggleFocus: () => void;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b bg-background px-2 py-1 sm:px-5">
+    <div className="flex shrink-0 items-center gap-1 border-b bg-card px-2 py-1 sm:px-5">
       <Link
         href={backHref}
         aria-label="Back to course materials"
-        className={cn(
-          "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-foreground",
-          focus && "hidden",
-        )}
+        className={focus ? "hidden" : "workspace-back min-w-11 justify-center"}
       >
         <ArrowLeft className="size-4" />
         <span className="hidden sm:inline">Back</span>

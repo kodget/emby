@@ -1,9 +1,8 @@
 "use client";
 import { usePersonalAxo } from "@/components/axo/host";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { WorkspaceBack } from "@/components/ui/workspace-header";
 import {
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   LockKeyhole,
@@ -335,7 +334,7 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
   }
   return (
     <>
-      <p className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-primary">
+      <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-primary">
         <LockKeyhole size={14} />
         Personal document
       </p>
@@ -500,14 +499,8 @@ export function PersonalReader({ id, initial }: { id: string; initial: Mode }) {
     };
   }, [id]);
   return (
-    <main className="mx-auto max-w-4xl px-3 py-5 sm:px-6">
-      <Link
-        href="/decks"
-        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-      >
-        <ArrowLeft size={16} />
-        Documents
-      </Link>
+    <div className="workspace-page">
+      <WorkspaceBack href="/decks" label="Back to documents" />
       {error ? (
         <p role="alert">
           This document isn’t available here. Check your account or use the
@@ -518,6 +511,6 @@ export function PersonalReader({ id, initial }: { id: string; initial: Mode }) {
       ) : (
         <p role="status">{message}</p>
       )}
-    </main>
+    </div>
   );
 }
