@@ -1,4 +1,5 @@
 "use client";
+import {PersonalOption} from "@/components/personal/entry";
 
 import { useStudyTools } from "@/components/pathways/tools";
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
@@ -75,6 +76,7 @@ export function PracticeArena({
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
       <WorkspaceHeader mascot symbol="quiz" tone="lime" eyebrow="Exam preparation" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `Your accuracy is ${Math.round(stats.accuracy * 100)}% over the last 30 days. Review missed questions or choose another topic.` : "Choose an area to practise, revisit mistakes or try a timed mock exam."} />
+      <PersonalOption mode="quiz"/>
 
       {/* Coverage — the single most useful thing to know before practising. */}
       <section className="card-3d mt-5 flex items-center gap-4 p-4">

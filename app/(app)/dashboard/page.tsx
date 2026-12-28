@@ -7,6 +7,7 @@ import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { Momentum } from "@/components/dashboard/momentum";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { SurfaceSkeleton } from "@/components/ui/surface";
+import {useSoloStudy} from "@/components/personal/entry";
 import { isEmailVerified } from "@/lib/guards";
 import Link from "next/link";
 import { Coins, Trophy } from "lucide-react";
@@ -61,6 +62,7 @@ export default function DashboardPage() {
 }
 
 function StudyHome() {
+  const solo = useSoloStudy();
   const [showBanner, setShowBanner] = useState(false);
   const [snapshot, setSnapshot] = useState<Partial<Snapshot>>({});
   const [loading, setLoading] = useState(true);
@@ -117,6 +119,7 @@ function StudyHome() {
           <Link href="/credits" className="inline-flex min-h-11 items-center gap-1.5 hover:text-primary"><Coins size={15}/>AI credits · {snapshot.creditsRemaining ?? "—"}</Link>
         </div>
 
+        {solo ? <ClassInfoWidget /> : <>
         <div className="grid gap-4 md:grid-cols-2">
           <Suspense fallback={<SurfaceSkeleton />}>
             <WeakTopics />
@@ -142,6 +145,7 @@ function StudyHome() {
             </Suspense>
           </div>
         </div>
+        </>}
       </div>
     </AuthGuard>
   );

@@ -11,6 +11,7 @@ import {
   useHydrated,
 } from "@/store/hooks";
 import { mostRecentReading, type ReadingTarget } from "@/lib/continue-reading";
+import { getStoredProfile } from "@/lib/guards";
 import { aiApi } from "@/lib/api";
 
 type Snapshot = { streak: number; cardsDue: number | null };
@@ -39,7 +40,11 @@ export function DashboardHeader({
     >
       <div className="flex items-center justify-between gap-2">
         <h1 className="min-w-0 font-display text-lg leading-tight font-bold tracking-tight sm:text-3xl [overflow-wrap:anywhere]">
-          <span className="block text-sm font-medium sm:inline sm:text-3xl sm:font-bold">{hydrated ? greeting() : "Welcome back"}{hydrated && name ? ", " : ""}</span>{hydrated && name}
+          <span className="block text-sm font-medium sm:inline sm:text-3xl sm:font-bold">
+            {hydrated ? greeting() : "Welcome back"}
+            {hydrated && name ? ", " : ""}
+          </span>
+          {hydrated && name}
         </h1>
         <Link
           href="/analytics"
@@ -70,13 +75,16 @@ function StudyNow({ due }: { due?: number | null }) {
     aiApi
       .getRecommendations()
       .then((r) => {
-        if (live && Number.isFinite(r?.missed_count)) setMissed(r.missed_count ?? 0);
+        if (live && Number.isFinite(r?.missed_count))
+          setMissed(r.missed_count ?? 0);
       })
       .catch(() => {});
     return () => {
       live = false;
     };
   }, []);
+  const solo = !getStoredProfile()?.class_group;
+  const personal = reading && reading.href.startsWith("/decks/personal/");
   const finished =
     reading && reading.page === reading.total && reading.practice;
   return (
@@ -89,7 +97,11 @@ function StudyNow({ due }: { due?: number | null }) {
         ) : reading ? (
           <>
             <p className="flex items-center gap-2 text-xs font-semibold">
-              <StudyIcon name="read" size={18} className="shrink-0 text-highlight" />
+              <StudyIcon
+                name="read"
+                size={18}
+                className="shrink-0 text-highlight"
+              />
               <span className="truncate">{reading.subtitle}</span>
             </p>
             <h2 className="mt-2 font-display text-xl leading-tight font-bold sm:text-2xl [overflow-wrap:anywhere]">
@@ -102,7 +114,9 @@ function StudyNow({ due }: { due?: number | null }) {
               <span>
                 {reading.page === reading.total
                   ? "Last page"
-                  : reading.total - reading.page === 1 ? "1 page left" : (reading.total - reading.page) + " pages left"}
+                  : reading.total - reading.page === 1
+                    ? "1 page left"
+                    : reading.total - reading.page + " pages left"}
               </span>
             </div>
             <progress
@@ -119,8 +133,9 @@ function StudyNow({ due }: { due?: number | null }) {
                 Ready to study?
               </h2>
               <p className="mt-2 max-w-md text-sm">
-                Choose a lecture from your class library. Emby will save your
-                place so you can continue here.
+                {solo
+                  ? "Add your slides to Documents to start reading, practising and making flashcards. You can join your class later."
+                  : "Choose a lecture from your class library or add a personal file in Documents."}
               </p>
             </div>
             <Axo pose="hero" size="md" className="hidden sm:block" />
@@ -129,22 +144,48 @@ function StudyNow({ due }: { due?: number | null }) {
         {!busy && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-1">
             <Link
-              href={finished || reading?.href || "/courses"}
+              href={finished || reading?.href || (solo ? "/decks" : "/courses")}
               className="inline-flex min-h-11 items-center gap-2 rounded-full bg-highlight px-3 py-2 text-xs sm:px-4 sm:text-sm font-bold text-foreground hover:bg-card focus-visible:outline-primary-foreground"
             >
               {finished
-                ? "Practise this lecture"
+                ? personal
+                  ? "Practise this document"
+                  : "Practise this lecture"
                 : reading
                   ? "Continue reading"
-                  : "Open your library"}{" "}
+                  : solo
+                    ? "Add your slides"
+                    : "Open your library"}{" "}
               <ArrowRight size={17} />
             </Link>
             <Link
               className="inline-flex min-h-11 items-center gap-1 rounded-md text-xs sm:text-sm font-semibold hover:underline focus-visible:outline-primary-foreground"
-              href={finished ? reading.href : reading ? "/courses" : "/session"}
+              href={
+                finished
+                  ? reading.href
+                  : solo
+                    ? "/class"
+                    : personal
+                      ? "/decks"
+                      : reading
+                        ? "/courses"
+                        : "/session"
+              }
             >
-              {reading ? <StudyIcon name="library" size={16} /> : <Play size={15} />}
-              {finished ? "Read again" : reading ? "Library" : "Guided session"}
+              {reading ? (
+                <StudyIcon name="library" size={16} />
+              ) : (
+                <Play size={15} />
+              )}
+              {finished
+                ? "Read again"
+                : solo
+                  ? "Join class"
+                  : personal
+                    ? "Documents"
+                    : reading
+                      ? "Library"
+                      : "Guided session"}
             </Link>
           </div>
         )}
@@ -153,16 +194,33 @@ function StudyNow({ due }: { due?: number | null }) {
         {[
           {
             title: "Flashcards",
-            detail: due ? due + " due today" : "Review flashcards",
-            href: due ? "/flashcards/study" : "/flashcards",
+            detail: personal
+              ? "From this document"
+              : due
+                ? due + " due today"
+                : "Review flashcards",
+            href: personal
+              ? reading.href.replace("mode=read", "mode=flashcards")
+              : due
+                ? "/flashcards/study"
+                : "/flashcards",
             Icon: studyIcons.flashcards,
             surface: "bg-highlight",
             badge: "bg-foreground text-highlight",
           },
           {
-            title: missed ? "Try again" : "Practice",
-            detail: missed ? missed + (missed === 1 ? " missed question" : " missed questions") : "Choose a topic",
-            href: missed ? "/quiz?practice=missed" : "/quiz",
+            title: !personal && missed ? "Try again" : "Practice",
+            detail: personal
+              ? "From this document"
+              : missed
+                ? missed +
+                  (missed === 1 ? " missed question" : " missed questions")
+                : "Choose a topic",
+            href: personal
+              ? reading.practice!
+              : missed
+                ? "/quiz?practice=missed"
+                : "/quiz",
             Icon: missed ? studyIcons.recall : studyIcons.quiz,
             surface: "bg-card",
             badge: "bg-lilac text-primary",
@@ -173,7 +231,9 @@ function StudyNow({ due }: { due?: number | null }) {
             href={href}
             className={`flex min-w-0 flex-col justify-center gap-2 rounded-2xl border border-transparent p-3 hover:border-primary sm:flex-row sm:items-center sm:justify-start sm:gap-3 sm:p-4 ${surface}`}
           >
-            <span className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-10 ${badge}`}>
+            <span
+              className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-10 ${badge}`}
+            >
               <Icon size={22} />
             </span>
             <span>

@@ -1,4 +1,5 @@
 import { curriculumApi, deckApi, progressApi } from "./api";
+import { personalLibrary, privateLink } from "./personal/library";
 import { getStoredProfile } from "./guards";
 import { isCurrentFile } from "./course-library";
 
@@ -85,12 +86,28 @@ async function recentLecture(): Promise<ReadingTarget | undefined> {
     };
   }
 }
+async function recentPersonal(): Promise<ReadingTarget | undefined> {
+  const library = await personalLibrary();
+  const [file] = await library.list();
+  if (!file) return;
+  return {
+    title: file.title,
+    subtitle: "Personal documents",
+    page: file.page,
+    total: file.pages,
+    href: privateLink(file.id),
+    practice: privateLink(file.id, "quiz"),
+    last: Date.parse(file.updated),
+  };
+}
 export async function mostRecentReading() {
-  const [lecture, document] = await Promise.all([
-    recentLecture().catch(() => undefined),
-    recentDocument().catch(() => undefined),
+  const joined = !!getStoredProfile()?.class_group;
+  const rows = await Promise.all([
+    joined ? recentLecture().catch(() => undefined) : undefined,
+    joined ? recentDocument().catch(() => undefined) : undefined,
+    recentPersonal().catch(() => undefined),
   ]);
-  return document && (!lecture || document.last > lecture.last)
-    ? document
-    : lecture;
+  return rows
+    .filter((r): r is ReadingTarget => !!r)
+    .sort((a, b) => b.last - a.last)[0];
 }

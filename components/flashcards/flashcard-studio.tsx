@@ -1,4 +1,5 @@
 "use client";
+import { SoloStudy, useSoloStudy, PersonalOption } from "@/components/personal/entry";
 
 /**
  * The flashcard home.
@@ -28,6 +29,10 @@ import { FlashcardDeckCard } from "./flashcard-deck-card";
 import { FlashcardEmptyState } from "./flashcard-empty-state";
 
 export function FlashcardStudio() {
+  return useSoloStudy() ? <SoloStudy mode="flashcards"/> : <ClassFlashcards/>;
+}
+
+function ClassFlashcards(){
   const [stats, setStats] = useState<FlashcardStats | null>(null);
   const [dueCards, setDueCards] = useState<Flashcard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,6 +68,7 @@ export function FlashcardStudio() {
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       <WorkspaceHeader symbol="flashcards" tone="paper" eyebrow="Spaced repetition" title="Flashcards" description="Review what’s due today or make flashcards from your lecture notes." />
 
+      <PersonalOption mode="flashcards"/>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <CreateFlashcardModal onCreated={loadData} />
         <Link

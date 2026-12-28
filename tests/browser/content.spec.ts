@@ -1751,7 +1751,7 @@ test("standalone upload preserves its request after response loss and creates a 
   await expect(
     page.getByText("PDF, PPTX, PPT, DOCX • Max 100 MB", { exact: true }),
   ).toBeVisible();
-  const file = page.locator('input[type="file"]');
+  const file = page.locator('input[type="file"]:not([aria-label="Personal document"])');
   await file.setInputFiles({
     name: "empty.pdf",
     mimeType: "application/pdf",
@@ -1786,7 +1786,7 @@ test("standalone upload preserves its request after response loss and creates a 
   expect(requestIds[2]).not.toBe(requestIds[1]);
 });
 
-test("standalone uploads are hidden from students", async ({ page }) => {
+test("students can add personal documents but cannot upload to the class", async ({ page }) => {
   await fixtures(page, undefined, { ...profile, class_role: "student" });
   await page.goto("/decks");
   await expect(
@@ -1795,7 +1795,8 @@ test("standalone uploads are hidden from students", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Upload Document", exact: true }),
   ).toHaveCount(0);
-  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await expect(page.getByLabel("Personal document", {exact:true})).toBeEnabled();
+  await expect(page.locator('input[type="file"]')).toHaveCount(1);
 });
 
 test("topic navigation filters slides and materials to the selected branch", async ({
@@ -4220,7 +4221,7 @@ test("document library retries a failed list and opens the saved deck", async ({
     }
   });
   await page.goto("/decks");
-  await expect(page.getByRole("heading", { name: "Upload New Document" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upload to class" })).toBeVisible();
   expect(hydrationErrors).toEqual([]);
   await expect(
     page
@@ -5500,3 +5501,103 @@ test("a missing global API cannot send a post to the class endpoint",async({page
   await expect(page.getByLabel("Post text")).toHaveCount(0)
   expect(fallback).toBe(false)
 })
+
+function personalPdf(){
+  const stream="BT /F1 14 Tf 20 720 Td (First revision session covers lecture materials.) Tj ET";
+  const objects=[
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    "<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+  ];
+  let pdf="%PDF-1.4\n", index="xref\n0 6\n0000000000 65535 f \n";
+  objects.forEach((obj,i)=>{
+    index+=String(pdf.length).padStart(10,"0")+" 00000 n \n";
+    pdf+=(i+1)+" 0 obj\n"+obj+"\nendobj\n";
+  });
+  return Buffer.from(pdf+index+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+pdf.length+"\n%%EOF");
+}
+
+test("personal study works before joining, survives the join and stays out of another account", async ({page})=>{
+  await page.setViewportSize({width:360,height:820});
+  let student={...profile,class_role:"student",class_group:null as number|null,class_code:null as string|null};
+  let joined=false;
+  const writes:string[]=[];
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/auth/profile/"){await route.fulfill({json:student});return true;}
+    if(url.pathname==="/auth/class/join/"){
+      student={...student,class_group:1,class_code:"123456"};joined=true;
+      await route.fulfill({json:{message:"Joined"}});return true;
+    }
+    if(url.pathname==="/auth/class/my-class/"){
+      await route.fulfill({json:{id:1,set_name:"Year 1",class_heads:[],school_name:"Emby School",member_count:2}});return true;
+    }
+    if(route.request().method()!=="GET"&&/^\/api\/(decks|slides|personal-documents)/.test(url.pathname))writes.push(url.pathname);
+  },student as typeof profile);
+  await page.goto("/courses");
+  await expect(page.getByText("Saved in this browser.")).toBeVisible();
+  const input=page.getByLabel("Personal document",{exact:true});
+  await input.setInputFiles({name:"Solo lecture.pdf",mimeType:"application/pdf",buffer:personalPdf()});
+  await expect(page.getByRole("heading",{name:"Solo lecture",exact:true})).toBeVisible();
+  const path=page.url();
+  await expect(page.locator("canvas[aria-label='Page 1']")).toBeVisible();
+  await page.getByRole("button",{name:"Practise this document"}).click();
+  await page.getByRole("button",{name:/Generate questions/}).click();
+  await page.getByLabel("Missing term").fill("materials");
+  await page.getByRole("button",{name:"Check answer"}).click();
+  await expect(page.getByText("Correct · materials")).toBeVisible();
+  await page.getByRole("button",{name:"See results"}).click();
+  await page.getByRole("button",{name:"Flashcards",exact:true}).click();
+  await page.getByRole("button",{name:/Generate flashcards/}).click();
+  await page.getByRole("button",{name:"Reveal answer"}).click();
+  await page.getByRole("button",{name:"I knew it"}).click();
+  await expect(page.getByText("1 of 1 remembered")).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading",{name:"Solo lecture",exact:true})).toBeVisible();
+  await page.goto("/class");
+  await page.getByLabel("Class code",{exact:true}).fill("123456");
+  await page.getByRole("button",{name:"Join class",exact:true}).click();
+  await expect(page.getByText("2 class members")).toBeVisible();
+  expect(joined).toBe(true);
+  await page.goto("/decks");
+  await expect(page.getByText("Solo lecture",{exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Class documents"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Upload to class"})).toHaveCount(0);
+  expect(writes).toEqual([]);
+  student={...student,id:100,user_id:500};
+  await page.evaluate(user=>sessionStorage.setItem('user',JSON.stringify(user)),student);
+  await page.goto(path);
+  await expect(page.getByText(/document isn’t available/)).toBeVisible();
+  await expect(page.getByText("Solo lecture")).toHaveCount(0);
+});
+
+test("student onboarding can finish with no class code",async({page})=>{
+ let submitted=false,validated=false;
+ const solo={...profile,class_role:"student",onboarding_completed:false,class_group:null,class_code:null};
+ await fixtures(page,async(route,url)=>{
+  if(url.pathname==="/auth/class/validate-code/") validated=true;
+  if(url.pathname==="/auth/onboarding/submit/"){
+    const data=route.request().postDataJSON();
+    expect(data).not.toHaveProperty("class_code");
+    expect(data.class_role).toBe("student");submitted=true;
+    await route.fulfill({json:{user:{...solo,...data,onboarding_completed:true}}});return true;
+  }
+ },solo as unknown as typeof profile);
+ await page.goto("/onboarding");
+ await page.getByRole("button",{name:/^Student/}).click();
+ const next=page.getByRole("button",{name:"Continue",exact:true});
+ await next.click();
+ await page.getByLabel("School Name").fill("School");
+ await page.getByLabel("Set Name").fill("Year 3");
+ await next.click();
+ await page.getByRole("radio",{name:"Clinical",exact:true}).check();
+ await page.getByRole("radio",{name:/Oby, Gynae/}).check();
+ await page.getByRole("radio",{name:"No",exact:true}).check();
+ await next.click();
+ await page.getByRole("button",{name:"Complete Setup"}).click();
+ await expect(page).toHaveURL(/dashboard/);
+ expect(submitted).toBe(true);
+ expect(validated).toBe(false);
+});

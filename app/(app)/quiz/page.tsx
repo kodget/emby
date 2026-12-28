@@ -1,4 +1,5 @@
 "use client";
+import { SoloStudy, useSoloStudy } from "@/components/personal/entry";
 
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,6 +11,7 @@ function QuizPage() {
   const router = useRouter();
   const search = useSearchParams();
   const sessionKey = useContentSessionKey();
+  if (useSoloStudy()) return <SoloStudy mode="quiz"/>;
   if (
     ["slide", "material", "topic", "sub_block", "block", "subject", "practice"].some((key) => search.has(key))
   ) {
