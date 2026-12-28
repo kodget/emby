@@ -32,7 +32,7 @@ type Props = {
   file?: Slide;
   saved: boolean;
   bookmark: () => void;
-  change: (post: CommunityPost | null) => void;
+  change: (apply: (current: CommunityPost) => CommunityPost | null) => void;
 };
 export function Thread({
   post,
@@ -89,23 +89,26 @@ export function Thread({
   }
   async function comment() {
     if (!reply.trim()) return;
-    const row = await api.addComment(post.id, reply.trim());
-    change({
-      ...post,
-      comments_count: post.comments_count + 1,
-      comments: [
-        ...comments,
-        { ...row, user_name: row.user_name || user.full_name },
-      ],
+    const submitted = reply;
+    const row = await api.addComment(post.id, submitted.trim());
+    const comment = { ...row, user_name: row.user_name || user.full_name };
+    change((current) => {
+      const before = current.comments ?? [];
+      if (before.some((c) => c.id === comment.id)) return current;
+      return {
+        ...current,
+        comments_count: current.comments_count + 1,
+        comments: [...before, comment].sort((a, b) => a.id - b.id),
+      };
     });
-    write("");
+    write((value) => (value === submitted ? "" : value));
   }
   return (
     <article
       aria-label={type.label + " by " + name}
-      className="min-w-0 rounded-3xl border bg-card p-4 pb-2 sm:p-5 sm:pb-3"
+      className="min-w-0 rounded-3xl border bg-card p-3 pb-2 sm:p-5 sm:pb-3"
     >
-      <header className="flex items-start gap-3">
+      <header className="flex items-start gap-2 sm:gap-3">
         <Face id={post.user} name={name} photo={post.user_photo} />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-bold">
@@ -137,7 +140,7 @@ export function Thread({
               onClick={() => openMenu(!menu)}
               aria-label="Post options"
               aria-expanded={menu}
-              className="grid size-8 place-items-center rounded-full hover:bg-muted"
+              className="grid size-11 place-items-center rounded-full hover:bg-muted"
             >
               <MoreHorizontal size={17} />
             </button>
@@ -162,7 +165,7 @@ export function Thread({
                     if (confirm("Delete this post and all its replies?"))
                       void run(async () => {
                         await api.deletePost(post.id);
-                        change(null);
+                        change(() => null);
                       });
                   }}
                 >
@@ -183,11 +186,11 @@ export function Thread({
                   content: draft.trim(),
                   post_type: post.post_type,
                 });
-                change({
-                  ...post,
+                change((current) => ({
+                  ...current,
                   content: row.content,
                   updated_at: row.updated_at,
-                });
+                }));
                 edit(false);
               });
             }}
@@ -238,7 +241,7 @@ export function Thread({
           </Link>
         )}
       </div>
-      <div className="mt-4 flex items-center gap-1 border-t pt-1">
+      <div className="mt-4 flex flex-wrap items-center gap-1 border-t pt-1 max-md:pr-4">
         {canPost ? (
           <button
             disabled={busy}
@@ -263,7 +266,7 @@ export function Thread({
                   if (result.liked) localStorage.setItem(key, "yes");
                   else localStorage.removeItem(key);
                 } catch {}
-                change({ ...post, ...result });
+                change((current) => ({ ...current, ...result }));
               })
             }
           >
@@ -290,7 +293,7 @@ export function Thread({
               : "Replies"}
         </button>
         <button
-          className={cn(action, "ml-auto")}
+          className={cn(action, "ml-auto min-w-11")}
           onClick={copy}
           title="Copy post link"
           aria-label="Copy post link"
@@ -298,7 +301,7 @@ export function Thread({
           <Link2 size={18} />
         </button>
         <button
-          className={cn(action, saved && "text-primary")}
+          className={cn(action, "min-w-11", saved && "text-primary")}
           aria-label={saved ? "Remove bookmark" : "Bookmark post"}
           aria-pressed={saved}
           onClick={bookmark}

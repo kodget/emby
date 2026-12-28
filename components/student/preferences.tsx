@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 import { getStoredProfile } from "@/lib/guards";
 import { useContentSessionKey, useHydrated } from "@/store/hooks";
@@ -10,6 +11,7 @@ import {
   challenges,
   interests,
   reminderTimes,
+  studyInProgress,
   recommendation,
   type Preferences,
   type Interest,
@@ -88,6 +90,7 @@ export async function savePreferences(data: Preferences) {
   return saved ? "local" : "failed";
 }
 export function StudyReminders() {
+  const path = usePathname();
   const session = useContentSessionKey(),
     ready = useHydrated(),
     p = usePreferences();
@@ -119,16 +122,27 @@ export function StudyReminders() {
     const k = key(),
       times = reminderTimes(p);
     if (!ready || !k || !times.length) return;
+    function recordStudy() {
+      if (k !== key()) return;
+      const now = new Date();
+      if (now.getHours() * 60 + now.getMinutes() < times[0]) return;
+      try {
+        localStorage.setItem(k + ":studied", now.toDateString());
+      } catch {}
+    }
     function remind() {
       if (document.visibilityState !== "visible" || k !== key()) return;
+      if (studyInProgress(path) || document.fullscreenElement) {
+        recordStudy();
+        return;
+      }
       const now = new Date(),
         minute = now.getHours() * 60 + now.getMinutes(),
         stamp = now.toDateString() + " " + minute;
       if (
         !times.includes(minute) ||
         local(k + ":last") === stamp ||
-        location.pathname.startsWith("/learn/") ||
-        document.fullscreenElement
+        local(k + ":studied") === now.toDateString()
       )
         return;
       try {
@@ -136,15 +150,35 @@ export function StudyReminders() {
       } catch {
         return;
       }
+      const suggestion = recommendation(p);
+      const own =
+        !getStoredProfile()?.class_group && suggestion.href === "/courses";
       toast({
-        title: "You set aside this time to study",
-        description: recommendation(p).text,
+        title: "Time to study",
+        description: (
+          <>
+            <span>{suggestion.text}</span>
+            <Link
+              className="mt-1 flex min-h-11 items-center gap-1 font-semibold text-primary underline"
+              href={own ? "/decks" : suggestion.href}
+            >
+              {own ? "Open Documents" : suggestion.label}
+              <ArrowRight size={15} />
+            </Link>
+          </>
+        ),
       });
     }
     remind();
     const t = setInterval(remind, 30000);
-    return () => clearInterval(t);
-  }, [p, ready, session]);
+    document.addEventListener("visibilitychange", remind);
+    window.addEventListener("emby:progress-changed", recordStudy);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", remind);
+      window.removeEventListener("emby:progress-changed", recordStudy);
+    };
+  }, [p, ready, session, path]);
   return null;
 }
 const clock = (m: number) =>
@@ -204,9 +238,11 @@ const pill =
   "inline-flex items-center gap-1.5 min-h-11 rounded-2xl border px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-lilac/60 aria-pressed:bg-primary aria-pressed:text-white aria-pressed:border-primary";
 export function PreferenceForm({
   value: p,
+  editing = false,
   onChange,
 }: {
   value: Preferences;
+  editing?: boolean;
   onChange: (p: Preferences) => void;
 }) {
   function choices<K extends "challenge" | "delay" | "reminders" | "minutes">(
@@ -249,11 +285,13 @@ export function PreferenceForm({
     );
   }
   return (
-    <section className="space-y-6 border-t pt-6">
+    <section className={editing ? "space-y-6" : "space-y-6 border-t pt-6"}>
       <div>
         <h2 className="font-display text-xl font-bold">How do you study?</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Skip any question. You can change your answers in Settings.
+          {editing
+            ? "Tap a selected answer again to clear it."
+            : "You can skip any question and come back to it in Settings."}
         </p>
       </div>
       {choices(
@@ -297,12 +335,22 @@ export function PreferenceForm({
               }}
             />
           </label>
+          {reminderTimes({ ...p, followUps: true }).length > 1 && (
+            <label className="mt-2 flex min-h-11 items-center gap-2 text-sm">
+              <input
+                className="size-5 shrink-0 accent-primary"
+                type="checkbox"
+                checked={p.followUps !== false}
+                onChange={(event) =>
+                  onChange({ ...p, followUps: event.target.checked })
+                }
+              />
+              Remind me again if I haven’t started
+            </label>
+          )}
           <p className="mt-2 text-sm">
-            While Emby is open, we’ll remind you at{" "}
-            {reminderTimes(p).map(clock).join(", ")} (local time).{" "}
-            {p.delay === "often" || p.delay === "sometimes"
-              ? "We included extra reminders because you sometimes put off starting."
-              : ""}
+            Daily reminders in Emby at {reminderTimes(p).map(clock).join(", ")}{" "}
+            (local time). We’ll skip them while you’re studying.
           </p>
         </div>
       )}
@@ -345,6 +393,7 @@ export function StudySettings() {
   return (
     <div className="space-y-5">
       <PreferenceForm
+        editing
         value={p}
         onChange={(v) => {
           say("");

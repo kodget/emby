@@ -5816,6 +5816,13 @@ test("study habits persist, reminders require opt-in and interests lead Global w
   await page.reload()
   await expect(page.getByLabel("First reminder")).toHaveValue("20:00")
   await expect(page.getByText("Add to calendar")).toBeVisible()
+  await page.getByLabel("Remind me again if I haven’t started").uncheck()
+  await expect(page.getByText(/20:00, 20:30, 21:30/)).toHaveCount(0)
+  await page.getByRole("button",{name:"Save study preferences"}).click()
+  await expect(page.getByText("Study preferences saved.")).toBeVisible()
+  expect(habits.followUps).toBe(false)
+  await page.reload()
+  await expect(page.getByLabel("Remind me again if I haven’t started")).not.toBeChecked()
   await page.goto("/community")
   await expect(page.getByLabel("Interest groups").getByRole("button").nth(1)).toHaveText("Music")
   await expect(page.getByText("Discussions across medical schools")).toBeVisible()
@@ -5827,7 +5834,7 @@ test("medical questions are separate from slide chat and link only the indexed p
   await fixtures(page,async(route,url)=>{
     if(url.pathname==="/api/student/medicine"){
       sent.push(route.request().postDataJSON())
-      await route.fulfill({json:{answer:"Read the **review** [1].",sources:[{id:"1234",title:"Test review",year:"2024"}]}})
+      await route.fulfill({json:{answer:"Read the **review** [1].",sources:[{id:"1234",title:"Test review",year:"2024",passages:["The researchers compared two study groups."]}]}})
       return true
     }
     if(url.pathname==="/api/ai/chat/")sent.push("slide")
@@ -5841,9 +5848,13 @@ test("medical questions are separate from slide chat and link only the indexed p
   await page.getByLabel("Medical study question").fill("Explain appendicitis")
   await page.getByLabel("Ask medical question").click()
   await expect(page.getByRole("link",{name:/Test review/})).toHaveAttribute("href","https://pubmed.ncbi.nlm.nih.gov/1234/")
-  expect(sent).toEqual([{question:"Explain appendicitis"}])
+  await page.getByText("Read the source text [1]", {exact:true}).click()
+  await expect(page.getByText("The researchers compared two study groups.")).toBeVisible()
   await page.getByRole("button",{name:"This slide",exact:true}).click()
   await expect(page.getByLabel("Ask Axo about this slide")).toHaveValue("Private notes")
+  await page.getByRole("button",{name:"Medicine & surgery"}).click()
+  await expect(page.getByText("The researchers compared two study groups.")).toBeVisible()
+  expect(sent).toEqual([{question:"Explain appendicitis"}])
 })
 test("phone widget previews the schedule, shares flashcards only by choice and can be revoked",async({page})=>{
   let reads=0,active=false
@@ -5875,3 +5886,123 @@ test("phone widget previews the schedule, shares flashcards only by choice and c
   await expect(page.getByLabel("Private widget link")).toHaveCount(0)
   expect(active).toBeFalsy()
 })
+
+test("Reading skips follow-ups and in-app reminders resume once the next day", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 706 });
+  const at = (d: number, m: number) =>
+    page.evaluate(
+      ([day, minute]) => new Date(2026, 11, day, 20, minute, 10).getTime(),
+      [d, m],
+    );
+  await page.clock.setFixedTime(await at(3, 0));
+  await fixtures(page, async (r, url) => {
+    if (url.pathname === "/api/student/habits") {
+      await r.fulfill({
+        json: {
+          reminders: "yes",
+          time: "20:00",
+          delay: "often",
+          challenge: "retaining",
+          minutes: 25,
+          interests: ["music"],
+        },
+      });
+      return true;
+    }
+    return readerResponse(r, url);
+  });
+  await page.goto("/read/anatomy/reader-a");
+  await expect(page.getByAltText("Page 1", { exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("emby:study:42:studied")),
+    )
+    .toBeTruthy();
+  await expect(page.getByText("Time to study", { exact: true })).toHaveCount(0);
+  await page.clock.setFixedTime(await at(3, 30));
+  await page.goto("/settings#study");
+  await expect(page.getByLabel("First reminder")).toHaveValue("20:00");
+  await expect(page.getByText("Time to study", { exact: true })).toHaveCount(0);
+  await page.clock.setFixedTime(await at(4, 0));
+  await page.reload();
+  await expect(
+    page.getByText("Time to study", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Review flashcards", exact: true }).first(),
+  ).toHaveAttribute("href", "/flashcards");
+  await page.reload();
+  await expect(page.getByLabel("First reminder")).toHaveValue("20:00");
+  await expect(page.getByText("Time to study", { exact: true })).toHaveCount(0);
+});
+test("My posts finds older Global posts for a selected interest on small phones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 706 });
+  let searched = false;
+  const post = {
+    user: 11,
+    user_name: "Kay",
+    post_type: "question",
+    comments: [],
+    is_global: true,
+    likes_count: 0,
+    comments_count: 0,
+    created_at: new Date().toISOString(),
+  };
+  await fixtures(page, async (r, url) => {
+    if (url.pathname === "/api/student/global") {
+      const earlier = url.searchParams.get("page") === "0";
+      if (earlier) searched = true;
+      await r.fulfill({
+        json: earlier
+          ? {
+              page: 0,
+              firstId: 1,
+              posts: [
+                {
+                  ...post,
+                  id: 1,
+                  user_name: "Test Uploader",
+                  user: 42,
+                  topic: "music",
+                  content: "My music post",
+                },
+                { ...post, id: 2, topic: "music", content: "Old music post" },
+              ],
+            }
+          : {
+              page: 1,
+              firstId: 51,
+              posts: [
+                { ...post, id: 51, topic: "books", content: "Book post" },
+              ],
+            },
+      });
+      return true;
+    }
+  });
+  await page.goto("/community?feed=global");
+  await expect(
+    page.getByRole("article").getByText("Book post", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Show all groups" }).click();
+  await page.getByRole("button", { name: "Music", exact: true }).click();
+  await expect(
+    page.getByRole("article").getByText("Old music post", { exact: true }),
+  ).toBeVisible();
+  expect(searched).toBe(true);
+  await page.getByRole("button", { name: "More filters", exact: true }).click();
+  await page.getByRole("button", { name: "My posts", exact: true }).click();
+  await expect(
+    page.getByRole("article").getByText("My music post", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("article").getByText("Old music post", { exact: true }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});

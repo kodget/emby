@@ -519,6 +519,7 @@
 @media (max-width: 767px) {
   [data-axo-dock="left"] { translate: -40px 0; }
   [data-axo-dock="right"] { translate: 40px 0; }
+  [data-axo-dock] > span[aria-hidden="true"]:not([data-axo-motion]) { display: none; }
   [data-axo-dock]::after { content:""; position:absolute; inset:-5px -16px; }
 }
 @media (prefers-reduced-motion: no-preference) {

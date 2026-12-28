@@ -6,7 +6,7 @@ import { AxoAnswer } from "./answer";
 
 type Result = {
   answer: string | null;
-  sources: { title: string; year: string; id: string }[];
+  sources: { title: string; year: string; id: string; passages?: string[] }[];
 };
 export function AxoScope({
   children,
@@ -41,7 +41,9 @@ export function AxoScope({
       <div className={medicine ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
         {children}
       </div>
-      {medicine && <MedicalTutor />}
+      <div className={medicine ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+        <MedicalTutor />
+      </div>
     </div>
   );
 }
@@ -97,15 +99,13 @@ function MedicalTutor() {
               What would you like to understand?
             </h3>
             <p>
-              Ask a study question. I’ll look for reviews and guidelines in
-              Europe PMC and link the papers so you can check the answer.
+              I’ll look for reviews and guidelines in Europe PMC. You can read
+              the exact lines I used and open the paper on PubMed.
             </p>
             <button
               className="min-h-11 rounded-2xl border bg-card p-3 text-left font-medium hover:border-primary"
               onClick={() =>
-                write(
-                  "What are the common symptoms of appendicitis?",
-                )
+                write("What are the common symptoms of appendicitis?")
               }
             >
               What are the common symptoms of appendicitis?
@@ -126,21 +126,40 @@ function MedicalTutor() {
             ) : (
               <p>
                 {result.sources.length
-                  ? "I found these papers but couldn’t verify an answer. Check the abstracts below or ask about one specific point."
+                  ? "I found these papers, but I couldn’t match each part of an answer to the text. You can check the abstracts on PubMed or ask about one specific point."
                   : "I couldn’t find a review that matched. Try using the full name of the condition and a shorter question."}
               </p>
             )}
             {result.sources.map((s, i) => (
-              <a
-                className="flex min-h-11 items-start gap-1 border-t pt-3 text-xs leading-relaxed font-medium text-primary underline"
-                key={s.id}
-                href={"https://pubmed.ncbi.nlm.nih.gov/" + s.id + "/"}
-                target="_blank"
-                rel="noreferrer"
-              >
-                [{i + 1}] {s.title} ({s.year}){" "}
-                <ArrowUpRight size={15} className="shrink-0" />
-              </a>
+              <div className="border-t pt-2" key={s.id}>
+                <a
+                  className="flex min-h-11 items-center gap-1 text-xs leading-relaxed font-medium text-primary underline wrap-anywhere"
+                  href={"https://pubmed.ncbi.nlm.nih.gov/" + s.id + "/"}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  [{i + 1}] {s.title}
+                  {s.year ? " (" + s.year + ")" : ""}
+                  <ArrowUpRight size={15} className="shrink-0" />
+                </a>
+                {s.passages?.length ? (
+                  <details className="mt-1 rounded-xl bg-secondary px-3">
+                    <summary className="cursor-pointer py-3 text-xs font-semibold leading-5">
+                      Read the source text [{i + 1}]
+                    </summary>
+                    <div className="space-y-2 pb-3">
+                      {s.passages.map((passage) => (
+                        <blockquote
+                          key={passage}
+                          className="border-l-2 border-primary/50 pl-2 text-sm leading-relaxed wrap-anywhere"
+                        >
+                          {passage}
+                        </blockquote>
+                      ))}
+                    </div>
+                  </details>
+                ) : null}
+              </div>
             ))}
           </div>
         )}
@@ -153,9 +172,9 @@ function MedicalTutor() {
         className="shrink-0 border-t bg-card p-3 pb-[max(12px,env(safe-area-inset-bottom))]"
       >
         <p className="mb-2 text-xs leading-relaxed text-muted-foreground">
-          For study only. Leave out patient details. Your question goes to
-          NVIDIA via Vercel, and search terms go to Europe PMC. Your slides stay
-          out of this search.
+          For study only. Check the sources and leave out patient details. Your
+          question goes to NVIDIA via Vercel, and search terms go to Europe PMC.
+          Your slides stay out of this search.
         </p>
         <div className="flex items-end gap-2 rounded-2xl border bg-background p-1.5 focus-within:ring-2 focus-within:ring-primary/20">
           <textarea

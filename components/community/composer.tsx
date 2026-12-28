@@ -9,6 +9,7 @@ import {
   type UserProfile,
 } from "@/lib/api";
 import { Face, feedFor, kinds, publicUrl, type Kind } from "./social";
+import { prompts } from "./groups";
 import { interests, type Interest } from "@/lib/student/preferences";
 import { cn } from "@/lib/utils";
 
@@ -67,7 +68,9 @@ export function Composer({
     const url = link.trim();
     if (url && !publicUrl(url))
       return warn(
-        "Use a public HTTPS link. Attach class files from the library instead.",
+        global
+          ? "Use a public HTTPS link. Class files can only be shared in My class."
+          : "Use a public HTTPS link or attach a file from your class library.",
       );
     if (!body.trim())
       return warn("Write a question or a short description first.");
@@ -84,13 +87,18 @@ export function Composer({
         .some((part) => /^https?:\/\//i.test(part) && !publicUrl(part))
     )
       return warn("Please remove private links from your global post.");
+    const content = [body.trim(), url].filter(Boolean).join("\n\n");
+    if (global && content.length > 4000)
+      return warn(
+        "Shorten your post so the text and link fit within 4,000 characters.",
+      );
     send(true);
     warn("");
     try {
       const post = await feedFor(feed).createPost({
         post_type: kind,
         ...(global && topic ? { topic } : {}),
-        content: [body.trim(), url].filter(Boolean).join("\n\n"),
+        content,
         ...(!global && slide ? { slide } : {}),
       });
       posted({ ...post, user_name: post.user_name || name });
@@ -109,7 +117,7 @@ export function Composer({
         e.preventDefault();
         void submit();
       }}
-      className="rounded-3xl border bg-card p-4 sm:p-5 shadow-sm"
+      className="rounded-3xl border bg-card px-3 pt-3 pb-2 sm:p-5 shadow-sm"
     >
       <div className="flex items-center gap-3">
         <Face name={name} photo={user.photo_url} id={user.user_id} />
@@ -117,10 +125,12 @@ export function Composer({
           <button
             type="button"
             className="min-h-12 flex-1 rounded-2xl bg-secondary/65 px-4 text-left text-sm text-muted-foreground hover:bg-secondary"
-            onClick={() => choose("question")}
+            onClick={() => choose(topic ? "discussion" : "question")}
           >
             {global
-              ? "Ask medical students on Emby…"
+              ? topic
+                ? "Post in " + interests[topic] + "…"
+                : "Ask medical students on Emby…"
               : "Ask your classmates a question…"}
           </button>
         ) : (
@@ -147,14 +157,14 @@ export function Composer({
                   close();
               }}
               aria-label="Close composer"
-              className="grid size-10 place-items-center"
+              className="grid size-11 place-items-center"
             >
               <X size={18} />
             </button>
           </>
         )}
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-1">
+      <div className="mt-2 grid grid-cols-4 gap-1 border-t pt-1">
         {(Object.keys(kinds) as Kind[]).map((k) => {
           const { Icon, label, verb, color } = kinds[k];
           return (
@@ -170,7 +180,7 @@ export function Composer({
               aria-label={verb}
               title={verb}
               className={cn(
-                "flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-2 text-[10px] font-semibold hover:bg-secondary min-[380px]:text-xs sm:flex-row sm:gap-2",
+                "flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-2 text-[11px] font-semibold hover:bg-secondary min-[380px]:text-xs sm:flex-row sm:gap-2",
                 kind === k && color,
               )}
             >
@@ -193,7 +203,11 @@ export function Composer({
             maxLength={4000}
             value={body}
             onChange={(e) => write(e.target.value)}
-            placeholder={kinds[kind].prompt}
+            placeholder={
+              topic && kind === "discussion"
+                ? prompts[topic]
+                : kinds[kind].prompt
+            }
           />
           {!global && (
             <label className="block text-sm font-semibold">
