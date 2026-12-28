@@ -2,13 +2,12 @@
 import {PersonalOption} from "@/components/personal/entry";
 
 import { useStudyTools } from "@/components/pathways/tools";
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { StudyIconName } from "@/components/brand/study-icon";
 
-import { Axo } from "@/components/brand/axo";
 import { FeatureIcon } from "@/components/brand/feature-icon";
 import { ProgressRing } from "@/components/ui/spark";
 import { analyticsApi, practiceApi, type PracticeEntitlement } from "@/lib/api";

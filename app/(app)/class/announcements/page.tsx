@@ -4,16 +4,14 @@ import { Megaphone } from "lucide-react";
 import { AxoLoader } from "@/components/brand/axo";
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { classApi, authApi } from "@/lib/api";
 import { Announcement, UserProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { isClassHead } from "@/lib/guards";
-import { Plus, Edit2, Trash2, User, ArrowLeft } from "lucide-react";
+import { Plus, Edit2, Trash2, User } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 
 export default function AnnouncementsPage() {
-  const router = useRouter();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -99,7 +97,7 @@ export default function AnnouncementsPage() {
       <div className="workspace-page">
         <div>
           {/* Header */}
-          <WorkspaceHeader symbol={Megaphone} divider="announcement" className="mb-6" title="Announcements" description={profile?.set_name || "Updates from your class heads."} action={isHead && <button onClick={handleCreate} className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-white"><Plus className="size-4" />New Announcement</button>} />
+          <WorkspaceHeader symbol={Megaphone} divider="announcement" className="mb-5" title="Announcements" description={profile?.set_name || "Updates from your class heads."} action={isHead && <button onClick={handleCreate} className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-white"><Plus className="size-4" />New Announcement</button>} />
 
           {/* Announcements List */}
           {announcements.length === 0 ? (

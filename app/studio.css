@@ -165,6 +165,11 @@
   .workspace-header[data-compact-actions] .workspace-actions { gap: .25rem; }
   .workspace-mascot { width: 2.75rem; }
 }
+@container workspace (max-width: 20rem) {
+  /* Reserve the full title line for longer words such as "Achievements". */
+  .workspace-header-content:has(.workspace-mascot) h1 { grid-column: 2 / -1; }
+  .workspace-mascot { grid-row: 2; margin-block: .375rem 0; }
+}
 .workspace-empty { border: 1px dashed var(--input); border-radius: var(--panel-radius); background: var(--card); padding: 2.25rem 1.25rem; text-align: center; }
 .workspace-empty .workspace-symbol { margin-inline: auto; background: var(--secondary); }
 .workspace-page :where(.rounded-3xl.border, .rounded-2xl.border.bg-card):not(:where(button,a,input,select,textarea)) {
@@ -249,4 +254,13 @@
 .account-page [data-slot=input], .account-page button[type=submit] {
   min-height: 48px;
   border-radius: var(--control-radius);
+}
+
+/* The same user data fits on phones without a five-column horizontal scroll. */
+@media (max-width: 767px) {
+  .admin-directory, .admin-directory tbody, .admin-directory tr { display: block; }
+  .admin-directory thead { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; }
+  .admin-directory tr { padding-block: .75rem; }
+  .admin-directory td { display: block; padding: .375rem 0; white-space: normal; overflow-wrap: anywhere; }
+  .admin-directory td + td::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted-foreground); }
 }

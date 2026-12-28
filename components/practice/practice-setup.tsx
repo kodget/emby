@@ -9,12 +9,12 @@
  * limit by hitting it.
  */
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { Crown } from "lucide-react";
 import Link from "next/link";
 
-import { Axo, AxoEmpty, AxoLoader } from "@/components/brand/axo";
+import { AxoEmpty, AxoLoader } from "@/components/brand/axo";
 import { practiceApi, type PracticeMode, type PracticeOptions } from "@/lib/api";
 import { cn } from "@/lib/utils";
 

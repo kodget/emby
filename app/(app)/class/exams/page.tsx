@@ -1,8 +1,7 @@
 "use client";
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { authApi, classApi, type ExamCountdown, type UserProfile } from '@/lib/api';
 import AuthGuard from '@/components/auth/auth-guard';

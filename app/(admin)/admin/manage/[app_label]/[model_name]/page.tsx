@@ -2,9 +2,9 @@
 
 import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { adminApi } from "@/lib/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2, Edit2 } from "lucide-react";
@@ -14,7 +14,6 @@ import { format } from "date-fns";
 
 export default function UniversalAdminPage() {
   const params = useParams();
-  const router = useRouter();
   const appLabel = params.app_label as string;
   const modelName = params.model_name as string;
 

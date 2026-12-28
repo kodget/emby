@@ -3,7 +3,7 @@
 import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import { Pencil, Trash2, RotateCcw } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { flashcardApi, type Flashcard } from "@/lib/api";
 import { loadCurriculum, type SubjectId, type BlockId, type Subject } from "@/lib/curriculum";

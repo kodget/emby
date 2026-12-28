@@ -9,7 +9,7 @@ import { useCredits } from "@/hooks/use-credits";
 import type { CreditPackage, CreditHistoryItem } from "@/lib/api";
 
 export default function CreditsPage() {
-  const { balance, refetch: refetchBalance } = useCredits();
+  const { balance } = useCredits();
   const [isPurchasing, setIsPurchasing] = useState<number | null>(null);
 
   const [packagesData, setPackagesData] = useState<{ packages: CreditPackage[] } | null>(null);
@@ -19,15 +19,15 @@ export default function CreditsPage() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
 
   useEffect(() => {
-    creditsApi.getPackages().then(setPackagesData).finally(() => setIsLoadingPackages(false));
-    creditsApi.getHistory(20).then(setHistoryData).finally(() => setIsLoadingHistory(false));
+    creditsApi.getPackages().then(setPackagesData).catch(() => setPackagesData(null)).finally(() => setIsLoadingPackages(false));
+    creditsApi.getHistory(20).then(setHistoryData).catch(() => setHistoryData(null)).finally(() => setIsLoadingHistory(false));
   }, []);
 
   const handlePurchase = async (packageId: number) => {
     try {
       setIsPurchasing(packageId);
       // Init purchase
-      const { authorization_url, reference } = await creditsApi.initPurchase(packageId);
+      const { authorization_url } = await creditsApi.initPurchase(packageId);
       
       // Normally, we redirect to authorization_url.
       // But in this implementation, we will simulate the redirect for now 
@@ -52,9 +52,9 @@ export default function CreditsPage() {
             <Coins className="w-32 h-32 text-amber-500" />
           </div>
           <div className="relative z-10">
-            <h3 className="text-lg font-medium">Available Balance</h3>
-            <div className="mt-4 flex items-baseline gap-2">
-              <span className="text-5xl font-bold text-foreground">
+            <h2 className="text-lg font-medium">Available Balance</h2>
+            <div className="mt-4 flex flex-wrap items-baseline gap-2">
+              <span className="text-5xl font-bold text-foreground wrap-anywhere">
                 {balance.toLocaleString()}
               </span>
               <span className="text-lg font-medium text-muted-foreground">
@@ -69,17 +69,17 @@ export default function CreditsPage() {
 
         {/* Packages */}
         <div className="space-y-4">
-          <h3 className="text-xl font-semibold flex items-center gap-2">
+          <h2 className="text-xl font-semibold flex items-center gap-2">
             <CreditCard className="size-5" /> Buy Credits
-          </h3>
+          </h2>
           {isLoadingPackages ? (
             <div className="flex justify-center p-8">
               <Loader2 className="size-6 animate-spin text-muted-foreground" />
             </div>
-          ) : packagesData?.packages.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">
-              No credit packages available at the moment.
-            </div>
+          ) : !Array.isArray(packagesData?.packages) ? (
+            <p role="alert">We couldn’t load the credit packages. Refresh this page to try again.</p>
+          ) : packagesData.packages.length === 0 ? (
+            <WorkspaceEmpty icon={CreditCard} title="No packages available" description="You can still use your remaining credits." />
           ) : (
             <div className="grid gap-4">
               {packagesData?.packages.map((pkg) => (
@@ -113,20 +113,20 @@ export default function CreditsPage() {
 
       {/* History */}
       <div className="space-y-4 pt-8 border-t border-border">
-        <h3 className="text-xl font-semibold flex items-center gap-2">
+        <h2 className="text-xl font-semibold flex items-center gap-2">
           <History className="size-5" /> Transaction History
-        </h3>
+        </h2>
         
         {isLoadingHistory ? (
           <div className="flex justify-center p-8">
             <Loader2 className="size-6 animate-spin text-muted-foreground" />
           </div>
-        ) : historyData?.history.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">
-            No transactions yet.
-          </div>
+        ) : !Array.isArray(historyData?.history) ? (
+          <p role="alert">We couldn’t load your credit history. Refresh this page to try again.</p>
+        ) : historyData.history.length === 0 ? (
+          <WorkspaceEmpty icon={History} title="No transactions yet" description="Your purchases and credit use will appear here." />
         ) : (
-          <div className="rounded-xl border border-border overflow-hidden bg-card">
+          <div className="rounded-xl border border-border overflow-x-auto bg-card">
             <table className="w-full text-sm text-left">
               <thead className="bg-muted/50 text-muted-foreground">
                 <tr>

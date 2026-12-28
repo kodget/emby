@@ -77,7 +77,7 @@ function Materials({ row, catalogue }: { row: CourseSection; catalogue: Catalogu
   const practice = new URLSearchParams({ class_group: String(group.id), ...sectionFilters(row) });
   return (
     <div className="workspace-page">
-      <WorkspaceHeader back={{ href: "/courses?" + new URLSearchParams({ subject: row.subject.id }), label: "Back to courses" }} symbol="slides" className="mb-6"
+      <WorkspaceHeader back={{ href: "/courses?" + new URLSearchParams({ subject: row.subject.id }), label: "Back to courses" }} symbol="slides" className="mb-5"
         title={<span className="wrap-anywhere">{names.at(-1)}</span>}
         description={<span className="wrap-anywhere">{[group.name, ...names.slice(0, -1)].join(" · ")}</span>}
         action={!error && (!catalogue.deckOnly || slides.length > 0) && (

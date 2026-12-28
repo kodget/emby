@@ -14,7 +14,7 @@ import { SoloStudy, useSoloStudy, PersonalOption } from "@/components/personal/e
  * yet") rather than showing a confident-looking zero.
  */
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Play, Settings } from "lucide-react";

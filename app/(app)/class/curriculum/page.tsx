@@ -10,7 +10,7 @@
  * and can be renamed or deleted from here.
  */
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {

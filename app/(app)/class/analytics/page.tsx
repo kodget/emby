@@ -2,14 +2,13 @@
 
 import { AxoLoader } from "@/components/brand/axo";
 import { ChartNoAxesCombined } from "lucide-react";
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi, classApi } from "@/lib/api";
 import { UserProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
-import { isClassHead } from "@/lib/guards";
-import { TrendingUp, Award, Clock, Target, ArrowLeft } from "lucide-react";
+import { Award, Target } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 
 type ClassMember = {
@@ -113,7 +112,7 @@ export default function AnalyticsPage() {
       <div className="workspace-page">
         <div>
           {/* Header */}
-          <WorkspaceHeader className="mb-6" symbol={ChartNoAxesCombined} title="Class analytics" description={profile?.set_name || "See who has been studying and how often."} />
+          <WorkspaceHeader className="mb-5" symbol={ChartNoAxesCombined} title="Class analytics" description={profile?.set_name || "See who has been studying and how often."} />
 
           {/* Key Metrics */}
           <div className="grid sm:grid-cols-3 gap-4 mb-5">

@@ -12,16 +12,7 @@ import { UserProfile, UserStats, GamificationProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { updateUserProfile } from "@/store/user-slice";
-import {
-  Mail,
-  Award,
-  Edit2,
-  Check,
-  X,
-  Loader2,
-  Crown,
-  Shield,
-} from "lucide-react";
+import { Mail, Edit2, Check, X, Loader2, Crown, Shield } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { FeatureIcon } from "@/components/brand/feature-icon";
 import { StatTile } from "@/components/ui/surface";

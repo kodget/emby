@@ -8,7 +8,7 @@ import { authApi, classApi } from "@/lib/api";
 import { UserProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { isClassHead } from "@/lib/guards";
-import { Crown, Award, TrendingUp, ArrowLeft } from "lucide-react";
+import { Crown, Award, TrendingUp } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 
 type ClassMember = {
@@ -90,7 +90,7 @@ export default function RosterPage() {
       <div className="workspace-page">
         <div>
           {/* Header */}
-          <WorkspaceHeader symbol="class" className="mb-6" title="Class roster" description={profile?.set_name || "Find classmates and class heads."} />
+          <WorkspaceHeader symbol="class" className="mb-5" title="Class roster" description={profile?.set_name || "Find classmates and class heads."} />
 
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">

@@ -146,7 +146,7 @@ export default function UsersAdminPage() {
               />
             </div>
             <div className="flex gap-2 w-full sm:w-auto">
-              <select
+              <select aria-label="Filter by role"
                 className="flex h-10 w-full sm:w-[150px] items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 value={filterRole}
                 onChange={(e) => setFilterRole(e.target.value)}
@@ -160,8 +160,13 @@ export default function UsersAdminPage() {
           </div>
         </CardHeader>
         <CardContent>
+          {filteredUsers.length === 0 ? (
+            <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+              No users found matching your filters.
+            </p>
+          ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
+            <table className="w-full text-sm text-left admin-directory">
               <thead className="text-xs text-muted-foreground uppercase bg-muted border-y border-border">
                 <tr>
                   <th className="px-4 py-3 font-medium">User</th>
@@ -171,17 +176,10 @@ export default function UsersAdminPage() {
                   <th className="px-4 py-3 font-medium">Joined</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
-                {filteredUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                      No users found matching your filters.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredUsers.map((user) => (
+              <tbody className="divide-y divide-border">
+                {filteredUsers.map((user) => (
                     <tr key={user.id} className="hover:bg-muted">
-                      <td className="px-4 py-4">
+                      <td data-label="User" className="px-4 py-4">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
                             <AvatarImage src={user.photo_url || undefined} />
@@ -195,16 +193,16 @@ export default function UsersAdminPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-4">
+                      <td data-label="Role" className="px-4 py-4">
                         <Badge variant="outline" className="capitalize text-xs">
                           {user.class_role?.replace('_', ' ') || 'None'}
                         </Badge>
                       </td>
-                      <td className="px-4 py-4">
+                      <td data-label="School / Class" className="px-4 py-4">
                         <div className="text-foreground">{user.school_name || '-'}</div>
                         <div className="text-muted-foreground text-xs">{user.class_code ? `Class: ${user.class_code}` : ''}</div>
                       </td>
-                      <td className="px-4 py-4">
+                      <td data-label="Status" className="px-4 py-4">
                         {user.class_role === "class_head" && (
                           <Badge variant={user.class_head_verified ? "outline" : "secondary"} className="mr-2">
                             {user.class_head_verified ? "Verified" : user.class_head_verification_requested ? "Pending review" : "Not approved"}
@@ -219,15 +217,15 @@ export default function UsersAdminPage() {
                           <Badge variant="destructive" className="ml-2">Restricted</Badge>
                         )}
                       </td>
-                      <td className="px-4 py-4 text-muted-foreground text-xs whitespace-nowrap">
+                      <td data-label="Joined" className="px-4 py-4 text-muted-foreground text-xs whitespace-nowrap">
                         {user.created_at ? format(new Date(user.created_at), 'MMM d, yyyy') : 'Unknown'}
                       </td>
                     </tr>
-                  ))
-                )}
+                  ))}
               </tbody>
             </table>
           </div>
+          )}
         </CardContent>
       </Card>
 
@@ -239,13 +237,13 @@ export default function UsersAdminPage() {
           <CardContent className="space-y-3">
             {pendingHeads.length === 0 && <p className="text-sm text-muted-foreground">No class-head applications are waiting for review.</p>}
             {pendingHeads.map((user) => (
-              <div key={user.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border p-3">
+              <div key={user.id} className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-lg border wrap-anywhere p-3">
                 <div>
                   <p className="font-medium">{user.full_name || user.username}</p>
                   <p className="text-sm text-muted-foreground">{user.email}</p>
                   <p className="text-xs text-muted-foreground">{user.school_name || "No school"} · {user.set_name || "No class"}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button onClick={() => void reviewClassHead(user, true)} disabled={reviewingId !== null} aria-label={`Approve ${user.full_name || user.username}`}>
                     <CheckCircle2 className="mr-2 h-4 w-4" />
                     {reviewingId === user.id ? "Saving…" : "Approve"}

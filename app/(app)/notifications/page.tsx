@@ -1,6 +1,6 @@
 "use client";
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchNotifications, markRead } from "@/store/notifications-slice";
@@ -40,7 +40,7 @@ export default function NotificationsPage() {
     <AuthGuard>
       <div className="workspace-page">
         <div>
-          <WorkspaceHeader className="mb-6" symbol={Bell} title="Notifications" description={unreadCount ? `You have ${unreadCount} unread update${unreadCount === 1 ? "" : "s"}.` : "Your class updates and study reminders appear here."} action={unreadCount > 0 && <Button variant="outline" onClick={handleMarkAllRead}><Check className="size-4" />Mark all as read</Button>} />
+          <WorkspaceHeader className="mb-5" symbol={Bell} title="Notifications" description={unreadCount ? `You have ${unreadCount} unread update${unreadCount === 1 ? "" : "s"}.` : "Your class updates and study reminders appear here."} action={unreadCount > 0 && <Button variant="outline" onClick={handleMarkAllRead}><Check className="size-4" />Mark all as read</Button>} />
 
           <div className="bg-white rounded-2xl shadow-sm border border-border overflow-hidden">
             {status === "loading" && items.length === 0 ? (

@@ -4,7 +4,7 @@ import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { ArrowLeft, FileText, Link as LinkIcon } from "lucide-react";
+import { FileText, Link as LinkIcon } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { curriculumApi, progressApi, type Topic, type Slide, type Material } from "@/lib/api"
 import { ModuleUploadButton } from "@/components/app/module-upload-button"

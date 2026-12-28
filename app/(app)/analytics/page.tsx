@@ -17,13 +17,13 @@
  */
 
 import { ChartNoAxesCombined } from "lucide-react";
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Crown } from "lucide-react";
 
 import AuthGuard from "@/components/auth/auth-guard";
-import { Axo, AxoEmpty, AxoLoader } from "@/components/brand/axo";
+import { Axo, AxoEmpty } from "@/components/brand/axo";
 import { FeatureIcon } from "@/components/brand/feature-icon";
 import { StatTile, SurfaceSkeleton } from "@/components/ui/surface";
 import { analyticsApi, type AnalyticsReport } from "@/lib/api";

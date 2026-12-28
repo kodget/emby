@@ -2,7 +2,6 @@
 
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -29,7 +28,7 @@ const editable = (paper: Paper | null) => JSON.stringify(paper && [paper.title, 
 
 function message(error: unknown) {
   const data = (error as { response?: { data?: { error?: unknown; detail?: unknown } } }).response?.data;
-  return String(data?.error || data?.detail || "The request failed. Your draft is still on this page; please retry.");
+  return String(data?.error || data?.detail || "We couldn’t complete that request. Please try again.");
 }
 
 export default function AssessmentsPage() {
@@ -53,6 +52,10 @@ export default function AssessmentsPage() {
 
   const load = async () => {
     const { data } = await api.get("/api/formal-assessments/");
+    if (!Array.isArray(data?.assessments)) {
+      setError("We couldn’t load your class assessments. Select Refresh assessments to try again.");
+      return;
+    }
     setPapers(data.assessments); setCanManage(data.can_manage);
   };
   useEffect(() => { load().catch((e) => setError(message(e))).finally(() => setLoading(false)); }, []);
@@ -115,7 +118,7 @@ export default function AssessmentsPage() {
         <Button variant="outline" disabled={busy} onClick={() => run(load)}>Refresh assessments</Button>
         {canManage && <Button disabled={busy} onClick={() => { setDraft(emptyPaper()); setError(""); setNotice(""); }}>Create assessment</Button>}
       </div>
-      {!papers.length && <p className="text-muted-foreground">No assessments have been published for your class yet.</p>}
+      {!error && !papers.length && <WorkspaceEmpty title="No assessments yet" description="Your class assessments will appear here when they’re published." />}
       <div className="space-y-3">{papers.map((paper) => <Card key={paper.id}>
         <CardHeader><CardTitle>{paper.title}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
