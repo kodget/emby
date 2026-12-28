@@ -5886,3 +5886,123 @@ test("phone widget previews the schedule, shares flashcards only by choice and c
   await expect(page.getByLabel("Private widget link")).toHaveCount(0)
   expect(active).toBeFalsy()
 })
+
+test("Reading skips follow-ups and in-app reminders resume once the next day", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 706 });
+  const at = (d: number, m: number) =>
+    page.evaluate(
+      ([day, minute]) => new Date(2026, 11, day, 20, minute, 10).getTime(),
+      [d, m],
+    );
+  await page.clock.setFixedTime(await at(3, 0));
+  await fixtures(page, async (r, url) => {
+    if (url.pathname === "/api/student/habits") {
+      await r.fulfill({
+        json: {
+          reminders: "yes",
+          time: "20:00",
+          delay: "often",
+          challenge: "retaining",
+          minutes: 25,
+          interests: ["music"],
+        },
+      });
+      return true;
+    }
+    return readerResponse(r, url);
+  });
+  await page.goto("/read/anatomy/reader-a");
+  await expect(page.getByAltText("Page 1", { exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("emby:study:42:studied")),
+    )
+    .toBeTruthy();
+  await expect(page.getByText("Time to study", { exact: true })).toHaveCount(0);
+  await page.clock.setFixedTime(await at(3, 30));
+  await page.goto("/settings#study");
+  await expect(page.getByLabel("First reminder")).toHaveValue("20:00");
+  await expect(page.getByText("Time to study", { exact: true })).toHaveCount(0);
+  await page.clock.setFixedTime(await at(4, 0));
+  await page.reload();
+  await expect(
+    page.getByText("Time to study", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Review flashcards", exact: true }).first(),
+  ).toHaveAttribute("href", "/flashcards");
+  await page.reload();
+  await expect(page.getByLabel("First reminder")).toHaveValue("20:00");
+  await expect(page.getByText("Time to study", { exact: true })).toHaveCount(0);
+});
+test("My posts finds older Global posts for a selected interest on small phones", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 706 });
+  let searched = false;
+  const post = {
+    user: 11,
+    user_name: "Kay",
+    post_type: "question",
+    comments: [],
+    is_global: true,
+    likes_count: 0,
+    comments_count: 0,
+    created_at: new Date().toISOString(),
+  };
+  await fixtures(page, async (r, url) => {
+    if (url.pathname === "/api/student/global") {
+      const earlier = url.searchParams.get("page") === "0";
+      if (earlier) searched = true;
+      await r.fulfill({
+        json: earlier
+          ? {
+              page: 0,
+              firstId: 1,
+              posts: [
+                {
+                  ...post,
+                  id: 1,
+                  user_name: "Test Uploader",
+                  user: 42,
+                  topic: "music",
+                  content: "My music post",
+                },
+                { ...post, id: 2, topic: "music", content: "Old music post" },
+              ],
+            }
+          : {
+              page: 1,
+              firstId: 51,
+              posts: [
+                { ...post, id: 51, topic: "books", content: "Book post" },
+              ],
+            },
+      });
+      return true;
+    }
+  });
+  await page.goto("/community?feed=global");
+  await expect(
+    page.getByRole("article").getByText("Book post", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Show all groups" }).click();
+  await page.getByRole("button", { name: "Music", exact: true }).click();
+  await expect(
+    page.getByRole("article").getByText("Old music post", { exact: true }),
+  ).toBeVisible();
+  expect(searched).toBe(true);
+  await page.getByRole("button", { name: "More filters", exact: true }).click();
+  await page.getByRole("button", { name: "My posts", exact: true }).click();
+  await expect(
+    page.getByRole("article").getByText("My music post", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("article").getByText("Old music post", { exact: true }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
