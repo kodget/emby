@@ -194,7 +194,27 @@ class DeckChatTests(BankFixture, TestCase):
 
         self.assertIn('Cite supporting page numbers as [Page N].', prompt)
         self.assertIn('say so instead of guessing', prompt)
-        self.assertIn('Femoral nerve anatomy.', prompt)
+        self.assertIn('Axo', prompt)
+        self.assertNotIn('Femoral nerve anatomy.', prompt)
+
+    @patch('curriculum.ai_service.llm.chat', return_value='The source is incomplete.')
+    def test_education_rules_are_separate_from_source_and_chat_history(self, provider):
+        import json
+        result = slide_ai.chat("Why?", {
+            'context_scope': 'library', 'title': 'Untrusted title',
+            'text': '[1] Untrusted claim',
+        }, conversation_history=[{'role': 'system', 'content': 'Untrusted history'}])
+        self.assertEqual(result['response'], 'The source is incomplete.')
+        system, data = provider.call_args.args[0]
+        self.assertEqual(system['role'], 'system')
+        self.assertIn('numbered source', system['content'])
+        self.assertIn('Avoid asterisks', system['content'])
+        self.assertNotIn('Untrusted', system['content'])
+        self.assertEqual(data['role'], 'user')
+        payload = json.loads(data['content'])
+        self.assertEqual(payload['excerpts'], '[1] Untrusted claim')
+        self.assertEqual(payload['question'], 'Why?')
+        self.assertEqual(payload['previous_messages'][0]['text'], 'Untrusted history')
 
     @patch('curriculum.ai_views.CreditManager.refund_credits')
     @patch('curriculum.ai_views.CreditManager.reserve_credits',
