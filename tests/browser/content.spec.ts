@@ -5703,3 +5703,45 @@ test("Axo opens the current page conversation on mobile and keeps app help out o
   await expect(page.getByLabel("Study tools").locator("strong").filter({hasText:/^Read$/})).toBeVisible();
   expect(sent).toEqual([{slide_id:"reader-a",message:"Explain this diagram",page_number:1,conversation_history:[]}]);
 });
+
+test("Axo uses installed local AI only for grounded personal answers, with a no-download fallback", async ({page})=>{
+  const student={...profile,class_role:"student",class_group:null,class_code:null};
+  const chatRequests:string[]=[];
+  await fixtures(page,async (route,url)=>{
+    if(url.pathname.startsWith("/api/ai/chat/"))chatRequests.push(url.pathname);
+    if(url.pathname==="/auth/profile/"){
+      await route.fulfill({json:student});return true;
+    }
+  },student as unknown as typeof profile);
+  await page.addInitScript(()=>{
+    let calls=0;
+    Object.defineProperty(window,"LanguageModel",{configurable:true,value:{
+      availability:async()=>++calls<3?"available":"downloadable",
+      create:async()=>({
+        prompt:async(value:string)=>{
+          const {evidence}=JSON.parse(value);
+          if(!evidence.includes("First revision session covers lecture materials."))return "INSUFFICIENT";
+          return calls===1?"Your first session covers **lecture materials** [Page 1].":"Unsupported claim [Page 99].";
+        },
+        destroy:()=>document.body.dataset.destroyed=String(calls)
+      })
+    }});
+  });
+  await page.goto("/courses");
+  await page.getByLabel("Personal document",{exact:true}).setInputFiles({name:"Lecture.pdf",mimeType:"application/pdf",buffer:personalPdf()});
+  await expect(page.locator("canvas[aria-label='Page 1']")).toBeVisible();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
+  const log=page.getByRole("log",{name:"Conversation with Axo"});
+  const question=page.getByLabel("Question for Axo");
+  for(const prompt of ["Explain this page","Summarise this slide","Summarise page 1","Show me the text on this page"]){
+    await question.fill(prompt);
+    await question.press("Enter");
+    await expect(log.getByText(prompt,{exact:true})).toBeVisible();
+  }
+  await expect(log.locator("strong")).toHaveText("lecture materials");
+  await expect(log.getByText("Check the original text")).toBeVisible();
+  await expect(log).not.toContainText("Unsupported claim");
+  await expect(log.getByText(/First revision session covers lecture materials/)).toHaveCount(4);
+  await expect(page.locator("body")).toHaveAttribute("data-destroyed","2");
+  expect(chatRequests).toEqual([]);
+});

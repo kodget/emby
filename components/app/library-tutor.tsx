@@ -6,10 +6,12 @@ import { ArrowUp, ArrowUpRight, LockKeyhole, BookOpen } from "lucide-react";
 import { api } from "@/lib/api";
 import {
   appGuidance,
+  appHelpText,
   personalPassages,
   type Destination,
   type PersonalSource,
 } from "@/lib/axo-guide";
+import { localExplanation } from "@/lib/axo-local";
 import { AxoAnswer } from "@/components/axo/answer";
 import { Axo } from "@/components/brand/axo";
 import { AxoMotion } from "@/components/brand/axo-motion";
@@ -27,6 +29,7 @@ type Message = {
   sources?: Source[];
   link?: Destination;
   local?: boolean;
+  passages?: string;
 };
 type Props = {
   open: boolean;
@@ -47,6 +50,7 @@ export function LibraryTutor({ open, onOpenChange, inClass, personal }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     if (!library) return;
     const controller = new AbortController();
@@ -58,7 +62,7 @@ export function LibraryTutor({ open, onOpenChange, inClass, personal }: Props) {
       })
       .then(({ data }) => {
         if (!controller.signal.aborted && Array.isArray(data?.messages))
-          setMessages(current => [...data.messages, ...current]);
+          setMessages((current) => [...data.messages, ...current]);
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -71,7 +75,6 @@ export function LibraryTutor({ open, onOpenChange, inClass, personal }: Props) {
       });
     return () => {
       controller.abort();
-      request.current?.abort();
     };
   }, [library]);
 
@@ -112,18 +115,58 @@ export function LibraryTutor({ open, onOpenChange, inClass, personal }: Props) {
     const message = value.trim();
     if (disabled || request.current) return;
     setError("");
-    if (guide) return reply(message, { ...guide, local: true });
-    if (personal)
-      return reply(message, {
-        content: personalPassages(personal, message),
-        local: true,
-      });
-    if (!library) return;
+    if (!guide && !personal && !library) return;
     const controller = new AbortController();
     request.current = controller;
     setPending(message);
     setBusy(true);
     try {
+      if (guide) {
+        // Use the verified destination for navigation even when an installed
+        // model can tailor the explanation to a more complex question.
+        const specific =
+          mode === "app" ||
+          guide.link.href === "/dashboard" ||
+          /\b(and|then|compare|difference)\b/i.test(message);
+        const explanation = specific
+          ? await localExplanation(
+              "help",
+              message,
+              appHelpText,
+              controller.signal,
+            )
+          : null;
+        if (!controller.signal.aborted)
+          reply(
+            message,
+            explanation
+              ? { content: explanation, link: guide.link }
+              : { ...guide, local: true },
+          );
+        return;
+      }
+      if (personal) {
+        const passages = personalPassages(personal, message);
+        const explain =
+          passages.startsWith("Page ") &&
+          !/^(show|find|locate|quote|read)\b/i.test(message);
+        const explanation = explain
+          ? await localExplanation(
+              "personal",
+              message,
+              passages,
+              controller.signal,
+            )
+          : null;
+        if (!controller.signal.aborted)
+          reply(
+            message,
+            explanation
+              ? { content: explanation, passages }
+              : { content: passages, local: true },
+          );
+        return;
+      }
       const { data } = await api.post(
         "/api/ai/chat/",
         { scope: "library", message },
@@ -261,6 +304,16 @@ export function LibraryTutor({ open, onOpenChange, inClass, personal }: Props) {
                   ) : (
                     <AxoAnswer text={m.content} />
                   )}
+                  {m.passages && (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer py-2 font-medium text-primary">
+                        Check the original text
+                      </summary>
+                      <p className="whitespace-pre-line wrap-anywhere leading-relaxed">
+                        {m.passages}
+                      </p>
+                    </details>
+                  )}
                   {m.link && (
                     <Link
                       href={m.link.href}
@@ -296,7 +349,12 @@ export function LibraryTutor({ open, onOpenChange, inClass, personal }: Props) {
                 {pending}
               </p>
               <p role="status" className="flex items-center gap-2">
-                <AxoMotion size={48} /> Checking your class slides…
+                <AxoMotion size={48} />{" "}
+                {guide
+                  ? "Checking Emby help…"
+                  : personal
+                    ? "Reading on this device…"
+                    : "Checking your class slides…"}
               </p>
             </>
           )}

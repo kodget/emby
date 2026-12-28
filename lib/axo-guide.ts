@@ -5,7 +5,7 @@ export type Guidance = { content: string; link: Destination };
 type Topic = [RegExp, string, string, string];
 const topics: Topic[] = [
   [
-    /\b(without (?:joining )?(?:a |my )?class|no class|on my own|independently|solo)\b/,
+    /\b(without (?:joining )?(?:a |my )?class|need (?:to join )?(?:a |my )?class|no class|on my own|independently|solo)\b/,
     "/decks",
     "Open Documents",
     "You can study without joining a class. In Documents, choose Add personal file. Open it to practise questions or make flashcards. If you join a class later, your personal files stay private.",
@@ -53,7 +53,7 @@ const topics: Topic[] = [
     "For class materials, open Practice and choose the course, topic and material before setting up the session. For your own file, open it in Documents and choose Practise this document, then Generate questions.",
   ],
   [
-    /\b(privacy|private|who can see|sync|storage|stored|another device|lost|missing files?)\b/,
+    /\b(privacy|private|who (?:can )?see|(?:class|classmates|others) (?:can )?(?:see|read|view)|sync|storage|stored|another device|lost|missing files?)\b/,
     "/decks",
     "Check my documents",
     "Personal documents belong to you. Check the storage label in Documents. If it says “Saved in this browser”, use the same account and browser on this device and keep the original file. Clearing site data removes the local copy.",
@@ -71,7 +71,7 @@ const topics: Topic[] = [
     "AI credits cover requests such as asking about class slides. Check AI credits for your balance. Asking how to use Emby or finding passages in a personal file doesn’t use credits.",
   ],
   [
-    /\b(premium|price|cost|subscription|free|payment|upgrade|pricing|pay)\b/,
+    /\b(premium|how much|price|cost|subscription|free|payment|upgrade|pricing|pay)\b/,
     "/premium",
     "See current plans",
     "Open Premium to compare what’s included in the free and paid plans and check the current price before you subscribe.",
@@ -132,6 +132,10 @@ const topics: Topic[] = [
   ],
 ];
 
+export const appHelpText = topics
+  .map(([, , label, answer]) => label + " — " + answer)
+  .join("\n");
+
 const intro = {
   content:
     "I’m Axo, your study assistant in Emby. I can help you find a feature or study your slides. Open a lecture to ask about a specific page, or add your own file in Documents.",
@@ -147,13 +151,13 @@ export function appGuidance(question: string, force = false): Guidance | null {
     .replace(/[’']/g, "")
     .replace(/\s+/g, " ");
   if (
-    /^(hi|hello|hey|help|axo|hi axo|hello axo|what can you do|who are you|what is emby|how does emby work|how do i start|how do i use emby)[?!., ]*$/.test(
+    /^(hi|hello|hey|help|axo|hi axo|hello axo|what do you do|what is this app|what are you called|what can you do|who are you|what is emby|how does emby work|how do i start|how do i use emby)[?!., ]*$/.test(
       q,
     )
   )
     return intro;
   const appQuestion =
-    /\b(emby|the app|how (?:do|can|should|would) (?:i|we)|how to|where (?:is|are|can|do|did)|can i|do i|cant i|i cant|i want to|help me|show me|take me|access|upload|join|credits?|my class|study plan|personal files?|my account|class code|my profile|flashcards?|privacy|who can see|notifications?|brain battle|study stage|my progress|my streak|premium|class slides)\b/.test(
+    /\b(emby|the app|this app|how much|how (?:do|can|should|would) (?:i|we)|how to|where (?:is|are|can|do|did)|can i|do i|cant i|i cant|i want to|help me|show me|take me|access|upload|join|credits?|my class|study plan|personal files?|my account|class code|my profile|flashcards?|privacy|who can see|notifications?|brain battle|study stage|my progress|my streak|premium|class slides|no slides|not showing|find my|my files|my documents|my lectures)\b/.test(
       q,
     );
   if (
@@ -165,12 +169,23 @@ export function appGuidance(question: string, force = false): Guidance | null {
         !/\b(emby|the app)\b/.test(q)))
   )
     return null;
-  if (!force && /\b(on (?:this |the )?(?:page|slide)|in this (?:slide|lecture|document)|from (?:our|my|the) (?:class )?slides?)\b/.test(q)
-    && !/\b(emby|the app|make|create|upload|practice|practise|generate|flashcards?)\b/.test(q)) return null;
+  if (
+    !force &&
+    /\b((?:slides?|lecture|document|file|notes?) (?:say|show|explain|mention|cover|describe)|on (?:this |the )?(?:page|slide)|in this (?:slide|lecture|document)|from (?:our|my|the) (?:class )?slides?)\b/.test(
+      q,
+    ) &&
+    !/\b(emby|the app|make|create|upload|practice|practise|generate|flashcards?)\b/.test(
+      q,
+    )
+  )
+    return null;
   const topic = topics.find(([pattern]) => pattern.test(q));
   if (topic)
     return { content: topic[3], link: { label: topic[2], href: topic[1] } };
-  if (force || /\b(emby|the app|where can i find|how do i use)\b/.test(q))
+  if (
+    force ||
+    /\b(emby|the app|this app|where can i find|how do i use)\b/.test(q)
+  )
     return {
       content:
         "I’m not sure which feature you mean. Try naming what you want to do, such as “How do I make flashcards?” or “Where’s my study plan?”",
@@ -186,7 +201,7 @@ export type PersonalSource = {
   pages: string[];
 };
 
-// Local, extractive answers only. Never pass browser-only files to the class API.
+// Retrieve only matching local passages. Never pass private files to the class API.
 export function personalPassages(
   { pages, page }: PersonalSource,
   question: string,
@@ -203,7 +218,7 @@ export function personalPassages(
     s.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? [];
   const ignore = new Set(
     terms(
-      "what which who where when why how are does did the can was will would should and for from about this that these those show tell here have has please could you your our me my is in it to of on at do find mean means explain summarise summarize summary key points important main ideas page slide document lecture notes say says describe cover covers",
+      "what which who where when why how are does did the can was will would should and for from about this that these those show tell here have has please could you your our me my is in it to of on at do find mean means explain summarise summarize summary key points important main ideas page slide document lecture notes text read extract passage passages list give meaning help understand simple simply terms easier break down sum up say says describe cover covers",
     ),
   );
   const query = new Set(
@@ -217,6 +232,7 @@ export function personalPassages(
     if ((requested || !query.size) && index + 1 !== target) return;
     for (const passage of body.split(/(?<=[.!?])\s+|\n+/)) {
       if (!passage.trim()) continue;
+      if (!query.size && hits.length === 3) break;
       const words = new Set(terms(passage));
       const score = keywords.filter((w) => words.has(w)).length;
       if (query.size && !score) continue;
