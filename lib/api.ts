@@ -1523,11 +1523,15 @@ export const statsApi = {
 
 export type CommunityAudience = "class" | "global";
 function feedApi(audience: CommunityAudience) {
-  const root = audience === "global" ? "/api/community-global/" : "/api/community/";
+  const shared = audience === "global";
+  const root = shared ? "/api/student/global" : "/api/community/";
+  const config = shared ? { baseURL: "" } : {};
+  const action = (id:number,verb="")=>shared ? root+"/"+id+(verb?"/"+verb:"") : root+id+"/"+(verb?verb+"/":"");
   return {
-    getPosts: async (): Promise<CommunityPost[]> => {
-      const response = await api.get(root);
-      const rows: CommunityPost[] = response.data;
+    getPosts: async (post?:number, page?:number, meta?:(n:number)=>void): Promise<CommunityPost[]> => {
+      const response = await api.get(root, shared?{...config,params:{post:post||undefined,page}}:config);
+      const rows: CommunityPost[] = shared ? response.data.posts : response.data;
+      if(shared)meta?.(response.data.page);
       if (!Array.isArray(rows) || rows.some(post => Boolean(post.is_global) !== (audience === "global"))) {
         throw new Error("Unexpected community audience");
       }
@@ -1540,28 +1544,26 @@ function feedApi(audience: CommunityAudience) {
       slide?: string;
       topic?: string;
     }): Promise<CommunityPost> => {
-      const response = await api.post(root, data);
+      const response = await api.post(root, data, config);
       return response.data;
     },
 
     likePost: async (
       postId: number,
     ): Promise<{ liked: boolean; likes_count: number }> => {
-      const response = await api.post(`${root}${postId}/like/`);
+      const response = await api.post(action(postId,"like"),{},config);
       return response.data;
     },
 
     unlikePost: async (
       postId: number,
     ): Promise<{ liked: boolean; likes_count: number }> => {
-      const response = await api.post(`${root}${postId}/unlike/`);
+      const response = await api.post(action(postId,"unlike"),{},config);
       return response.data;
     },
 
     addComment: async (postId: number, content: string): Promise<PostComment> => {
-      const response = await api.post(`${root}${postId}/comment/`, {
-        content,
-      });
+      const response = await api.post(action(postId,"comment"),{content},config);
       return response.data;
     },
 
@@ -1570,13 +1572,13 @@ function feedApi(audience: CommunityAudience) {
       postId: number,
       data: { content: string; post_type?: string },
     ): Promise<CommunityPost> => {
-      const response = await api.put(`${root}${postId}/`, data);
+      const response = await api.put(action(postId), data,config);
       return response.data;
     },
 
     // Delete post (owner only)
     deletePost: async (postId: number): Promise<void> => {
-      await api.delete(`${root}${postId}/`);
+      await api.delete(action(postId),config);
     },
   };
 }

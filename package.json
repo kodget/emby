@@ -37,6 +37,7 @@
     "@react-oauth/google": "^0.13.5",
     "@reduxjs/toolkit": "^2.11.2",
     "@vercel/analytics": "^1.6.1",
+    "@vercel/blob": "^3.0.1",
     "axios": "^1.16.0",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
@@ -71,6 +72,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit --incremental false",
     "test:auth": "node --test scripts/test-class-head-guards.cjs scripts/test-auth-refresh.cjs",
+    "pretest:browser": "node --test scripts/test-student-services.cjs",
     "test:browser": "playwright test"
   },
   "devDependencies": {

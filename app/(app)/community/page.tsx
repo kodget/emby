@@ -1,5 +1,8 @@
 "use client";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { getStoredProfile } from "@/lib/guards";
+import { interests, type Interest } from "@/lib/student/preferences";
+import { usePreferences } from "@/components/student/preferences";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -48,10 +51,15 @@ function Loading() {
 }
 function Community() {
   const query = useSearchParams();
-  const feed = query.get("feed") === "global" ? "global" : "class";
+  const ready = useHydrated();
+  const feed =
+    query.get("feed") === "global" ||
+    (ready && !getStoredProfile()?.class_group && !query.has("feed"))
+      ? "global"
+      : "class";
   const selected = Number(query.get("post")) || 0;
   const key = useContentSessionKey();
-  const ready = useHydrated();
+
   return ready ? (
     <Board key={key + feed + selected} feed={feed} selected={selected} />
   ) : (
@@ -72,6 +80,10 @@ function Board({
   feed: CommunityAudience;
   selected: number;
 }) {
+  const prefs = usePreferences();
+  const [topic, group] = useState<Interest | null>(null);
+  const [batch, setBatch] = useState(0);
+  const [older, fetching] = useState(false);
   const [fresh, setFresh] = useState(false);
   const [posts, update] = useState<CommunityPost[]>([]);
   const [files, setFiles] = useState<Slide[]>([]);
@@ -103,7 +115,9 @@ function Board({
       try {
         const [profile, rows] = await Promise.all([
           authApi.getProfile(),
-          api.getPosts(),
+          api.getPosts(selected, undefined, (n) => {
+            if (live) setBatch(n);
+          }),
         ]);
         if (!live) return;
         setUser(profile);
@@ -143,7 +157,7 @@ function Board({
           status(global && e?.response?.status === 404 ? "offline" : "error");
       }
     }
-    void load();
+    if (global || getStoredProfile()?.class_group) void load();
     return () => {
       live = false;
     };
@@ -157,10 +171,10 @@ function Board({
       if (document.hidden || checking) return;
       checking = true;
       try {
-        const incoming = await api.getPosts();
+        const incoming = await api.getPosts(selected);
         if (active)
           setFresh(
-            incoming.length !== posts.length ||
+            incoming.length > posts.length ||
               incoming.some((p, i) => {
                 const prior = posts[i];
                 return (
@@ -199,6 +213,7 @@ function Board({
   );
   const filtered = posts.filter((p) => {
     if (selected) return p.id === selected;
+    if (global && topic && p.topic !== topic) return false;
     if (filter === "Saved" && !saved.includes(p.id)) return false;
     if (
       (filter === "Questions" && p.post_type !== "question") ||
@@ -247,6 +262,22 @@ function Board({
         })
         .catch(() => {});
   }
+  if (!global && !getStoredProfile()?.class_group)
+    return (
+      <div className="mx-auto max-w-lg space-y-4 p-6">
+        <h1 className="text-2xl font-bold">My class</h1>
+        <p>
+          Join your class to see its discussions. You can use Global without a
+          class code.
+        </p>
+        <Link className="block text-primary" href="/class">
+          Join my class
+        </Link>
+        <Link className="block text-primary" href="/community?feed=global">
+          Open Global
+        </Link>
+      </div>
+    );
   const busy = state === "loading";
   return (
     <div className="mx-auto w-full max-w-[1100px] space-y-5 px-3 py-5 sm:px-6 sm:py-7">
@@ -346,12 +377,12 @@ function Board({
               </div>
               <h2 className="mt-3 text-lg font-bold">
                 {state === "offline"
-                  ? "Global discussions aren’t available yet"
+                  ? "Couldn’t reach Global"
                   : "Couldn’t load discussions"}
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
                 {state === "offline"
-                  ? "You can still ask questions and share study materials in My class."
+                  ? "Please try again. Nothing was posted."
                   : "Check your connection and try again."}
               </p>
               <button
@@ -370,8 +401,54 @@ function Board({
             <>
               {!selected && (
                 <>
+                  {global && (
+                    <section
+                      aria-label="Interest groups"
+                      className="rounded-2xl border bg-card p-4"
+                    >
+                      <h2 className="font-bold">
+                        Find people who share your interests
+                      </h2>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        {prefs.interests.length
+                          ? "Your interests appear first. "
+                          : ""}
+                        Anyone on Emby can read these discussions.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {(
+                          [
+                            null,
+                            ...new Set([
+                              ...prefs.interests,
+                              ...(Object.keys(interests) as Interest[]),
+                            ]),
+                          ] as (Interest | null)[]
+                        ).map((k) => (
+                          <button
+                            key={k ?? "all"}
+                            aria-pressed={k === topic}
+                            onClick={() => {
+                              group(k);
+                              choose("Latest");
+                              find("");
+                              show(12);
+                            }}
+                            className="min-h-11 rounded-full bg-background px-3 text-xs font-medium aria-pressed:bg-primary aria-pressed:text-white"
+                          >
+                            {k ? interests[k] : "All discussions"}
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  )}
                   {canPost ? (
-                    <Composer feed={feed} user={user} posted={posted} />
+                    <Composer
+                      feed={feed}
+                      user={user}
+                      posted={posted}
+                      topic={topic}
+                    />
                   ) : (
                     <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
                       <Face
@@ -504,6 +581,29 @@ function Board({
                   }
                 />
               ))}
+              {global && !selected && batch > 0 && filtered.length <= limit && (
+                <button
+                  disabled={older}
+                  className="min-h-11 w-full rounded-xl border bg-card"
+                  onClick={async () => {
+                    fetching(true);
+                    try {
+                      const past = await api.getPosts(
+                        undefined,
+                        batch - 1,
+                        setBatch,
+                      );
+                      update((rows) => [...rows, ...past]);
+                    } catch {
+                      notify("Couldn’t load earlier discussions. Try again.");
+                    } finally {
+                      fetching(false);
+                    }
+                  }}
+                >
+                  {older ? "Loading…" : "Earlier discussions"}
+                </button>
+              )}
               {filtered.length > limit && (
                 <button
                   className="w-full rounded-full border bg-card p-3 text-sm font-semibold"

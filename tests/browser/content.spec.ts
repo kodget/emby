@@ -67,6 +67,11 @@ async function fixtures(
   await page.routeWebSocket("ws://127.0.0.1:8600/**", () => {});
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.startsWith("/api/student/")) {
+      if (await handler?.(route,url)) return;
+      if (url.pathname === "/api/student/habits") return route.fulfill({json:{}});
+      return route.fulfill({status:404,json:{}});
+    }
     if (url.origin === new URL(test.info().project.use.baseURL!).origin)
       return route.continue();
     if (url.origin !== "http://127.0.0.1:8600") return route.abort();
@@ -400,6 +405,7 @@ test("reader and study session enter saved deck practice without generating ques
     return readerResponse(route, url);
   });
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Quiz", exact: true }).click();
   await page.getByRole("button", {name:"Choose practice questions"}).click()
   await expect(page.getByLabel("Number of questions")).toHaveValue("5")
@@ -2227,6 +2233,7 @@ test("opening manual imports indexes automatically while generated content waits
   await expect(page.getByRole("progressbar", { name: "Pages indexed" })).toHaveAttribute("aria-valuenow", "0");
   await page.screenshot({ path: testInfo.outputPath("reader-indexing.png"), fullPage: true });
   expect(indexRequests + bankRequests + resourceRequests).toBe(0);
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await expect.poll(() => cardReads).toBeGreaterThan(0);
   expect(resourceRequests).toBe(0);
@@ -2513,6 +2520,7 @@ test("visual slide preparation keeps scanned pages readable and sends the select
     .getByRole("navigation", { name: "Page navigation" })
     .getByRole("button", { name: "Next" })
     .click();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page
     .getByRole("textbox", { name: "Ask Axo about this slide" })
     .fill("Explain the diagram");
@@ -2976,6 +2984,7 @@ test("late AI replies cannot appear in another document", async ({ page }) => {
     "/read/anatomy/reader-a?session=true&step=1&queue=reader-a,reader-b",
   );
   await expect(page.getByRole("button", { name: "Summarise", exact: true })).toHaveCount(0);
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByLabel("Ask Axo about this slide").fill("Can you summarise this page?");
   await page.getByLabel("Ask Axo about this slide").press("Enter");
   await expect.poll(() => Boolean(pending)).toBe(true);
@@ -2989,6 +2998,7 @@ test("late AI replies cannot appear in another document", async ({ page }) => {
       .getByRole("article", { name: "Study material" })
       .getByAltText("Page 1", { exact: true }),
   ).toBeVisible();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await expect(
     page.getByText("Lecture reader-b — Page 1", { exact: true }),
   ).toBeVisible();
@@ -3293,7 +3303,7 @@ test("standalone deck chat sends whole-deck scope and restores persisted history
 
   await page.goto("/decks/chat-deck");
   await page
-    .getByRole("button", { name: "Ask Axo about this document" })
+    .getByRole("button", { name: "Ask Axo", exact:true })
     .click();
   await page
     .getByRole("textbox", { name: "Ask about this document" })
@@ -3307,7 +3317,7 @@ test("standalone deck chat sends whole-deck scope and restores persisted history
 
   await page.reload();
   await page
-    .getByRole("button", { name: "Ask Axo about this document" })
+    .getByRole("button", { name: "Ask Axo", exact:true })
     .click();
   await expect(
     page.getByText("What is on page two?", { exact: true }),
@@ -3406,7 +3416,7 @@ test("standalone deck chat keeps failed questions retryable without saving them"
 
   await page.goto("/decks/chat-deck");
   await page
-    .getByRole("button", { name: "Ask Axo about this document" })
+    .getByRole("button", { name: "Ask Axo", exact:true })
     .click();
   const question = page.getByRole("textbox", {
     name: "Ask about this document",
@@ -3434,7 +3444,7 @@ test("standalone deck chat keeps failed questions retryable without saving them"
 
   await page.reload();
   await page
-    .getByRole("button", { name: "Ask Axo about this document" })
+    .getByRole("button", { name: "Ask Axo", exact:true })
     .click();
   await expect(
     page.getByText("What is on page two?", { exact: true }),
@@ -3587,6 +3597,7 @@ test("late resource generation cannot replace the next document's resources", as
   await page.goto(
     "/read/anatomy/reader-a?session=true&step=1&queue=reader-a,reader-b",
   );
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Books", exact: true }).click();
   await expect.poll(() => Boolean(pending)).toBe(true);
   await page
@@ -3594,6 +3605,7 @@ test("late resource generation cannot replace the next document's resources", as
     .getByRole("button", { name: "Next", exact: true })
     .click();
   await expect(page).toHaveURL(/reader-b\?/);
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Books", exact: true }).click();
   await expect(
     page.getByText("Current document reference", { exact: true }),
@@ -3685,6 +3697,7 @@ test("resource links distinguish real YouTube results from search suggestions", 
   );
 
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Videos", exact: true }).click();
   await expect(
     page.getByText("YouTube video results", { exact: true }),
@@ -3765,6 +3778,7 @@ test("video query fallback is labeled as a search rather than a verified video",
   );
 
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Videos", exact: true }).click();
   await expect(
     page.getByText("Video search suggestions", { exact: true }),
@@ -3852,6 +3866,7 @@ test("flashcard generation resumes its saved job after reload and allows retry a
   );
 
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await page
     .getByRole("button", { name: "Generate Flashcards", exact: true })
@@ -3860,6 +3875,7 @@ test("flashcard generation resumes its saved job after reload and allows retry a
   await page.clock.fastForward(3000);
   await expect.poll(() => statusRequests).toBeGreaterThanOrEqual(1);
   await page.reload();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   expect(
     await page.evaluate(() =>
@@ -3918,6 +3934,7 @@ test("flashcard quota waits keep polling automatically past two minutes", async 
     return readerResponse(route, url);
   }, { ...profile, class_role: "class_head", class_head_verified: true, is_premium: true });
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await page.getByRole("button", { name: "Generate Flashcards", exact: true }).click();
   await expect.poll(() => generationRequests).toBe(1);
@@ -3995,6 +4012,7 @@ test("flashcard shortfalls are shown and can be filled in a second generation", 
   );
 
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await page
     .getByRole("button", { name: "Generate Flashcards", exact: true })
@@ -5297,7 +5315,7 @@ test("mobile focus mode keeps a timed quiz and answer review beside the current 
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
   await expect(button("Quiz")).toHaveCount(0);
   await button("Maximise reader").click();
-  await button("Show Axo panel").click();
+  await button("Ask Axo").click();
   await expect(button("Explain simply")).toHaveCount(0);
   await button("Quiz").click();
   await button("Choose practice questions").click();
@@ -5308,7 +5326,7 @@ test("mobile focus mode keeps a timed quiz and answer review beside the current 
   await button("A. First").click();
   await expect(button("Submit quiz")).toBeEnabled();
   await button("Close panel").click();
-  await button("Show Axo panel").click();
+  await button("Ask Axo").click();
   await button("Submit quiz").click();
   await expect(page.getByText("Second is correct.")).toBeVisible();
   await expect(page).toHaveURL(/read\/anatomy\/reader-a/);
@@ -5449,12 +5467,12 @@ test("community keeps attachments in class, supports replies and surfaces global
       await route.fulfill({json:{liked:true,likes_count:1}})
     }else if(root==="/api/community/14/comment/"){
       await route.fulfill({json:{id:3,user:42,user_name:"Test",content:route.request().postDataJSON().content,created_at:row.created_at}})
-    }else if(root==="/api/community/"||root==="/api/community-global/"){
+    }else if(root==="/api/community/"||root==="/api/student/global"){
       const global=root.includes("global")
       if(route.request().method()==="POST"){
         posted=route.request().postDataJSON();audience=root
         await route.fulfill({json:{...row,...posted,id:19,user:42,user_name:"Test",is_global:global,slide_title:posted.slide?"Hand anatomy":null,slide_subject:posted.slide?"anatomy":null}})
-      }else await route.fulfill({json:global?[{...row,id:33,is_global:true,content:"What study groups are available across schools?"}]:[row]})
+      }else await route.fulfill({json:global?{page:0,posts:[{...row,id:33,is_global:true,content:"What study groups are available across schools?"}]}:[row]})
     }else return readerResponse(route,url)
     return true
   },paid)
@@ -5485,7 +5503,7 @@ test("community keeps attachments in class, supports replies and surfaces global
   await page.getByLabel("Public study link").fill("https://example.org/revision")
   await page.getByRole("button",{name:"Post to Global"}).click()
   await expect(page.getByRole("link",{name:/example.org/})).toHaveAttribute("href","https://example.org/revision")
-  expect(audience).toBe("/api/community-global/")
+  expect(audience).toBe("/api/student/global")
   expect(posted.slide).toBeUndefined()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
@@ -5493,11 +5511,11 @@ test("community keeps attachments in class, supports replies and surfaces global
 test("a missing global API cannot send a post to the class endpoint",async({page})=>{
   let fallback=false
   await fixtures(page,async(route,url)=>{
-    if(url.pathname==="/api/community-global/"){await route.fulfill({status:404,json:{}});return true}
+    if(url.pathname==="/api/student/global"){await route.fulfill({status:404,json:{}});return true}
     if(url.pathname==="/api/community/")fallback=true
   })
   await page.goto("/community?feed=global")
-  await expect(page.getByText("Global discussions aren’t available yet")).toBeVisible()
+  await expect(page.getByText("Couldn’t reach Global")).toBeVisible()
   await expect(page.getByLabel("Post text")).toHaveCount(0)
   expect(fallback).toBe(false)
 })
@@ -5745,3 +5763,115 @@ test("Axo uses installed local AI only for grounded personal answers, with a no-
   await expect(page.locator("body")).toHaveAttribute("data-destroyed","2");
   expect(chatRequests).toEqual([]);
 });
+
+test("mobile readers have a single launcher that can rest at either edge", async ({page})=>{
+ await page.setViewportSize({width:360,height:780});
+ await fixtures(page,readerResponse);
+ await page.goto("/read/anatomy/reader-a");
+ await expect(page.getByAltText("Page 1",{exact:true})).toBeVisible();
+ const button=page.getByRole("button",{name:"Ask Axo",exact:true});
+ await expect(button).toHaveCount(1);
+ await expect(page.getByRole("button",{name:"Show Axo panel"})).toHaveCount(0);
+ for(const edge of [0,359]){
+   const rect=(await button.boundingBox())!;
+   await page.mouse.move(rect.x+25,rect.y+25);
+   await page.mouse.down();
+   await page.mouse.move(edge,290,{steps:8});
+   await page.mouse.up();
+   await expect.poll(async()=>Math.round((await button.boundingBox())!.x)).toBe(edge?332:-28);
+   await page.mouse.click(edge?345:15,290);
+   await expect(button).not.toHaveAttribute("data-axo-dock",/.+/);
+   await expect(page.getByRole("complementary",{name:"Study tools"})).toHaveCount(0);
+   await page.waitForTimeout(250);
+ }
+ await page.getByRole("button",{name:"More",exact:true}).click();
+ await expect(page.getByRole("dialog").getByRole("link",{name:/^(Profile|Search|Settings)$/})).toHaveCount(0);
+});
+
+test("study habits persist, reminders require opt-in and interests lead Global without a class",async({page})=>{
+  await page.setViewportSize({width:320,height:820})
+  const solo={...profile,class_role:"student",class_group:null,class_code:null,school:null}
+  let habits:any={}
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/student/habits"){
+      if(route.request().method()==="PUT")habits=route.request().postDataJSON()
+      await route.fulfill({json:habits});return true
+    }
+    if(url.pathname==="/api/student/global"){
+      await route.fulfill({json:{posts:[],page:0}});return true
+    }
+  },solo as unknown as typeof profile)
+  await page.goto("/settings#study")
+  await page.getByRole("button",{name:"25 min",exact:true}).click()
+  await page.getByRole("button",{name:"I forget what I read"}).click()
+  await page.getByRole("button",{name:"Music",exact:true}).click()
+  await page.getByRole("button",{name:"Often",exact:true}).click()
+  await expect(page.getByLabel("First reminder")).toHaveCount(0)
+  await page.getByRole("button",{name:"Yes, remind me"}).click()
+  await page.getByLabel("First reminder").fill("20:00")
+  await expect(page.getByText(/20:00, 20:30, 21:30/)).toBeVisible()
+  await page.getByRole("button",{name:"Save study preferences"}).click()
+  await expect(page.getByText("Study preferences saved.")).toBeVisible()
+  expect(habits).toMatchObject({minutes:25,challenge:"retaining",interests:["music"],reminders:"yes"})
+  await page.reload()
+  await expect(page.getByLabel("First reminder")).toHaveValue("20:00")
+  await expect(page.getByText("Add to calendar")).toBeVisible()
+  await page.goto("/community")
+  await expect(page.getByLabel("Interest groups").getByRole("button").nth(1)).toHaveText("Music")
+  await expect(page.getByText("Discussions across medical schools")).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+test("medical questions are separate from slide chat and link only the indexed papers",async({page})=>{
+  const sent:unknown[]=[]
+  await page.setViewportSize({width:360,height:780})
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/student/medicine"){
+      sent.push(route.request().postDataJSON())
+      await route.fulfill({json:{answer:"Read the **review** [1].",sources:[{id:"1234",title:"Test review",year:"2024"}]}})
+      return true
+    }
+    if(url.pathname==="/api/ai/chat/")sent.push("slide")
+    return readerResponse(route,url)
+  })
+  await page.goto("/read/anatomy/reader-a")
+  await expect(page.getByAltText("Page 1",{exact:true})).toBeVisible()
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click()
+  await page.getByLabel("Ask Axo about this slide").fill("Private notes")
+  await page.getByRole("button",{name:"Medicine & surgery"}).click()
+  await page.getByLabel("Medical study question").fill("Explain appendicitis")
+  await page.getByLabel("Ask medical question").click()
+  await expect(page.getByRole("link",{name:/Test review/})).toHaveAttribute("href","https://pubmed.ncbi.nlm.nih.gov/1234/")
+  expect(sent).toEqual([{question:"Explain appendicitis"}])
+  await page.getByRole("button",{name:"This slide",exact:true}).click()
+  await expect(page.getByLabel("Ask Axo about this slide")).toHaveValue("Private notes")
+})
+test("phone widget previews the schedule, shares flashcards only by choice and can be revoked",async({page})=>{
+  let reads=0,active=false
+  await page.setViewportSize({width:340,height:800})
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/student/widget"){
+      const method=route.request().method()
+      if(method==="POST")active=!!route.request().postDataJSON().snapshot.flashcard
+      if(method==="DELETE")active=false
+      await route.fulfill({json:{code:active?"example":null,showFact:active}});return true
+    }
+    if(url.pathname==="/api/schedule/"){
+      const next=new Date(Date.now()+86400000).toISOString().slice(0,10)
+      await route.fulfill({json:[{title:"Review last lecture",scheduled_date:next,scheduled_time:"16:00",estimated_minutes:30}]});return true
+    }
+    if(url.pathname==="/api/flashcards/due/"){
+      reads++
+      await route.fulfill({json:[{user:42,front:"Flashcard question",back:"Sample answer"}]});return true
+    }
+  })
+  await page.goto("/widgets")
+  await expect(page.getByText("Review last lecture")).toBeVisible()
+  expect(reads).toBe(0)
+  await page.getByLabel(/Include a flashcard/).check()
+  await expect(page.getByText("Sample answer")).toBeVisible()
+  await page.getByRole("button",{name:"Create private link"}).click()
+  await expect(page.getByLabel("Private widget link")).toHaveValue(/\/w\/example$/)
+  await page.getByRole("button",{name:"Turn off this link"}).click()
+  await expect(page.getByLabel("Private widget link")).toHaveCount(0)
+  expect(active).toBeFalsy()
+})

@@ -514,3 +514,42 @@
     .card-3d, .card-3d-hover:hover, .press { transition: none; transform: none; }
   }
 }
+
+/* The grab area rests 12px from each edge. Leave half of the 56px button visible. */
+@media (max-width: 767px) {
+  [data-axo-dock="left"] { translate: -40px 0; }
+  [data-axo-dock="right"] { translate: 40px 0; }
+  [data-axo-dock]::after { content:""; position:absolute; inset:-5px -16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-axo-launcher] { transition: translate .22s cubic-bezier(.2,.7,.25,1); }
+  .studio-app :where(button:not(:disabled), a[href], [role=tab]) {
+    transition-property: color, background-color, border-color, box-shadow, translate;
+    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+  }
+  .studio-app :where(button:not(:disabled),a[href]):not([data-axo-launcher]):active {
+    translate: 0 1px;
+    transition-duration: 60ms;
+  }
+  .studio-app :where(input:not([type=checkbox]), textarea, select):focus-visible {
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+  }
+  .studio-app :where(details[open] > :not(summary), [role=tabpanel]:not([hidden])) {
+    animation: emby-reveal 180ms ease-out both;
+  }
+  @media (hover:hover) {
+    .studio-app :where(a[href].rounded-2xl,a[href].rounded-3xl):hover {
+      translate: 0 -2px;
+      box-shadow: 0 6px 18px #21164a0c;
+    }
+    .studio-app :where(nav a[href]):hover {
+      background-color: color-mix(in srgb,var(--primary) 7%,transparent);
+    }
+  }
+}
+@keyframes emby-reveal {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0; }
+}

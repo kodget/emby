@@ -1,5 +1,7 @@
 "use client";
 
+import { Pattern } from "@/components/brand/pattern";
+import { usePreferences } from "@/components/student/preferences";
 import Link from "next/link";
 import { studyFields, stages } from "@/lib/study-path";
 import { useEffect, useState } from "react";
@@ -9,7 +11,16 @@ import { UserProfile, UserStats, GamificationProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { updateUserProfile } from "@/store/user-slice";
-import { Mail, Award, Edit2, Check, X, Loader2, Crown, Shield } from "lucide-react";
+import {
+  Mail,
+  Award,
+  Edit2,
+  Check,
+  X,
+  Loader2,
+  Crown,
+  Shield,
+} from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { FeatureIcon } from "@/components/brand/feature-icon";
 import { StatTile } from "@/components/ui/surface";
@@ -33,21 +44,36 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const user = useAppSelector((s) => s.user);
 
+  const habits = usePreferences();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState<UserStats | null>(null);
-  const [gamification, setGamification] = useState<GamificationProfile | null>(null);
+  const [gamification, setGamification] = useState<GamificationProfile | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
-  const savePrivacy = async (field: 'public_profile' | 'public_rank', value: boolean) => {
+  const savePrivacy = async (
+    field: "public_profile" | "public_rank",
+    value: boolean,
+  ) => {
     if (!stats || savingPrivacy) return;
     const previous = stats;
     setStats({ ...stats, [field]: value });
     setSavingPrivacy(true);
-    try { setStats(await statsApi.updatePrivacy({ [field]: value })); }
-    catch { setStats(previous); toast({ title: 'Privacy setting could not be saved', description: 'Please try again.', variant: 'destructive' }); }
-    finally { setSavingPrivacy(false); }
+    try {
+      setStats(await statsApi.updatePrivacy({ [field]: value }));
+    } catch {
+      setStats(previous);
+      toast({
+        title: "Privacy setting could not be saved",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingPrivacy(false);
+    }
   };
   const [editForm, setEditForm] = useState({
     first_name: "",
@@ -252,7 +278,7 @@ export default function ProfilePage() {
     },
     class_head: {
       label: "Class Head",
-      color: "bg-gradient-to-r from-yellow-500 to-orange-500 text-white",
+      color: "bg-highlight text-foreground",
       icon: Shield,
     },
   }[profile.subscription_tier];
@@ -276,31 +302,33 @@ export default function ProfilePage() {
     <AuthGuard>
       <div className="min-h-screen py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto space-y-6">
-          <Card><CardHeader><CardTitle>Profile privacy</CardTitle><CardDescription>Choose what classmates can see.</CardDescription></CardHeader>
-            <CardContent className="space-y-4">
-              {stats ? <>
-                <label className="flex items-center justify-between gap-4"><span>Public profile <span className="block text-sm text-muted-foreground">Let classmates view your profile. Turn off to keep it private.</span></span><input type="checkbox" aria-label="Public profile" checked={stats.public_profile} disabled={savingPrivacy} onChange={e => savePrivacy('public_profile', e.target.checked)} /></label>
-                <label className="flex items-center justify-between gap-4"><span>Show me on class leaderboards</span><input type="checkbox" aria-label="Public ranking" checked={stats.public_rank} disabled={savingPrivacy} onChange={e => savePrivacy('public_rank', e.target.checked)} /></label>
-                {savingPrivacy && <p role="status" className="text-sm text-muted-foreground">Saving privacy settings…</p>}
-              </> : <p>Privacy settings could not load. <button className="underline" onClick={loadProfile}>Try again</button></p>}
-            </CardContent>
-          </Card>
-          {/* Header Card */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex flex-col sm:flex-row items-start gap-6">
+          <Card className="relative overflow-hidden rounded-3xl pt-0">
+            <div className="relative h-24 bg-primary sm:h-32">
+              <Pattern
+                purpose="cover"
+                className="absolute inset-0 opacity-45"
+              />
+              <Link
+                href="/settings"
+                className="absolute right-4 top-4 inline-flex min-h-11 items-center rounded-full bg-card px-4 text-sm font-semibold hover:bg-highlight"
+              >
+                Settings
+              </Link>
+            </div>
+            <CardContent className="relative -mt-16">
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:gap-6">
                 {/* Profile Image */}
                 <div className="relative">
-                  <Avatar className="h-32 w-32">
+                  <Avatar className="size-24 ring-4 ring-card sm:size-32">
                     <AvatarImage
                       src={profile.photo_url || undefined}
                       alt={profile.full_name}
                     />
-                    <AvatarFallback className="text-3xl bg-gradient-to-br from-purple-400 to-blue-400 text-white">
+                    <AvatarFallback className="text-3xl bg-highlight font-bold text-foreground">
                       {getInitials(profile.full_name)}
                     </AvatarFallback>
                   </Avatar>
-                  <label className="absolute bottom-0 right-0 bg-primary text-primary-foreground p-2 rounded-full cursor-pointer hover:bg-primary/90 transition-colors shadow-lg">
+                  <label className="absolute -bottom-1 -right-1 grid size-11 place-items-center ring-2 ring-card focus-within:ring-primary bg-primary text-primary-foreground p-2 rounded-full cursor-pointer hover:bg-primary/90 transition-colors shadow-lg">
                     {uploading ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
@@ -308,16 +336,17 @@ export default function ProfilePage() {
                     )}
                     <input
                       type="file"
+                      aria-label="Change profile photo"
                       accept="image/*"
                       onChange={handleImageUpload}
-                      className="hidden"
+                      className="sr-only"
                       disabled={uploading}
                     />
                   </label>
                 </div>
 
                 {/* Profile Info */}
-                <div className="flex-1 space-y-4">
+                <div className="w-full min-w-0 flex-1 space-y-3 sm:pt-14">
                   {editing ? (
                     <div className="space-y-3">
                       <div className="grid grid-cols-2 gap-3">
@@ -366,7 +395,7 @@ export default function ProfilePage() {
                   ) : (
                     <>
                       <div className="flex items-center gap-3 flex-wrap">
-                        <h1 className="text-3xl font-bold">
+                        <h1 className="font-display text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">
                           {profile.full_name}
                         </h1>
                         <Badge className={subscriptionBadge.color}>
@@ -382,7 +411,7 @@ export default function ProfilePage() {
                           {roleBadge.label}
                         </Badge>
                       </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
                         <Mail className="w-4 h-4" />
                         <span>{profile.email}</span>
                         {profile.email_verified ? (
@@ -435,156 +464,258 @@ export default function ProfilePage() {
             <StatTile
               label="Rank"
               value={stats?.rank ? `#${stats.rank}` : "—"}
-              hint={stats?.rank ? undefined : "Not ranked yet"}
               tone="mastery"
               icon={<FeatureIcon name="target" size="sm" />}
             />
           </div>
 
-          {/* Class Info */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Study stage</CardTitle>
-              <CardDescription>{stages.find(s => s.id === user.studyPath.study_stage)?.label || "Choose your study stage"}{user.studyPath.on_posting && " · On clinical posting"}</CardDescription>
-            </CardHeader>
-            <CardContent><Button variant="outline" asChild><Link href="/study-path">Edit study stage</Link></Button></CardContent>
-          </Card>
-          {profile.class_group && (
+          <div className="grid gap-4 md:grid-cols-2 [&>div]:min-w-0 [&>div]:rounded-3xl [&>div]:shadow-none [&_span]:[overflow-wrap:anywhere]">
+            <Card className="border-transparent bg-lilac/65">
+              <CardHeader>
+                <CardTitle>Study habits</CardTitle>
+                <CardDescription className="text-foreground">
+                  {habits.minutes
+                    ? "New study sessions last " +
+                      habits.minutes +
+                      " minutes."
+                    : "Choose how long you want to study before a break."}{" "}
+                  {habits.reminders === "yes" &&
+                    "Your first reminder is at " + habits.time + "."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button asChild>
+                  <Link href="/settings#study">Change study preferences</Link>
+                </Button>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
-                <CardTitle>Class Information</CardTitle>
-                <CardDescription>Your class and school details</CardDescription>
+                <CardTitle>Study stage</CardTitle>
+                <CardDescription>
+                  {stages.find((s) => s.id === user.studyPath.study_stage)
+                    ?.label || "Choose your study stage"}
+                  {user.studyPath.on_posting && " · On clinical posting"}
+                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Class Name</span>
-                  <span className="font-semibold">{profile.set_name}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">School</span>
-                  <span className="font-semibold">{profile.school_name}</span>
-                </div>
-                {profile.class_code && profile.class_role !== "class_head" && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Class Code</span>
-                    <code className="font-mono font-semibold text-primary bg-primary/10 px-2 py-1 rounded">
-                      {profile.class_code}
-                    </code>
-                  </div>
+              <CardContent>
+                <Button variant="outline" asChild>
+                  <Link href="/study-path">Edit study stage</Link>
+                </Button>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Profile privacy</CardTitle>
+                <CardDescription>
+                  Choose what classmates can see.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {stats ? (
+                  <>
+                    <label className="flex items-center justify-between gap-4">
+                      <span>
+                        Public profile{" "}
+                        <span className="block text-sm text-muted-foreground">
+                          Let classmates view your profile. Turn off to keep it
+                          private.
+                        </span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0 cursor-pointer accent-primary"
+                        aria-label="Public profile"
+                        checked={stats.public_profile}
+                        disabled={savingPrivacy}
+                        onChange={(e) =>
+                          savePrivacy("public_profile", e.target.checked)
+                        }
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-4">
+                      <span>Show me on class leaderboards</span>
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0 cursor-pointer accent-primary"
+                        aria-label="Public ranking"
+                        checked={stats.public_rank}
+                        disabled={savingPrivacy}
+                        onChange={(e) =>
+                          savePrivacy("public_rank", e.target.checked)
+                        }
+                      />
+                    </label>
+                    {savingPrivacy && (
+                      <p
+                        role="status"
+                        className="text-sm text-muted-foreground"
+                      >
+                        Saving privacy settings…
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p>
+                    Privacy settings could not load.{" "}
+                    <button className="underline" onClick={loadProfile}>
+                      Try again
+                    </button>
+                  </p>
                 )}
               </CardContent>
             </Card>
-          )}
+            {!!profile.class_group && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>My class</CardTitle>
+                  <CardDescription>
+                    Your class and school details
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-muted-foreground">Class Name</span>
+                    <span className="font-semibold">{profile.set_name}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-muted-foreground">School</span>
+                    <span className="font-semibold">{profile.school_name}</span>
+                  </div>
+                  {profile.class_code &&
+                    profile.class_role !== "class_head" && (
+                      <div className="flex justify-between gap-3 items-center">
+                        <span className="text-muted-foreground">
+                          Class Code
+                        </span>
+                        <code className="font-mono font-semibold text-primary bg-primary/10 px-2 py-1 rounded">
+                          {profile.class_code}
+                        </code>
+                      </div>
+                    )}
+                </CardContent>
+              </Card>
+            )}
 
-          {/* Subscription Info */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Subscription</CardTitle>
-              <CardDescription>Manage your subscription plan</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Current Plan</span>
-                <Badge className={subscriptionBadge.color}>
-                  {subscriptionBadge.icon && (
-                    <subscriptionBadge.icon className="w-3 h-3 mr-1" />
-                  )}
-                  {subscriptionBadge.label}
-                </Badge>
-              </div>
-              {profile.subscription_expires_at && (
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Valid Until</span>
-                  <span className="font-semibold">
-                    {new Date(
-                      profile.subscription_expires_at,
-                    ).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                  </span>
-                </div>
-              )}
-              {profile.subscription_tier === "free" && (
-                <Button
-                  onClick={() => router.push("/premium")}
-                  className="w-full"
-                >
-                  <Crown className="w-4 h-4 mr-2" />
-                  Upgrade to Premium
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Activity Stats */}
-          {stats && (
+            {/* Subscription Info */}
             <Card>
               <CardHeader>
-                <CardTitle>Activity Stats</CardTitle>
-                <CardDescription>Your learning progress</CardDescription>
+                <CardTitle>Subscription</CardTitle>
+                <CardDescription>Your plan and renewal date</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Study Time</span>
-                  <span className="font-semibold">
-                    {Math.floor((stats.total_study_minutes || 0) / 60)}h{" "}
-                    {(stats.total_study_minutes || 0) % 60}m
-                  </span>
+              <CardContent className="space-y-4">
+                <div className="flex justify-between gap-3 items-center">
+                  <span className="text-muted-foreground">Current Plan</span>
+                  <Badge className={subscriptionBadge.color}>
+                    {subscriptionBadge.icon && (
+                      <subscriptionBadge.icon className="w-3 h-3 mr-1" />
+                    )}
+                    {subscriptionBadge.label}
+                  </Badge>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">
-                    Slides Completed
-                  </span>
-                  <span className="font-semibold">
-                    {stats.slides_completed || 0}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Quizzes Taken</span>
-                  <span className="font-semibold">
-                    {stats.quizzes_taken || 0}
-                  </span>
-                </div>
+                {profile.subscription_expires_at && (
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-muted-foreground">Valid Until</span>
+                    <span className="font-semibold">
+                      {new Date(
+                        profile.subscription_expires_at,
+                      ).toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      })}
+                    </span>
+                  </div>
+                )}
+                {profile.subscription_tier === "free" && (
+                  <Button
+                    onClick={() => router.push("/premium")}
+                    className="w-full"
+                  >
+                    <Crown className="w-4 h-4 mr-2" />
+                    Upgrade to Premium
+                  </Button>
+                )}
               </CardContent>
             </Card>
-          )}
 
-          {/* Gamification Stats */}
-          {gamification && (
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <div className="space-y-1.5">
-                  <CardTitle>Achievements & Badges</CardTitle>
-                  <CardDescription>Track your learning journey</CardDescription>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => router.push("/achievements")}>
-                  View All
-                </Button>
-              </CardHeader>
-              <CardContent className="space-y-3 pt-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Total XP</span>
-                  <span className="font-semibold text-yellow-600 dark:text-yellow-400">
-                    {gamification.xp}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Badges Earned</span>
-                  <span className="font-semibold">
-                    {gamification.badges_count}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Achievements Unlocked</span>
-                  <span className="font-semibold">
-                    {gamification.achievements_count}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+            {/* Study activity */}
+            {stats && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Study activity</CardTitle>
+                  <CardDescription>Your learning progress</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-muted-foreground">Study Time</span>
+                    <span className="font-semibold">
+                      {Math.floor((stats.total_study_minutes || 0) / 60)}h{" "}
+                      {(stats.total_study_minutes || 0) % 60}m
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-muted-foreground">
+                      Slides Completed
+                    </span>
+                    <span className="font-semibold">
+                      {stats.slides_completed || 0}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-muted-foreground">Quizzes Taken</span>
+                    <span className="font-semibold">
+                      {stats.quizzes_taken || 0}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Gamification Stats */}
+            {gamification && (
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <div className="space-y-1.5">
+                    <CardTitle>Achievements & Badges</CardTitle>
+                    <CardDescription>
+                      See the milestones you’ve reached.
+                    </CardDescription>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.push("/achievements")}
+                  >
+                    View All
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-4">
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-muted-foreground">Total XP</span>
+                    <span className="font-semibold text-yellow-600 dark:text-yellow-400">
+                      {gamification.xp}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-muted-foreground">Badges Earned</span>
+                    <span className="font-semibold">
+                      {gamification.badges_count}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3 items-center">
+                    <span className="text-muted-foreground">
+                      Achievements Unlocked
+                    </span>
+                    <span className="font-semibold">
+                      {gamification.achievements_count}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </div>
       </div>
     </AuthGuard>

@@ -1,5 +1,6 @@
 "use client";
 
+import {AxoScope} from "@/components/axo/medical";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight, LockKeyhole, BookOpen } from "lucide-react";
@@ -230,6 +231,7 @@ export function LibraryTutor({ open, onOpenChange, inClass, personal }: Props) {
             </DialogDescription>
           </div>
         </div>
+        <AxoScope label={personal?"My document":library?"Slides & help":"Emby help"}>
         <div
           ref={list}
           role="log"
@@ -434,6 +436,7 @@ export function LibraryTutor({ open, onOpenChange, inClass, personal }: Props) {
             </button>
           </div>
         </form>
+        </AxoScope>
       </DialogContent>
     </Dialog>
   );

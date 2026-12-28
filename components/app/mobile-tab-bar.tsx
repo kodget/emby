@@ -26,17 +26,14 @@ const tabs = [
   { label: "Community", href: "/community", match: /^\/community/ },
 ] as const;
 const links = [
-  { label: "Search", href: "/search" },
   { label: "My class", href: "/class" },
   { label: "Documents", href: "/decks" },
   { label: "Study plan", href: "/study-plan" },
   { label: "Analytics", href: "/analytics" },
   { label: "Brain Battle", href: "/battles" },
   { label: "Achievements", href: "/achievements" },
-  { label: "Profile", href: "/profile" },
   { label: "AI credits", href: "/credits" },
   { label: "Premium", href: "/premium" },
-  { label: "Settings", href: "/settings" },
 ] as const;
 export function MobileTabBar() {
   const pathname = usePathname();
@@ -100,7 +97,7 @@ export function MobileMenu() {
         >
           <DialogTitle>Your workspace</DialogTitle>
           <DialogDescription>
-            Find your tools, class and account.
+            Study tools and class updates
           </DialogDescription>
           <div className="grid grid-cols-3 gap-2">
             {[

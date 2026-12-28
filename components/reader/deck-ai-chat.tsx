@@ -84,7 +84,7 @@ export function DeckAiChat({ deckId, title, pageNumber }: { deckId: string; titl
 
   return (
     <section className="flex h-full min-h-0 flex-col border-l border-gray-700 bg-gray-800 text-white" aria-label="Ask AI about this document">
-      <header className="border-b border-gray-700 px-4 py-3">
+      <header className="border-b border-gray-700 pl-4 pr-14 py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <studyIcons.tutor className="size-5 text-blue-400" />
           Ask Axo about this document

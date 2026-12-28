@@ -15,9 +15,9 @@
  * 5. Resources cached per-slide — check before re-generating
  */
 
+import {AxoScope} from "@/components/axo/medical";
 import { useReaderAxo } from "@/components/axo/host";
 import { appGuidance } from "@/lib/axo-guide";
-import { Axo } from "@/components/brand/axo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -87,20 +87,19 @@ export function Reader({
   const [panelOpen, setPanelOpen] = useState(false);
   const [focus, maximise] = useState(false);
   const [quizOpened, keepQuiz] = useState(false);
-  const panelButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<Tab>("ai");
-  const askAxo = useCallback(() => { setTab("ai"); setPanelOpen(true); }, []);
-  useReaderAxo(askAxo, panelOpen || focus);
+  const askAxo = useCallback(() => setPanelOpen(true), []);
+  useReaderAxo(askAxo, panelOpen);
   useEffect(() => {
     if (tab === "quiz") keepQuiz(true);
   }, [tab]);
   const close = useCallback(() => {
     setPanelOpen(false);
-    panelButton.current?.focus();
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-axo-launcher]")?.focus({preventScroll:true}));
   }, []);
   useEffect(() => {
-    if (panelOpen && window.innerWidth < 1024) closeButton.current?.focus();
+    if (panelOpen) closeButton.current?.focus();
     const escape = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || document.querySelector("[role=dialog]")) return;
       if (panelOpen) close();
@@ -115,12 +114,6 @@ export function Reader({
   const accessRevoked = useRef(false);
   const searchParams = useSearchParams();
   const isSession = searchParams?.get("session") === "true";
-
-  useEffect(() => {
-    if (window.innerWidth >= 1024) {
-      setPanelOpen(true);
-    }
-  }, []);
 
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.user);
@@ -404,9 +397,6 @@ export function Reader({
         slideTitle={slide.title}
         focus={focus}
         toggleFocus={() => maximise(!focus)}
-        panelButton={panelButton}
-        panelOpen={panelOpen}
-        onTogglePanel={() => setPanelOpen((v) => !v)}
       />
 
       <div className="flex flex-1 min-h-0 relative">
@@ -512,11 +502,11 @@ export function Reader({
                 </div>
               )}
               {panelOpen && tab === "ai" && (
-                <AiChatPanel
+                <AxoScope label="This slide"><AiChatPanel
                   slideIndex={currentSlideIndex}
                   isLoading={isLoading.chat}
                   onSend={sendMessage}
-                />
+                /></AxoScope>
               )}
 
               {/* Resources: textbook + videos + MCQs + Flashcards */}
@@ -568,20 +558,14 @@ function ReaderToolbar({
   backHref,
   courseBreadcrumb,
   slideTitle,
-  panelOpen,
   focus,
   toggleFocus,
-  panelButton,
-  onTogglePanel,
 }: {
   backHref: string;
   courseBreadcrumb: string;
   slideTitle: string;
-  panelOpen: boolean;
   focus: boolean;
   toggleFocus: () => void;
-  panelButton: React.RefObject<HTMLButtonElement | null>;
-  onTogglePanel: () => void;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1 border-b bg-background px-2 py-1 sm:px-5">
@@ -604,10 +588,6 @@ function ReaderToolbar({
         {slideTitle}
       </p>
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <span className="hidden items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary md:inline-flex">
-          <studyIcons.tutor className="size-5" />
-          Ask Axo
-        </span>
         <button
           aria-label={focus ? "Exit reading focus" : "Maximise reader"}
           aria-pressed={focus}
@@ -615,20 +595,6 @@ function ReaderToolbar({
           onClick={toggleFocus}
         >
           {focus ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
-        </button>
-        <button
-          ref={panelButton}
-          type="button"
-          onClick={onTogglePanel}
-          aria-pressed={panelOpen}
-          aria-label={panelOpen ? "Hide Axo panel" : "Show Axo panel"}
-          className="flex size-11 items-center justify-center rounded-full bg-primary text-white"
-        >
-          {panelOpen ? (
-            <X className="size-5" />
-          ) : (
-            <Axo pose="peek" size="xs" />
-          )}
         </button>
       </div>
     </div>
@@ -688,7 +654,7 @@ function PanelTabs({
         onClick={onClose}
         ref={closeButton}
         aria-label="Close panel"
-        className="ml-2 flex shrink-0 size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+        className="flex shrink-0 size-11 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
       >
         <X className="size-5" />
       </button>

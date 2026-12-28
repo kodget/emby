@@ -1,5 +1,7 @@
 "use client";
 
+import {PreferenceForm,savePreferences} from "@/components/student/preferences";
+import {defaults} from "@/lib/student/preferences";
 import { StudyPathForm } from "@/components/pathways/study-path-form";
 import { studyFields, blankPath, hasPath, hasStudyApi, saveDevicePath } from "@/lib/study-path";
 import { EmbyLogo } from "@/components/brand/emby-logo";
@@ -75,6 +77,7 @@ export default function OnboardingPage() {
   const [studyPath, setStudyPath] = useState(blankPath);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [habits,setHabits]=useState(defaults);
   const [questions, setQuestions] = useState<OnboardingQuestion[]>([]);
   const [error, setError] = useState("");
   const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
@@ -207,6 +210,7 @@ export default function OnboardingPage() {
       const updatedUser = { ...result.user, onboarding_completed: true };
       const stageSaved = hasStudyApi(updatedUser) || saveDevicePath(updatedUser.id, studyPath);
       sessionStorage.setItem("user", JSON.stringify(updatedUser));
+      if (habits !== defaults) await savePreferences(habits);
       
       const isVerifiedClassHead = updatedUser.class_role === "class_head" && updatedUser.class_head_verified === true;
       dispatch(
@@ -447,6 +451,7 @@ export default function OnboardingPage() {
 
                 <div className="space-y-6">
                   <StudyPathForm value={studyPath} onChange={setStudyPath} />
+                  <PreferenceForm value={habits} onChange={setHabits} />
                   {questions.map((question) => (
                     <div key={question.id} className="space-y-3">
                       <Label>{question.question_text}</Label>
