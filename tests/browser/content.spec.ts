@@ -5834,7 +5834,7 @@ test("medical questions are separate from slide chat and link only the indexed p
   await fixtures(page,async(route,url)=>{
     if(url.pathname==="/api/student/medicine"){
       sent.push(route.request().postDataJSON())
-      await route.fulfill({json:{answer:"Read the **review** [1].",sources:[{id:"1234",title:"Test review",year:"2024"}]}})
+      await route.fulfill({json:{answer:"Read the **review** [1].",sources:[{id:"1234",title:"Test review",year:"2024",passages:["The researchers compared two study groups."]}]}})
       return true
     }
     if(url.pathname==="/api/ai/chat/")sent.push("slide")
@@ -5848,9 +5848,13 @@ test("medical questions are separate from slide chat and link only the indexed p
   await page.getByLabel("Medical study question").fill("Explain appendicitis")
   await page.getByLabel("Ask medical question").click()
   await expect(page.getByRole("link",{name:/Test review/})).toHaveAttribute("href","https://pubmed.ncbi.nlm.nih.gov/1234/")
-  expect(sent).toEqual([{question:"Explain appendicitis"}])
+  await page.getByText("Read the source text [1]", {exact:true}).click()
+  await expect(page.getByText("The researchers compared two study groups.")).toBeVisible()
   await page.getByRole("button",{name:"This slide",exact:true}).click()
   await expect(page.getByLabel("Ask Axo about this slide")).toHaveValue("Private notes")
+  await page.getByRole("button",{name:"Medicine & surgery"}).click()
+  await expect(page.getByText("The researchers compared two study groups.")).toBeVisible()
+  expect(sent).toEqual([{question:"Explain appendicitis"}])
 })
 test("phone widget previews the schedule, shares flashcards only by choice and can be revoked",async({page})=>{
   let reads=0,active=false
