@@ -87,6 +87,7 @@ class ClassMemberSerializer(serializers.ModelSerializer):
 
 
 class ProfileSerializer(serializers.ModelSerializer):
+    personal_documents = serializers.BooleanField(default=True, read_only=True)
     user_id = serializers.IntegerField(read_only=True)
     username = serializers.CharField(source='user.username', read_only=True)
     email = serializers.CharField(source='user.email', read_only=True)
@@ -118,7 +119,7 @@ class ProfileSerializer(serializers.ModelSerializer):
                   'subscription_tier', 'subscription_expires_at', 'is_premium',
                   'onboarding_completed', 'email_verified', 'class_head_verified',
                   'class_head_verification_requested', 'class_head_rejection_reason',
-                  'can_access_app', 'streak', 'created_at', 'is_superuser', 'is_staff', 'is_platform_admin']
+                  'personal_documents', 'can_access_app', 'streak', 'created_at', 'is_superuser', 'is_staff', 'is_platform_admin']
         read_only_fields = ['subscription_tier', 'subscription_expires_at', 'email_verified',
                             'class_head_verified', 'class_head_verification_requested',
                             'is_superuser', 'is_staff']
