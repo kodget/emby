@@ -1,3 +1,5 @@
+import { medicalQuestion } from "@/lib/student/medicine";
+export const maxDuration = 60;
 import { widgetAccount } from "@/lib/student/widget-storage";
 import {
   account,
@@ -27,6 +29,10 @@ async function handle(
   try {
     const user = await account(req);
     const input = await body(req);
+    if (service === "medicine" && !path.length) {
+      check(req.method === "POST", 405);
+      return reply(await medicalQuestion(user.user_id, input.question));
+    }
     if (service === "global")
       return reply(
         await globalFeed(
@@ -45,7 +51,7 @@ async function handle(
       const key = "preferences/" + user.user_id;
       if (req.method === "GET")
         return reply((await read<Preferences>(key))?.data ?? defaults);
-      check(req.method === "PUT" || req.method==="DELETE", 405);
+      check(req.method === "PUT" || req.method === "DELETE", 405);
       return reply(
         await change(
           key,

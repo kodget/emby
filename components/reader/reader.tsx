@@ -15,6 +15,7 @@
  * 5. Resources cached per-slide — check before re-generating
  */
 
+import {AxoScope} from "@/components/axo/medical";
 import { useReaderAxo } from "@/components/axo/host";
 import { appGuidance } from "@/lib/axo-guide";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -501,11 +502,11 @@ export function Reader({
                 </div>
               )}
               {panelOpen && tab === "ai" && (
-                <AiChatPanel
+                <AxoScope label="This slide"><AiChatPanel
                   slideIndex={currentSlideIndex}
                   isLoading={isLoading.chat}
                   onSend={sendMessage}
-                />
+                /></AxoScope>
               )}
 
               {/* Resources: textbook + videos + MCQs + Flashcards */}

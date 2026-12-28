@@ -1,5 +1,6 @@
 "use client";
 
+import {AxoScope} from "@/components/axo/medical";
 import Link from "next/link";
 import { rememberDocument } from "@/lib/continue-reading";
 import { studyIcons } from "@/components/brand/study-icon";
@@ -380,7 +381,7 @@ export function DeckReader({
         {chatOpen && (
           <aside className="absolute inset-0 z-10 bg-gray-900 lg:relative lg:w-[390px] lg:shrink-0">
             <button className="absolute right-1 top-1 z-10 grid size-11 place-items-center rounded-full bg-gray-800 text-white" aria-label="Close document AI chat" onClick={()=>setChatOpen(false)}><X size={18}/></button>
-            <DeckAiChat key={deckId} deckId={deckId} title={deck.title || title} pageNumber={currentPage} />
+            <AxoScope deck label="Document"><DeckAiChat key={deckId} deckId={deckId} title={deck.title || title} pageNumber={currentPage} /></AxoScope>
           </aside>
         )}
       </div>
