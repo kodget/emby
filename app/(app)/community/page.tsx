@@ -83,6 +83,7 @@ function Board({
   const prefs = usePreferences();
   const [topic, group] = useState<Interest | null>(null);
   const [batch, setBatch] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const [older, fetching] = useState(false);
   const [fresh, setFresh] = useState(false);
   const [posts, update] = useState<CommunityPost[]>([]);
@@ -109,33 +110,49 @@ function Board({
     feed +
     ":" +
     (global ? "all" : u.class_group);
+  // A response may arrive after the student has liked, edited or deleted a post.
+  // Never replace those newer changes with the older network snapshot.
+  const revision = useRef(0);
+  const hasFeed = useRef(false);
   useEffect(() => {
     let live = true;
+    const atRequest = revision.current;
     async function load() {
+      let page = 0,
+        first = 1;
+      setRefreshing(true);
       try {
         const [profile, rows] = await Promise.all([
           authApi.getProfile(),
-          api.getPosts(selected, undefined, (n) => {
-            if (live) setBatch(n);
+          api.getPosts(selected, undefined, (n, id) => {
+            page = n;
+            first = id;
           }),
         ]);
         if (!live) return;
+        if (atRequest !== revision.current) {
+          setFresh(true);
+          return;
+        }
+        const keepOlder = global && !selected && hasFeed.current;
+        setBatch((prev) => (keepOlder ? Math.min(prev, page) : page));
+        hasFeed.current = true;
         setUser(profile);
-        // Older class APIs omit the viewer's reaction. Keep it local until the server sends it.
-        update(
-          rows.map((p) => {
-            if (p.liked !== undefined) return p;
-            try {
-              return {
-                ...p,
-                liked:
-                  localStorage.getItem(storage(profile) + ":like:" + p.id) ===
-                  "yes",
-              };
-            } catch {
-              return p;
-            }
-          }),
+        const latest = rows.map((p) => {
+          if (p.liked !== undefined) return p;
+          try {
+            return {
+              ...p,
+              liked:
+                localStorage.getItem(storage(profile) + ":like:" + p.id) ===
+                "yes",
+            };
+          } catch {
+            return p;
+          }
+        });
+        update((prev) =>
+          keepOlder ? [...latest, ...prev.filter((p) => p.id < first)] : latest,
         );
         setFresh(false);
         status("loaded");
@@ -153,56 +170,76 @@ function Board({
             );
         }
       } catch (e: any) {
-        if (live)
+        if (!live) return;
+        if (hasFeed.current)
+          notify("Couldn’t refresh. You can keep reading and try again.");
+        else
           status(global && e?.response?.status === 404 ? "offline" : "error");
+      } finally {
+        if (live) setRefreshing(false);
       }
     }
     if (global || getStoredProfile()?.class_group) void load();
     return () => {
       live = false;
     };
-  }, [refresh, feed]);
-  // Let readers choose when to bring in new posts. Avoid moving a thread while someone is replying.
+  }, [refresh, feed, selected, api]);
+
+  // Keep drafts and focus in place. New top-level posts wait for an explicit tap.
   useEffect(() => {
-    if (state !== "loaded") return;
+    if (state !== "loaded" || refreshing) return;
     let active = true,
       checking = false;
     const check = async () => {
       if (document.hidden || checking) return;
       checking = true;
+      const atRequest = revision.current;
       try {
-        const incoming = await api.getPosts(selected);
-        if (active)
-          setFresh(
-            incoming.length > posts.length ||
-              incoming.some((p, i) => {
-                const prior = posts[i];
-                return (
-                  p.id !== prior?.id ||
-                  p.comments_count !== prior.comments_count ||
-                  p.likes_count !== prior.likes_count ||
-                  p.content !== prior.content
-                );
-              }),
+        let first = 1;
+        const incoming = await api.getPosts(selected, undefined, (_, id) => {
+          first = id;
+        });
+        if (!active || revision.current !== atRequest) return;
+        const ids = new Set(posts.map((p) => p.id));
+        const byId = new Map(incoming.map((row) => [row.id, row]));
+        const newPosts = incoming.some((row) => !ids.has(row.id));
+        const missing = posts.some((p) => p.id >= first && !byId.has(p.id));
+        const changed = posts.some((p) => {
+          const row = byId.get(p.id);
+          return (
+            row &&
+            (row.comments_count !== p.comments_count ||
+              row.likes_count !== p.likes_count ||
+              row.content !== p.content ||
+              (row.liked !== undefined && p.liked !== row.liked))
+          );
+        });
+        setFresh(newPosts || missing);
+        if (changed)
+          update((current) =>
+            current.map((p) => {
+              const next = byId.get(p.id);
+              return next ? { ...next, liked: next.liked ?? p.liked } : p;
+            }),
           );
       } catch {
-        /* A failed background check should leave the visible discussion in place. */
+        /* Keep the current conversation during a brief network interruption. */
       } finally {
         checking = false;
       }
     };
-    const timer = setInterval(check, 60000);
+    const timer = setInterval(check, selected ? 20000 : 45000);
     document.addEventListener("visibilitychange", check);
     return () => {
       active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [state, api, posts]);
+  }, [state, api, posts, selected, refreshing]);
   const canPost =
     !!user &&
     (user.is_premium ||
-      user.subscription_tier === "premium" ||
+      (!global && user.subscription_tier === "premium") ||
       (user.class_role === "class_head" && user.class_head_verified));
   const label = global
     ? "Global"
@@ -249,7 +286,8 @@ function Board({
     }
   }
   function posted(post: CommunityPost) {
-    update((rows) => [post, ...rows]);
+    revision.current++;
+    update((rows) => [post, ...rows.filter((row) => row.id !== post.id)]);
     choose("Latest");
     find("");
     notify(global ? "Shared with everyone on Emby" : "Shared with your class");
@@ -311,7 +349,7 @@ function Board({
             </button>
           )}
           <button
-            disabled={busy}
+            disabled={busy || refreshing}
             aria-label="Refresh discussions"
             className="grid size-11 place-items-center rounded-full border bg-card"
             onClick={() => {
@@ -321,7 +359,7 @@ function Board({
           >
             <RefreshCw
               size={17}
-              className={busy ? "motion-safe:animate-spin" : ""}
+              className={busy || refreshing ? "motion-safe:animate-spin" : ""}
             />
           </button>
         </div>
@@ -572,13 +610,14 @@ function Board({
                   saved={saved.includes(p.id)}
                   bookmark={() => bookmark(p.id)}
                   file={files.find((f) => f.id === p.slide)}
-                  change={(next) =>
+                  change={(apply) => {
+                    revision.current++;
                     update((rows) =>
-                      next
-                        ? rows.map((r) => (r.id === p.id ? next : r))
-                        : rows.filter((r) => r.id !== p.id),
-                    )
-                  }
+                      rows.flatMap((row) =>
+                        row.id !== p.id ? [row] : (apply(row) ?? []),
+                      ),
+                    );
+                  }}
                 />
               ))}
               {global && !selected && batch > 0 && filtered.length <= limit && (
@@ -593,7 +632,12 @@ function Board({
                         batch - 1,
                         setBatch,
                       );
-                      update((rows) => [...rows, ...past]);
+                      update((rows) => [
+                        ...rows,
+                        ...past.filter(
+                          (old) => !rows.some((row) => row.id === old.id),
+                        ),
+                      ]);
                     } catch {
                       notify("Couldn’t load earlier discussions. Try again.");
                     } finally {

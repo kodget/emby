@@ -32,7 +32,7 @@ type Props = {
   file?: Slide;
   saved: boolean;
   bookmark: () => void;
-  change: (post: CommunityPost | null) => void;
+  change: (apply: (current: CommunityPost) => CommunityPost | null) => void;
 };
 export function Thread({
   post,
@@ -89,16 +89,19 @@ export function Thread({
   }
   async function comment() {
     if (!reply.trim()) return;
-    const row = await api.addComment(post.id, reply.trim());
-    change({
-      ...post,
-      comments_count: post.comments_count + 1,
-      comments: [
-        ...comments,
-        { ...row, user_name: row.user_name || user.full_name },
-      ],
+    const submitted = reply;
+    const row = await api.addComment(post.id, submitted.trim());
+    const comment = { ...row, user_name: row.user_name || user.full_name };
+    change((current) => {
+      const before = current.comments ?? [];
+      if (before.some((c) => c.id === comment.id)) return current;
+      return {
+        ...current,
+        comments_count: current.comments_count + 1,
+        comments: [...before, comment].sort((a, b) => a.id - b.id),
+      };
     });
-    write("");
+    write((value) => (value === submitted ? "" : value));
   }
   return (
     <article
@@ -162,7 +165,7 @@ export function Thread({
                     if (confirm("Delete this post and all its replies?"))
                       void run(async () => {
                         await api.deletePost(post.id);
-                        change(null);
+                        change(() => null);
                       });
                   }}
                 >
@@ -183,11 +186,11 @@ export function Thread({
                   content: draft.trim(),
                   post_type: post.post_type,
                 });
-                change({
-                  ...post,
+                change((current) => ({
+                  ...current,
                   content: row.content,
                   updated_at: row.updated_at,
-                });
+                }));
                 edit(false);
               });
             }}
@@ -263,7 +266,7 @@ export function Thread({
                   if (result.liked) localStorage.setItem(key, "yes");
                   else localStorage.removeItem(key);
                 } catch {}
-                change({ ...post, ...result });
+                change((current) => ({ ...current, ...result }));
               })
             }
           >

@@ -1526,15 +1526,23 @@ function feedApi(audience: CommunityAudience) {
   const shared = audience === "global";
   const root = shared ? "/api/student/global" : "/api/community/";
   const config = shared ? { baseURL: "" } : {};
-  const action = (id:number,verb="")=>shared ? root+"/"+id+(verb?"/"+verb:"") : root+id+"/"+(verb?verb+"/":"");
+  const action = (id: number, verb = "") => shared
+    ? root + "/" + id + (verb ? "/" + verb : "")
+    : root + id + "/" + (verb ? verb + "/" : "");
   return {
-    getPosts: async (post?:number, page?:number, meta?:(n:number)=>void): Promise<CommunityPost[]> => {
-      const response = await api.get(root, shared?{...config,params:{post:post||undefined,page}}:config);
+    getPosts: async (
+      post?: number,
+      page?: number,
+      meta?: (page: number, firstId: number) => void,
+    ): Promise<CommunityPost[]> => {
+      const response = await api.get(root, shared
+        ? { ...config, params: { post: post || undefined, page } }
+        : config);
       const rows: CommunityPost[] = shared ? response.data.posts : response.data;
-      if(shared)meta?.(response.data.page);
-      if (!Array.isArray(rows) || rows.some(post => Boolean(post.is_global) !== (audience === "global"))) {
+      if (!Array.isArray(rows) || rows.some(row => Boolean(row.is_global) !== shared)) {
         throw new Error("Unexpected community audience");
       }
+      if (shared) meta?.(response.data.page, response.data.firstId ?? 1);
       return rows;
     },
 

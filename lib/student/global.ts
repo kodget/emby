@@ -6,6 +6,7 @@ type Stored = CommunityPost & { reactions: number[] };
 type Group = { next: number; posts: Stored[] };
 const size = 50;
 const batch = (id: number) => Math.floor((id - 1) / size);
+const firstIdOnPage = (page: number) => page * size + 1;
 const path = (n: number) => "discussions/posts-" + n;
 function view({ reactions, ...post }: Stored, user: number) {
   return {
@@ -48,9 +49,11 @@ export async function globalFeed(
   search: URLSearchParams,
 ) {
   const uid = user.user_id;
-  const name = (user.full_name || user.username || "Medical student")
-    .trim()
-    .slice(0, 90);
+  const name =
+    [user.full_name, user.username]
+      .find((s) => s?.trim() && !s.includes("@"))
+      ?.trim()
+      .slice(0, 90) || "Medical student";
   const pro =
     user.is_premium === true ||
     (user.class_role === "class_head" && user.class_head_verified);
@@ -60,13 +63,32 @@ export async function globalFeed(
     check(!route.length);
     const latest =
       (await read<{ page: number }>("discussions/latest"))?.data.page ?? 0;
-    const n = search.has("post")
-      ? batch(Number(search.get("post")))
-      : Number(search.get("page") ?? latest);
+    const post = search.has("post") ? Number(search.get("post")) : undefined;
+    if (post !== undefined) {
+      check(Number.isSafeInteger(post) && post > 0);
+      const n = batch(post);
+      const row =
+        n > latest
+          ? undefined
+          : (await read<Group>(path(n)))?.data.posts.find((p) => p.id === post);
+      return { posts: row ? [view(row, uid)] : [], page: n };
+    }
+    let n = Number(search.get("page") ?? latest);
     check(Number.isSafeInteger(n) && n >= 0 && n <= latest);
-    const page = await read<Group>(path(n));
-    const rows = page?.data.posts || [];
-    return { posts: rows.map((row) => view(row, uid)), page: n };
+    // Don't let a rollover from post 50 to 51 leave just one post in the feed.
+    // Keep each request bounded, even if a whole batch was deleted.
+    const rows: Stored[] = [];
+    for (let reads = 0; reads < 2; reads++) {
+      const page = await read<Group>(path(n));
+      rows.push(...(page?.data.posts || []));
+      if (!n || rows.length >= 12 || reads === 1) break;
+      n--;
+    }
+    return {
+      posts: rows.map((row) => view(row, uid)),
+      page: n,
+      firstId: firstIdOnPage(n),
+    };
   }
   check(
     !("slide" in input || "deck" in input || "attachment" in input),
