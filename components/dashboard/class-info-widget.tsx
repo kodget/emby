@@ -52,11 +52,11 @@ export function ClassInfoWidget() {
         <p className="mb-4 text-sm text-muted-foreground">
           {profile?.class_role === "class_head"
             ? "Your class will be created after verification"
-            : "Join a class to connect with classmates"}
+            : "Enter your class code when you have it. Your personal documents stay private."}
         </p>
         {profile?.class_role !== "class_head" && (
           <button
-            onClick={() => router.push("/onboarding")}
+            onClick={() => router.push("/class")}
             className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--primary)_60%,transparent)] transition-colors hover:bg-primary/90"
           >
             Join Class

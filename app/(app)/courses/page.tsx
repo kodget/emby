@@ -1,4 +1,5 @@
 "use client";
+import { SoloStudy, useSoloStudy } from "@/components/personal/entry";
 
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -137,5 +138,6 @@ function CourseLibrary() {
 }
 
 export default function CoursesPage() {
+  if(useSoloStudy()) return <SoloStudy mode="read"/>;
   return <Suspense fallback={loading}><CourseLibrary /></Suspense>;
 }

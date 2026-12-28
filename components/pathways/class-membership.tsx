@@ -48,6 +48,7 @@ export function ClassMembership({ profile }: { profile: UserProfile }) {
           any upload permissions.
         </p>
       )}
+      <p className="mb-3 text-sm text-muted-foreground">Your personal files and flashcards stay in Documents when you join.</p>
       <form
         className="max-w-md space-y-3"
         onSubmit={(e) => {

@@ -55,6 +55,7 @@ export function TodaySessionCard() {
   return ready ? <StudyDay key={key} /> : null;
 }
 function StudyDay() {
+  const solo = !getStoredProfile()?.class_group;
   const [announcement, announce] = useState<Announcement>();
   const { exams, today } = useExams();
   const [courses, showCourses] = useState<
@@ -147,17 +148,16 @@ function StudyDay() {
           <StudyCalendar compact exams={exams} />
         </div>
         <div className="min-w-0">
-          <h2 className="font-display text-2xl font-bold">Guided study</h2>
+          <h2 className="font-display text-2xl font-bold">{solo ? "Study your own files" : "Guided study"}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Read a lecture, review flashcards and practise questions in one
-            session.
+            {solo ? "Choose a file in Documents to read, make flashcards or practise without a class code." : "Read a lecture, review flashcards and practise questions in one session."}
           </p>
           <Link
-            href="/session"
+            href={solo ? "/decks" : "/session"}
             className="my-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-white"
           >
             <Play size={15} />
-            Start guided session
+            {solo ? "Open Documents" : "Start guided session"}
           </Link>
 
           {!!courses.length && (

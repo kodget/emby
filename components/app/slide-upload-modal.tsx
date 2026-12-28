@@ -237,6 +237,7 @@ export function SlideUploadModal() {
                     : "Restricted"}
                 </p>
                 <h2 className="mt-0.5 font-serif text-xl">Upload Slides</h2>
+                {canUpload && <p className="mt-1 text-sm text-muted-foreground">These slides go to your whole class. For private files, use Documents.</p>}
                 {subject && (
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {subject.title}
@@ -265,11 +266,10 @@ export function SlideUploadModal() {
                 </span>
                 <div>
                   <p className="font-serif text-lg">
-                    Only uploaders can add files
+                    Only authorised uploaders can add class files
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Ask your class rep to upload the slides or past questions,
-                    or to grant you upload access.
+                    Use Documents to study privately, or ask your class head to share files with your class.
                   </p>
                 </div>
               </div>

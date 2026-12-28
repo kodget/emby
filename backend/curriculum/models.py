@@ -1629,3 +1629,19 @@ class BattleAnswer(models.Model):
 
     def __str__(self):
         return f"{self.participant.user.username} Q{self.question_index} ({self.points} pts)"
+
+
+class PersonalDocument(models.Model):
+    """Private original, deliberately outside every class, topic and search index."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='personal_documents')
+    title = models.CharField(max_length=200)
+    file_type = models.CharField(max_length=4)
+    size = models.PositiveIntegerField()
+    public_id = models.CharField(max_length=512, unique=True)
+    pages = models.PositiveIntegerField()
+    page = models.PositiveIntegerField(default=1)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated']

@@ -184,6 +184,7 @@ api.interceptors.response.use(
 
 // Auth Types - CORRECTED to match backend serializer
 export type UserProfile = Partial<StudyPath> & {
+  personal_documents?: boolean;
   id: number;
   user_id: number;
   username: string;

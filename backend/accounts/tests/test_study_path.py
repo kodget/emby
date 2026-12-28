@@ -37,3 +37,35 @@ class StudyPathTests(TestCase):
                      dict(self.path, study_stage='unknown'), dict(self.path, on_posting=None)):
             self.assertEqual(self.patch(data).status_code, 400)
         self.assertIsNone(self.patch({'first_name': 'Victor'}).data['user']['on_posting'])
+
+    def test_solo_student_can_join_later_without_acquiring_upload_rights(self):
+        from accounts.models import ClassGroup, School
+        from accounts.onboarding import join_student_class
+        from accounts.permissions import can_upload_slides
+        from curriculum.class_access import visible
+        from curriculum.models import Flashcard, Subject, ScheduleItem
+        group = ClassGroup.objects.create(school=School.objects.create(name='School'), set_name='Year 3', code='ABC123')
+        course = Subject.objects.create(id='personal-test', name='Medicine', class_group=group)
+        data = dict(self.path, school_name='School', set_name='Year 3', class_role='student')
+        form = OnboardingSubmitSerializer(data=data)
+        self.assertTrue(form.is_valid(), form.errors)
+        profile, _ = complete_onboarding(self.user.pk, form.validated_data)
+        self.assertTrue(profile.can_access_app)
+        self.assertIsNone(profile.class_group_id)
+        self.assertFalse(can_upload_slides(profile))
+        other = User.objects.create_user('another-student')
+        for user in [other, self.user]:
+            Flashcard.objects.create(user=user, front='Personal', back='Answer')
+            ScheduleItem.objects.create(user=user, title='Review', activity_type='quiz', scheduled_date='2026-01-01')
+        Flashcard.objects.create(user=self.user, subject=course, front='Class', back='Answer')
+        self.user.refresh_from_db()
+        self.assertFalse(visible(Subject, self.user).exists())
+        self.assertEqual(list(visible(Flashcard, self.user).values_list('front', flat=True)), ['Personal'])
+        self.assertEqual(visible(ScheduleItem, self.user).count(), 1)
+        join_student_class(self.user.pk, group.code)
+        self.user.refresh_from_db()
+        self.assertFalse(can_upload_slides(self.user.profile))
+        self.assertEqual(visible(Subject, self.user).get(), course)
+        self.assertEqual(visible(Flashcard, self.user).count(), 2)
+        self.assertFalse(OnboardingSubmitSerializer(data=dict(data, class_code=group.code,
+                                                             class_role='material_uploader')).is_valid())

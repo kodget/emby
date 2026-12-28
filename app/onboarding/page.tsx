@@ -28,7 +28,7 @@ const roles = [
     value: "student",
     title: "Student",
     description:
-      "Access course materials, track progress, and study with your classmates",
+      "Study with your own slides or join your class with a code.",
     icon: GraduationCap,
   },
 
@@ -38,12 +38,6 @@ const roles = [
     description:
       "Manage your class, make announcements, and get full premium access",
     icon: studyIcons.class,
-  },
-  {
-    value: "material_uploader",
-    title: "Material Uploader",
-    description: "Upload and share study materials with your classmates",
-    icon: studyIcons.upload,
   },
 ];
 
@@ -132,14 +126,18 @@ export default function OnboardingPage() {
         setError("Please enter your set name");
         return;
       }
-      if (role !== "class_head") {
-        if (!classCode.trim()) {
-          setError("Please enter the class code from your class head");
+      if (role === "student" && classCode) {
+        if (classCode.length !== 6) {
+          setError("Enter the full six-character code or clear the field to join later.");
           return;
         }
         setLoading(true);
         try {
-          await onboardingApi.validateClassCode(classCode.trim().toUpperCase());
+          const result = await onboardingApi.validateClassCode(classCode);
+          if (!result.valid) {
+            setError("Check your class code or clear the field to join later.");
+            return;
+          }
         } catch (err: any) {
           setError(err.response?.data?.error || "Invalid class code");
           setLoading(false);
@@ -194,11 +192,11 @@ export default function OnboardingPage() {
 
       const data: Parameters<typeof onboardingApi.submitOnboarding>[0] = {
         ...studyPath,
-        class_role: role as "student" | "class_head" | "material_uploader",
+        class_role: role as "student" | "class_head",
         school_name: schoolName,
         set_name: setName,
         class_code:
-          role === "class_head" ? undefined : classCode.trim().toUpperCase(),
+          role === "student" && classCode ? classCode : undefined,
         subscription_tier: subscriptionTier as any,
         responses: responsesArray,
       };
@@ -332,7 +330,7 @@ export default function OnboardingPage() {
                     return (
                       <button
                         key={roleOption.value}
-                        onClick={() => setRole(roleOption.value)}
+                        onClick={() => { setRole(roleOption.value); if (roleOption.value === "class_head") setClassCode(""); }}
                         className={`relative p-6 rounded-lg border-2 text-left transition-all ${
                           role === roleOption.value
                             ? "border-primary bg-primary/5"
@@ -368,7 +366,7 @@ export default function OnboardingPage() {
                     School & Class Information
                   </h2>
                   <p className="text-muted-foreground">
-                    Help us connect you with your classmates
+                    {role === "student" ? "You can start studying without a class code." : "Tell us which class you represent."}
                   </p>
                 </div>
 
@@ -395,10 +393,10 @@ export default function OnboardingPage() {
 
                   {role !== "class_head" && (
                     <div className="space-y-2">
-                      <Label htmlFor="classCode">Class Code</Label>
+                      <Label htmlFor="classCode">Class code (optional)</Label>
                       <Input
                         id="classCode"
-                        placeholder="6-digit code from your class head"
+                        placeholder="Enter your class code to join now"
                         value={classCode}
                         onChange={(e) =>
                           setClassCode(e.target.value.trim().toUpperCase())
@@ -406,11 +404,16 @@ export default function OnboardingPage() {
                         maxLength={6}
                       />
                       <p className="text-xs text-muted-foreground">
-                        Get this code from your class head to join your class
+                        Leave this blank to study on your own. You can join later from My class. Your personal documents will stay private.
                       </p>
                     </div>
                   )}
 
+                  {role === "student" && classCode && (
+                    <Button variant="outline" type="button" onClick={() => {setClassCode(""); setError("");}}>
+                      Clear code and join later
+                    </Button>
+                  )}
                   {role === "class_head" && (
                     <Alert>
                       <AlertDescription>

@@ -39,9 +39,13 @@ def visible(model, user):
     if model.__name__ == 'SpotStation' and content_admin(user):
         return qs
     group = member_class(user)
-    if group is None:
-        return qs.none()
     name = model.__name__
+    # Unlinked personal study records remain available before joining. Each
+    # non-null class relation below must still pass the normal visibility rules.
+    if not user or not user.is_authenticated or not user.is_active:
+        return qs.none()
+    if group is None and name not in {'Flashcard', 'ScheduleItem'}:
+        return qs.none()
     if name == 'SpotStation':
         from .models import Subject, Block
         subjects, blocks = visible(Subject, user), visible(Block, user)

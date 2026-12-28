@@ -78,6 +78,13 @@ export function AppTopbar() {
             </motion.button>
           )}
 
+          {mounted && !canUpload && (
+            <Link href="/decks" className="hidden min-h-11 items-center gap-1.5 rounded-full border bg-card px-3 text-xs font-semibold md:inline-flex" aria-label="Add a personal document">
+              <StudyIcon name="upload" size={20} />
+              <span className="hidden xl:inline">My documents</span>
+            </Link>
+          )}
+
           {/* Streak pill */}
           {mounted && (
             <Link
