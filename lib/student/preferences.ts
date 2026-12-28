@@ -21,6 +21,7 @@ export type Preferences = {
   challenge: keyof typeof challenges | "";
   delay: "rarely" | "sometimes" | "often" | "";
   reminders: "yes" | "no" | "";
+  followUps?: boolean;
   time: string;
   minutes: number;
   interests: Interest[];
@@ -43,8 +44,9 @@ export function preferences(data: Partial<Preferences> | null): Preferences {
         ? p.delay
         : "",
     reminders: p.reminders === "yes" ? "yes" : p.reminders === "no" ? "no" : "",
+    followUps: p.followUps !== false,
     time:
-      p.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)
+      typeof p.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)
         ? p.time
         : defaults.time,
     minutes:
@@ -66,10 +68,23 @@ export function reminderTimes(p: Preferences) {
   if (p.reminders !== "yes") return [];
   const [h, m] = p.time.split(":").map(Number);
   const offsets =
-    p.delay === "often" ? [0, 30, 90] : p.delay === "sometimes" ? [0, 60] : [0];
+    p.followUps === false
+      ? [0]
+      : p.delay === "often"
+        ? [0, 30, 90]
+        : p.delay === "sometimes"
+          ? [0, 60]
+          : [0];
   return offsets
     .map((n) => h * 60 + m + n)
     .filter((n) => n < 1440 && (n === h * 60 + m || n < 22 * 60));
+}
+export function studyInProgress(path: string) {
+  return (
+    /^\/(read|session|flashcards\/study|quiz\/attempt|quiz\/mock|battles|integrated-cases|histology|steeplechase|microscopy|pathology-pots)(\/|$)/.test(
+      path,
+    ) || /^\/decks\/[^/]+/.test(path)
+  );
 }
 export function recommendation(p: Preferences) {
   const length = p.minutes || 25;

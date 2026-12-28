@@ -51,7 +51,7 @@ test("Global requires verified identity, isolates class files and retains concur
 });
 test("preferences stay per account and only schedule reminders when asked", async () => {
   const { request, load } = harness();
-  const { reminderTimes } = load("lib/student/preferences");
+  const { reminderTimes, studyInProgress } = load("lib/student/preferences");
   const p = await request(1, "habits", "PUT", {
     minutes: 25,
     delay: "often",
@@ -60,6 +60,20 @@ test("preferences stay per account and only schedule reminders when asked", asyn
     time: "21:00",
   });
   assert.deepEqual(reminderTimes(p), []);
+  assert.deepEqual(
+    reminderTimes({ ...p, reminders: "yes", followUps: false }),
+    [1260],
+  );
+  for (const path of [
+    "/read/lecture/1",
+    "/flashcards/study",
+    "/decks/personal/12",
+    "/quiz/attempt/1",
+    "/session",
+  ])
+    assert.equal(studyInProgress(path), true);
+  for (const path of ["/decks", "/study-plan", "/quiz/history", "/community"])
+    assert.equal(studyInProgress(path), false);
   assert.equal((await request(2, "habits")).minutes, 0);
   assert.deepEqual((await request(1, "habits")).interests, ["music"]);
   assert.deepEqual(reminderTimes({ ...p, reminders: "yes" }), [1260, 1290]);

@@ -72,6 +72,7 @@ api.interceptors.response.use(
       response.config.method === "post" &&
       (url.endsWith("/api/progress/update_progress/") ||
         url.endsWith("/api/study-time/log/") ||
+        /\/api\/flashcards\/[^/]+\/review\/$/.test(url) ||
         /\/api\/quiz-attempts\/[^/]+\/submit\/$/.test(url) ||
         /\/api\/schedule\/[^/]+\/complete\/$/.test(url) ||
         /\/api\/learning\/practice\/[^/]+\/complete\/$/.test(url) ||
