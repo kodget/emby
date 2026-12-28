@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { getStoredProfile } from "@/lib/guards";
 import { interests, type Interest } from "@/lib/student/preferences";
@@ -349,38 +350,24 @@ function Board({
   }
   if (!global && !getStoredProfile()?.class_group)
     return (
-      <div className="mx-auto max-w-lg space-y-4 p-6">
-        <h1 className="text-2xl font-bold">My class</h1>
-        <p>
-          Join your class to see its discussions. You can use Global without a
-          class code.
-        </p>
-        <Link className="block text-primary" href="/class">
-          Join my class
-        </Link>
-        <Link className="block text-primary" href="/community?feed=global">
-          Open Global
-        </Link>
+      <div className="workspace-page space-y-5">
+        <WorkspaceHeader symbol={MessagesSquare} title="My class"
+          description="Join your class to see its discussions. You can use Global without a class code." />
+        <div className="flex flex-wrap gap-3">
+          <Link className="workspace-action" href="/class">Join my class</Link>
+          <Link className="workspace-action" data-secondary href="/community?feed=global">Open Global</Link>
+        </div>
       </div>
     );
   const busy = state === "loading";
   return (
-    <div className="mx-auto w-full max-w-[1100px] space-y-3 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-7">
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="hidden size-12 shrink-0 place-items-center rounded-2xl bg-lilac text-primary sm:grid">
-            <MessagesSquare />
-          </span>
-          <div className="min-w-0">
-            <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              Community
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {global ? "Discussions across medical schools" : label}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 gap-1">
+    <div className="workspace-page space-y-3 sm:space-y-5">
+      <WorkspaceHeader
+        title="Community"
+        symbol={MessagesSquare}
+        description={global ? "Discussions across medical schools" : label}
+        compactActions
+        action={<>
           {!selected && (
             <button
               aria-label="Search discussions"
@@ -390,7 +377,7 @@ function Board({
                 find("");
                 requestAnimationFrame(() => input.current?.focus());
               }}
-              className="grid size-11 place-items-center rounded-full border bg-card"
+              className="grid size-11 place-items-center rounded-xl bg-card hover:text-primary"
             >
               <Search size={19} />
             </button>
@@ -398,7 +385,7 @@ function Board({
           <button
             disabled={busy || refreshing}
             aria-label="Refresh discussions"
-            className="grid size-11 place-items-center rounded-full border bg-card"
+            className="grid size-11 place-items-center rounded-xl bg-card hover:text-primary"
             onClick={() => {
               request((n) => n + 1);
               notify("");
@@ -409,8 +396,8 @@ function Board({
               className={busy || refreshing ? "motion-safe:animate-spin" : ""}
             />
           </button>
-        </div>
-      </header>
+        </>}
+      />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-3 sm:space-y-4">
           <nav
@@ -581,7 +568,7 @@ function Board({
                       </button>
                     ))}
                     <button
-                      className="ml-auto grid size-11 place-items-center rounded-full border bg-card aria-expanded:bg-lilac sm:hidden"
+                      className="ml-auto grid size-11 place-items-center rounded-xl bg-card hover:text-primary aria-expanded:bg-lilac sm:hidden"
                       aria-label={allFilters ? "Fewer filters" : "More filters"}
                       aria-expanded={allFilters}
                       onClick={() => expandFilters(!allFilters)}

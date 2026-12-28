@@ -133,7 +133,7 @@ export function CreateFlashcardModal({
     >
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button id="create-flashcard-btn" className="press gap-2 rounded-full">
+          <Button id="create-flashcard-btn" className="press gap-2">
             <Plus className="size-4" />
             New flashcard
           </Button>
@@ -246,14 +246,14 @@ export function CreateFlashcardModal({
           {error && <p className="text-sm text-destructive">{error}</p>}
 
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-full">
+            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl">
               Cancel
             </Button>
             <Button
               id="create-flashcard-submit"
               disabled={loading}
               onClick={handleCreate}
-              className="press rounded-full"
+              className="press"
             >
               {loading ? "Creating…" : "Create flashcard"}
             </Button>

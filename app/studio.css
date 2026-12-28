@@ -160,8 +160,8 @@
   .workspace-header[data-compact-actions] p { grid-column: 1 / -1; }
 }
 @container workspace (max-width: 23rem) {
-  .workspace-header[data-compact-actions] .workspace-symbol { display: none; }
-  .workspace-header[data-compact-actions] h1 { grid-column: 1 / 3; }
+  .workspace-header[data-compact-actions] .workspace-symbol { width: 2rem; height: 2rem; margin-right: .5rem; }
+  .workspace-header[data-compact-actions] h1 { font-size: clamp(1.125rem, 6.6cqi, 1.5rem); }
   .workspace-header[data-compact-actions] .workspace-actions { gap: .25rem; }
   .workspace-mascot { width: 2.75rem; }
 }
@@ -178,7 +178,7 @@
   border-radius: var(--control-radius);
 }
 @media (max-width: 767px) {
-  .workspace-page :where(input, select, textarea):not([type=checkbox],[type=radio],[type=range],[type=file]) { font-size: max(1rem, 16px); }
+  .workspace-page :where(input, select, textarea):not([type=checkbox],[type=radio],[type=range],[type=file]) { font-size: 1rem; }
 }
 .studio-app .card-3d { border: 1px solid var(--border); border-radius: var(--panel-radius); background-image: none; background-color: var(--card); box-shadow: var(--panel-shadow); }
 .studio-app .card-3d-hover:hover { border-color: #7863bc60; box-shadow: 0 9px 28px -20px #4d3b7940; }
@@ -218,3 +218,14 @@
 .auth-form-area button[type=submit] { min-height: 48px; border-radius: var(--control-radius); background: var(--primary); color: var(--primary-foreground); }
 .auth-notebook { max-width: 420px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); overflow: hidden; }
 @media (min-width: 1024px) { .auth-studio { grid-template-columns: 1fr 1fr; } .auth-story { display: flex; flex-direction: column; padding: 36px clamp(32px, 5vw, 72px); background: var(--emby-lilac); border-right: 1px solid var(--border); } .auth-form-area { padding: 56px; } }
+
+.workspace-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 44px; padding: .625rem 1rem; max-width: 100%; overflow-wrap: anywhere;
+  border-radius: var(--control-radius); background: var(--primary); color: var(--primary-foreground);
+  font-size: .875rem; line-height: 1.4; font-weight: 700; text-align: center;
+}
+.workspace-action[data-secondary] { background: var(--card); color: var(--primary); }
+.workspace-action svg { flex-shrink: 0; }
+.workspace-action:hover { background: #463bbc; }
+.workspace-action[data-secondary]:hover { background: var(--emby-paper); }

@@ -1,4 +1,6 @@
 "use client";
+import { CalendarPlus } from "lucide-react";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useState } from "react";
 import { StudyCalendar } from "@/components/dashboard/study-calendar";
 import { useExams } from "@/components/dashboard/today-session-card";
@@ -10,21 +12,12 @@ export default function StudyPlanPage() {
   const { exams } = useExams();
   const dispatch = useAppDispatch();
   return (
-    <div className="mx-auto max-w-7xl px-2 py-5 sm:px-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-2">
-        <div>
-          <h1 className="font-display text-3xl font-bold">Study plan</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Select a day to see your sessions or add time to study.
-          </p>
-        </div>
-        <button
-          className="min-h-11 rounded-full bg-lilac px-4 text-sm font-bold"
-          onClick={() => open(true)}
-        >
-          Plan for an exam
-        </button>
-      </div>
+    <div className="workspace-page space-y-5">
+      <WorkspaceHeader symbol="calendar" title="Study plan" description="Choose a day to view or add a study session."
+        action={<button className="workspace-action" onClick={() => open(true)}>
+          <CalendarPlus size={18} aria-hidden="true" />Plan for an exam
+        </button>}
+      />
       <StudyCalendar exams={exams} />
       <StudyPlannerWizard
         isOpen={wizard}

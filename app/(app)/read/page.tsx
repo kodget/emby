@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FileText, Sparkles, Loader2, Clock } from "lucide-react";
@@ -118,17 +119,11 @@ export default function ReaderPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
-      {/* Subject Selection */}
-      <section className="rounded-3xl border border-border bg-card p-6 text-center">
+    <div className="workspace-page space-y-5">
+      <WorkspaceHeader symbol="read" title="What do you want to read today?"
+        description="Choose a subject to find your slides and other materials." />
+      <section className="rounded-2xl border bg-card p-5 text-center">
         <div className="mx-auto max-w-2xl">
-          <h1 className="font-serif text-3xl leading-tight tracking-tight md:text-4xl">
-            What do you want to read today?
-          </h1>
-          <p className="mt-3 text-muted-foreground">
-            Choose a subject to explore available slides and materials.
-          </p>
-
           {loading ? (
             <div className="mt-8 flex items-center justify-center gap-2 text-muted-foreground">
               <Loader2 className="size-5 animate-spin" />

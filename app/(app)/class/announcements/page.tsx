@@ -1,5 +1,7 @@
 "use client";
 
+import { Megaphone } from "lucide-react";
+import { AxoLoader } from "@/components/brand/axo";
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -85,12 +87,7 @@ export default function AnnouncementsPage() {
   if (loading) {
     return (
       <AuthGuard>
-        <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 flex items-center justify-center">
-          <div className="text-center">
-            <div className="w-16 h-16 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading announcements...</p>
-          </div>
-        </div>
+        <AxoLoader label="Loading announcements…" />
       </AuthGuard>
     );
   }
@@ -102,27 +99,20 @@ export default function AnnouncementsPage() {
       <div className="workspace-page">
         <div>
           {/* Header */}
-          <WorkspaceHeader symbol="class" divider="announcement" className="mb-6" title="Announcements" description={profile?.set_name || "Updates from your class heads."} action={isHead && <button onClick={handleCreate} className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-white"><Plus className="size-4" />New Announcement</button>} />
+          <WorkspaceHeader symbol={Megaphone} divider="announcement" className="mb-6" title="Announcements" description={profile?.set_name || "Updates from your class heads."} action={isHead && <button onClick={handleCreate} className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-white"><Plus className="size-4" />New Announcement</button>} />
 
           {/* Announcements List */}
           {announcements.length === 0 ? (
-            <div className="workspace-empty">
-              <studyIcons.calendar className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">No Announcements Yet</h2>
-              <p className="text-gray-600">
-                {isHead
-                  ? "Create your first announcement to keep your class informed"
-                  : "Check back later for updates from your class head"}
-              </p>
-            </div>
+            <WorkspaceEmpty icon={Megaphone} title="No announcements yet"
+              description={isHead ? "Post an update for everyone in your class." : "Updates from your class head will appear here."} />
           ) : (
             <div className="space-y-4">
               {announcements.map((announcement) => (
                 <div key={announcement.id} id={`announcement-${announcement.id}`} className="bg-card border border-border rounded-xl p-6">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
-                      <h3 className="text-xl font-bold text-gray-900 mb-2">{announcement.title}</h3>
-                      <div className="flex items-center gap-4 text-sm text-gray-600">
+                      <h3 className="text-xl font-bold text-foreground mb-2">{announcement.title}</h3>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4" />
                           <span>{announcement.created_by_name}</span>
@@ -150,7 +140,7 @@ export default function AnnouncementsPage() {
                       </div>
                     )}
                   </div>
-                  <p className="text-gray-700 whitespace-pre-wrap">{announcement.content}</p>
+                  <p className="text-foreground whitespace-pre-wrap">{announcement.content}</p>
                 </div>
               ))}
             </div>
@@ -161,29 +151,29 @@ export default function AnnouncementsPage() {
       {/* Create/Edit Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">
+          <div className="bg-card rounded-2xl shadow-xl max-w-2xl w-full p-5 sm:p-7 max-h-[90dvh] overflow-y-auto">
+            <h2 className="text-2xl font-bold text-foreground mb-6">
               {editingId ? "Edit Announcement" : "New Announcement"}
             </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
+                <label className="block text-sm font-medium text-foreground mb-2">Title</label>
                 <input
                   type="text"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   required
                   placeholder="Announcement title"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Content</label>
+                <label className="block text-sm font-medium text-foreground mb-2">Content</label>
                 <textarea
                   value={formData.content}
                   onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                   rows={6}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   required
                   placeholder="Write your announcement here..."
                 />
@@ -192,14 +182,14 @@ export default function AnnouncementsPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 px-6 py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 transition-colors disabled:opacity-50"
+                  className="flex-1 px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
                 >
                   {submitting ? "Saving..." : editingId ? "Update" : "Create"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="flex-1 px-6 py-3 bg-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-400 transition-colors"
+                  className="flex-1 px-6 py-3 bg-gray-300 text-foreground rounded-lg font-semibold hover:bg-gray-400 transition-colors"
                 >
                   Cancel
                 </button>

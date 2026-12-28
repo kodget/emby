@@ -1,9 +1,9 @@
 "use client";
 
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, Pencil, Trash2, RotateCcw } from "lucide-react";
+import { Pencil, Trash2, RotateCcw } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { flashcardApi, type Flashcard } from "@/lib/api";
 import { loadCurriculum, type SubjectId, type BlockId, type Subject } from "@/lib/curriculum";
@@ -130,23 +130,10 @@ function ManageFlashcardsContent() {
   };
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <div className="px-6 pt-8 pb-6 max-w-4xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/flashcards"
-              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors text-sm"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">Manage Flashcards</h1>
-              <p className="text-muted-foreground text-sm">{count} flashcard{count === 1 ? "" : "s"} total</p>
-            </div>
-          </div>
+    <div className="workspace-page space-y-5">
+      <WorkspaceHeader symbol="flashcards" back={{href:"/flashcards", label:"Back to flashcards"}}
+        title="Manage flashcards" description={`${count} flashcard${count === 1 ? "" : "s"} total`}
+        action={
           <CreateFlashcardModal
             open={createOpen}
             onOpenChange={setCreateOpen}
@@ -156,10 +143,9 @@ function ManageFlashcardsContent() {
               setCreateOpen(false);
             }}
           />
-        </div>
-      </div>
-
-      <div className="px-6 pb-8 max-w-4xl mx-auto space-y-5">
+        }
+      />
+      <div className="space-y-5">
         {/* Search */}
         <div className="relative">
           <studyIcons.search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

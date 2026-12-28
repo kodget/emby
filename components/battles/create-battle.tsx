@@ -1,9 +1,9 @@
 "use client";
 
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useState, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, Loader2, Plus, Trophy, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,12 +77,9 @@ export function CreateBattle() {
   };
 
   return (
-    <form onSubmit={handleCreate} className="mx-auto max-w-3xl space-y-6 pb-12">
-      <Button variant="ghost" asChild><Link href="/battles"><ArrowLeft className="mr-2 size-4" /> Brain Battles</Link></Button>
-      <div className="rounded-3xl bg-[#201944] p-6 text-white">
-        <h1 className="flex items-center gap-2 text-3xl font-bold"><Trophy className="size-8 text-[#cdff64]" /> Host a Brain Battle</h1>
-        <p className="mt-2 text-white/85">You’ll get a code to share with your classmates before the first question appears.</p>
-      </div>
+    <form onSubmit={handleCreate} className="space-y-5">
+      <WorkspaceHeader back={{href:"/battles", label:"Back to Brain Battles"}} symbol="battle"
+        title="Host a Brain Battle" description="You’ll get a code to share with classmates before the first question." />
       <fieldset disabled={isSubmitting} className="space-y-6 rounded-2xl border bg-card p-5 sm:p-7">
         <div className="space-y-2"><Label htmlFor="battle-title">Battle title</Label><Input id="battle-title" value={title} onChange={e => setTitle(e.target.value)} maxLength={200} required placeholder="Friday anatomy showdown" /></div>
         <div className="space-y-2"><Label htmlFor="battle-source">Questions</Label><select id="battle-source" className={selectStyle} value={source} onChange={e => setSource(e.target.value)}><option value="manual">Write my own questions — no AI credits</option><option value="ai">Generate with AI — uses AI credits</option></select></div>

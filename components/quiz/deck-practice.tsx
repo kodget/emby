@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -197,15 +198,15 @@ export function DeckPractice({
     select(next);
   }
   return (
-    <section className="workspace-page space-y-5">
-      <Button variant="ghost" onClick={onBack} disabled={busy}>
-        ←{" "}
+    <section className={onCreated ? "space-y-4" : "workspace-page space-y-5"}>
+      <button className="workspace-back" onClick={onBack} disabled={busy}>
+        <ArrowLeft size={17} aria-hidden="true" />
         {onCreated
           ? "Back to quiz"
           : session
             ? "Back to session"
             : "Back to practice"}
-      </Button>
+      </button>
       {!onCreated && (
         <WorkspaceHeader
           symbol="quiz"

@@ -20,7 +20,7 @@ const tabs = [
   {
     label: "Practice",
     href: "/quiz",
-    match: /^\/(quiz|steeplechase|histology)/,
+    match: /^\/(quiz|session|steeplechase|histology)/,
   },
   { label: "Flashcards", href: "/flashcards", match: /^\/flashcards/ },
   { label: "Community", href: "/community", match: /^\/community/ },
@@ -117,10 +117,11 @@ export function MobileMenu() {
                 <Link
                   href={href}
                   key={href}
+                  aria-current={pathname === href || pathname.startsWith(href + "/") ? "page" : undefined}
                   onClick={() => setOpen(false)}
                   className={cn(
                     "flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-3 text-center text-xs",
-                    pathname === href
+                    pathname === href || pathname.startsWith(href + "/")
                       ? "border-primary/30 bg-primary/5 text-primary"
                       : "border-border bg-muted/30 hover:bg-accent",
                   )}

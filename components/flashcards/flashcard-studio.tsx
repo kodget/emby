@@ -103,7 +103,7 @@ function ClassFlashcards(){
                 <Link
                   href="/flashcards/study"
                   id="start-review-session-btn"
-                  className="press mt-2.5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+                  className="workspace-action mt-3"
                 >
                   <Play className="size-4 fill-current" />
                   Start review

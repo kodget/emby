@@ -121,13 +121,13 @@ export function PracticeArena({
         })}
       </div>
 
-      <Link href="/quiz/assessments" className="mt-5 block rounded-full border border-border bg-card py-3 text-center text-sm font-medium">
+      <Link href="/quiz/assessments" className="mt-5 block rounded-xl border bg-card py-3 text-center text-sm font-semibold hover:border-primary">
         Class assessments
       </Link>
-      <Link href="/quiz/history" className="mt-3 block rounded-full border border-border bg-card py-3 text-center text-sm font-medium">
+      <Link href="/quiz/history" className="mt-3 block rounded-xl border bg-card py-3 text-center text-sm font-semibold hover:border-primary">
         Assessment history
       </Link>
-      <Link href="/quiz/mock" className="mt-3 block rounded-full border border-border bg-card py-3 text-center text-sm font-medium">
+      <Link href="/quiz/mock" className="mt-3 block rounded-xl border bg-card py-3 text-center text-sm font-semibold hover:border-primary">
         Mock exam — course, module or submodule
       </Link>
 

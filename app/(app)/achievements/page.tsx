@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Star, Trophy, Flame, Medal } from "lucide-react";
@@ -8,8 +9,6 @@ import {
   type GamificationProfile,
 } from "@/lib/api";
 import { levelFor, levels, streaks } from "@/lib/study-milestones";
-import { Pattern } from "@/components/brand/pattern";
-import { Axo } from "@/components/brand/axo";
 import { Progress } from "@/components/ui/progress";
 import { useContentSessionKey } from "@/store/hooks";
 
@@ -66,21 +65,12 @@ function Journey() {
   const level = levelFor(xp),
     next = levels.find((l) => l.xp > xp);
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <header className="overflow-hidden rounded-3xl bg-[#201944] text-white">
-        <div className="p-5 sm:p-8">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h1 className="flex items-center gap-2 text-sm font-bold text-[#cdff64]">
-                <Trophy size={20} />
-                Achievements
-              </h1>
-              <h2 className="mt-4 font-display text-3xl font-bold sm:text-5xl">
-                {level.name}
-              </h2>
-            </div>
-            <Axo pose={xp ? "celebrate" : "thinking"} size="md" />
-          </div>
+    <div className="workspace-page space-y-5">
+      <WorkspaceHeader symbol={Trophy} title="Achievements"
+        mascot={xp ? "celebrate" : true}
+        description="See the milestones you’ve reached and how close you are to the next one." />
+      <section className="rounded-2xl bg-foreground p-5 text-white sm:p-6">
+          <h2 className="text-xl font-bold text-highlight">{level.name}</h2>
           <div className="my-3 flex flex-wrap justify-between gap-2">
             <b>{xp.toLocaleString()} XP</b>
             <span>
@@ -91,7 +81,7 @@ function Journey() {
           </div>
           <div className="h-3 overflow-hidden rounded-full bg-white/20">
             <div
-              className="h-full rounded-full bg-[#cdff64]"
+              className="h-full rounded-full bg-highlight"
               style={{
                 width:
                   (next
@@ -100,19 +90,11 @@ function Journey() {
               }}
             />
           </div>
-          <p className="mt-4 text-sm text-white/85">
-            Earn points by answering practice questions correctly and reviewing
-            what you missed.
-          </p>
-          <Link
-            href="/quiz"
-            className="mt-4 inline-block rounded-full bg-white px-5 py-3 text-sm font-bold text-[#201944]"
-          >
-            Practise a topic
-          </Link>
-        </div>
-        <Pattern purpose="practical" scale={128} className="h-3" />
-      </header>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-white/90">Earn points by answering practice questions and reviewing your mistakes.</p>
+            <Link href="/quiz" className="workspace-action" data-secondary>Practise a topic</Link>
+          </div>
+      </section>
       <div className="grid items-start gap-5 md:grid-cols-2">
         <section className="rounded-3xl border bg-card p-5">
           <h2 className="mb-5 text-xl font-semibold">Your study journey</h2>
