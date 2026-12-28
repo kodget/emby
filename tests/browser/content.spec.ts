@@ -67,7 +67,11 @@ async function fixtures(
   await page.routeWebSocket("ws://127.0.0.1:8600/**", () => {});
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname.startsWith("/api/student/global") && await handler?.(route,url))return;
+    if (url.pathname.startsWith("/api/student/")) {
+      if (await handler?.(route,url)) return;
+      if (url.pathname === "/api/student/habits") return route.fulfill({json:{}});
+      return route.fulfill({status:404,json:{}});
+    }
     if (url.origin === new URL(test.info().project.use.baseURL!).origin)
       return route.continue();
     if (url.origin !== "http://127.0.0.1:8600") return route.abort();
@@ -5783,3 +5787,91 @@ test("mobile readers have a single launcher that can rest at either edge", async
  await page.getByRole("button",{name:"More",exact:true}).click();
  await expect(page.getByRole("dialog").getByRole("link",{name:/^(Profile|Search|Settings)$/})).toHaveCount(0);
 });
+
+test("study habits persist, reminders require opt-in and interests lead Global without a class",async({page})=>{
+  await page.setViewportSize({width:320,height:820})
+  const solo={...profile,class_role:"student",class_group:null,class_code:null,school:null}
+  let habits:any={}
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/student/habits"){
+      if(route.request().method()==="PUT")habits=route.request().postDataJSON()
+      await route.fulfill({json:habits});return true
+    }
+    if(url.pathname==="/api/student/global"){
+      await route.fulfill({json:{posts:[],page:0}});return true
+    }
+  },solo as unknown as typeof profile)
+  await page.goto("/settings#study")
+  await page.getByRole("button",{name:"25 min",exact:true}).click()
+  await page.getByRole("button",{name:"I forget what I read"}).click()
+  await page.getByRole("button",{name:"Music",exact:true}).click()
+  await page.getByRole("button",{name:"Often",exact:true}).click()
+  await expect(page.getByLabel("First reminder")).toHaveCount(0)
+  await page.getByRole("button",{name:"Yes, remind me"}).click()
+  await page.getByLabel("First reminder").fill("20:00")
+  await expect(page.getByText(/20:00, 20:30, 21:30/)).toBeVisible()
+  await page.getByRole("button",{name:"Save study preferences"}).click()
+  await expect(page.getByText("Study preferences saved.")).toBeVisible()
+  expect(habits).toMatchObject({minutes:25,challenge:"retaining",interests:["music"],reminders:"yes"})
+  await page.reload()
+  await expect(page.getByLabel("First reminder")).toHaveValue("20:00")
+  await expect(page.getByText("Add to calendar")).toBeVisible()
+  await page.goto("/community")
+  await expect(page.getByLabel("Interest groups").getByRole("button").nth(1)).toHaveText("Music")
+  await expect(page.getByText("Discussions across medical schools")).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+test("medical questions are separate from slide chat and link only the indexed papers",async({page})=>{
+  const sent:unknown[]=[]
+  await page.setViewportSize({width:360,height:780})
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/student/medicine"){
+      sent.push(route.request().postDataJSON())
+      await route.fulfill({json:{answer:"Read the **review** [1].",sources:[{id:"1234",title:"Test review",year:"2024"}]}})
+      return true
+    }
+    if(url.pathname==="/api/ai/chat/")sent.push("slide")
+    return readerResponse(route,url)
+  })
+  await page.goto("/read/anatomy/reader-a")
+  await expect(page.getByAltText("Page 1",{exact:true})).toBeVisible()
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click()
+  await page.getByLabel("Ask Axo about this slide").fill("Private notes")
+  await page.getByRole("button",{name:"Medicine & surgery"}).click()
+  await page.getByLabel("Medical study question").fill("Explain appendicitis")
+  await page.getByLabel("Ask medical question").click()
+  await expect(page.getByRole("link",{name:/Test review/})).toHaveAttribute("href","https://pubmed.ncbi.nlm.nih.gov/1234/")
+  expect(sent).toEqual([{question:"Explain appendicitis"}])
+  await page.getByRole("button",{name:"This slide",exact:true}).click()
+  await expect(page.getByLabel("Ask Axo about this slide")).toHaveValue("Private notes")
+})
+test("phone widget previews the schedule, shares flashcards only by choice and can be revoked",async({page})=>{
+  let reads=0,active=false
+  await page.setViewportSize({width:340,height:800})
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/student/widget"){
+      const method=route.request().method()
+      if(method==="POST")active=!!route.request().postDataJSON().snapshot.flashcard
+      if(method==="DELETE")active=false
+      await route.fulfill({json:{code:active?"example":null,showFact:active}});return true
+    }
+    if(url.pathname==="/api/schedule/"){
+      const next=new Date(Date.now()+86400000).toISOString().slice(0,10)
+      await route.fulfill({json:[{title:"Review last lecture",scheduled_date:next,scheduled_time:"16:00",estimated_minutes:30}]});return true
+    }
+    if(url.pathname==="/api/flashcards/due/"){
+      reads++
+      await route.fulfill({json:[{user:42,front:"Flashcard question",back:"Sample answer"}]});return true
+    }
+  })
+  await page.goto("/widgets")
+  await expect(page.getByText("Review last lecture")).toBeVisible()
+  expect(reads).toBe(0)
+  await page.getByLabel(/Include a flashcard/).check()
+  await expect(page.getByText("Sample answer")).toBeVisible()
+  await page.getByRole("button",{name:"Create private link"}).click()
+  await expect(page.getByLabel("Private widget link")).toHaveValue(/\/w\/example$/)
+  await page.getByRole("button",{name:"Turn off this link"}).click()
+  await expect(page.getByLabel("Private widget link")).toHaveCount(0)
+  expect(active).toBeFalsy()
+})

@@ -72,6 +72,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit --incremental false",
     "test:auth": "node --test scripts/test-class-head-guards.cjs scripts/test-auth-refresh.cjs",
+    "pretest:browser": "node --test scripts/test-student-services.cjs",
     "test:browser": "playwright test"
   },
   "devDependencies": {
