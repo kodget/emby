@@ -25,20 +25,20 @@ export default function LoginPage() {
   }, [isAuthenticated, router])
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+    <div className="workspace-page flex justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-4">
           <EmbyLogo className="mx-auto mb-3" />
-          <CardTitle className="text-3xl font-serif">Welcome to Emby</CardTitle>
+          <CardTitle role="heading" aria-level={1} className="text-2xl font-bold">Welcome to Emby</CardTitle>
           <CardDescription className="text-base">
-            Your complete medical study companion
+            One study app for medical students.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Official Google Sign-In Button */}
           <button
             onClick={() => login()}
-            className="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-50 text-gray-700 font-medium py-3 px-4 border border-gray-300 rounded-lg shadow-sm transition-all hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            className="w-full flex items-center justify-center gap-3 bg-card hover:bg-muted text-foreground font-medium py-3 px-4 border border-input rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path

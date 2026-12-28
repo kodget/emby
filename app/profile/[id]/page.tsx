@@ -1,7 +1,7 @@
 "use client";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { api } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,7 +20,29 @@ export default function PublicProfilePage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [id]);
-  return <AuthGuard><main className="mx-auto max-w-xl space-y-6 p-6 py-12"><Link href="/class/roster" className="text-primary underline">Back to classmates</Link>
-    {loading ? <p role="status">Loading profile…</p> : error ? <p role="alert">{error}</p> : profile && <Card><CardHeader><CardTitle>{profile.full_name}</CardTitle></CardHeader><CardContent className="space-y-3"><p>{profile.school_name} · {profile.set_name}</p><p>{profile.current_streak} day study streak</p>{profile.points !== null && <p>{profile.points} points</p>}</CardContent></Card>}
-  </main></AuthGuard>;
+  return (
+    <AuthGuard>
+      <div className="workspace-page space-y-5">
+        <WorkspaceHeader
+          symbol="class"
+          title="Classmate profile"
+          back={{ href: "/class/roster", label: "Back to classmates" }}
+        />
+        {loading ? (
+          <p role="status">Loading profile…</p>
+        ) : error ? (
+          <p role="alert">{error}</p>
+        ) : profile && (
+          <Card>
+            <CardHeader><CardTitle>{profile.full_name}</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <p>{profile.school_name} · {profile.set_name}</p>
+              <p>{profile.current_streak} day study streak</p>
+              {profile.points !== null && <p>{profile.points} points</p>}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </AuthGuard>
+  );
 }

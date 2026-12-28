@@ -124,7 +124,7 @@ export default function SignUpPage() {
 
         <Card>
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold">Create account</CardTitle>
+            <CardTitle role="heading" aria-level={1} className="text-2xl font-bold">Create account</CardTitle>
             <CardDescription>
               Your class, your notes, your next discovery. Start here.
             </CardDescription>

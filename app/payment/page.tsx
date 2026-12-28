@@ -1,6 +1,6 @@
 'use client';
 
-import { EmbyLogo } from "@/components/brand/emby-logo";
+import { AccountFrame } from "@/components/auth/account-frame";
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -101,142 +101,136 @@ export default function PaymentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20 p-4">
-      <div className="mx-auto max-w-4xl py-8">
-        <Link href="/" aria-label="Emby home" className="mx-auto mb-8 flex min-h-12 w-fit items-center">
-          <EmbyLogo />
-        </Link>
-
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Plan Selection */}
-          <div className="lg:col-span-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Choose Your Plan</CardTitle>
-                <CardDescription>
-                  Select a subscription duration that works for you
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <RadioGroup
-                  value={selectedPlan.toString()}
-                  onValueChange={(value) => setSelectedPlan(parseInt(value))}
-                >
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {subscriptionPlans.map((plan) => (
-                      <div key={plan.months} className="relative">
-                        <RadioGroupItem
-                          value={plan.months.toString()}
-                          id={`plan-${plan.months}`}
-                          className="peer sr-only"
-                        />
-                        <Label
-                          htmlFor={`plan-${plan.months}`}
-                          className="flex flex-col items-center justify-between rounded-lg border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer"
-                        >
-                          <div className="text-center w-full">
-                            <p className="font-semibold text-lg">{plan.label}</p>
-                            <p className="text-2xl font-bold mt-2">
-                              ₦{plan.price.toLocaleString()}
-                            </p>
-                            <p className="text-sm text-muted-foreground mt-1">
-                              ₦{Math.round(plan.price / plan.months).toLocaleString()}/month
-                            </p>
-                          </div>
-                        </Label>
-                      </div>
-                    ))}
-                  </div>
-                </RadioGroup>
-
-                <Alert>
-                  <CreditCard className="h-4 w-4" />
-                  <AlertDescription>
-                    <p className="font-semibold mb-1">Secure Payment</p>
-                    <p className="text-sm">
-                      Payments are processed securely through Paystack. We never store your card details.
-                    </p>
-                  </AlertDescription>
-                </Alert>
-
-                <div className="space-y-4">
-                  <h3 className="font-semibold">Premium Features</h3>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {premiumFeatures.map((feature, index) => (
-                      <div key={index} className="flex items-start gap-2">
-                        <Check className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-                        <span className="text-sm">{feature}</span>
-                      </div>
-                    ))}
-                  </div>
+    <AccountFrame size="payment">
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Plan Selection */}
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle role="heading" aria-level={1}>Choose Your Plan</CardTitle>
+              <CardDescription>
+                Select a subscription duration that works for you
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <RadioGroup
+                value={selectedPlan.toString()}
+                onValueChange={(value) => setSelectedPlan(parseInt(value))}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {subscriptionPlans.map((plan) => (
+                    <div key={plan.months} className="relative">
+                      <RadioGroupItem
+                        value={plan.months.toString()}
+                        id={`plan-${plan.months}`}
+                        className="peer sr-only"
+                      />
+                      <Label
+                        htmlFor={`plan-${plan.months}`}
+                        className="flex flex-col items-center justify-between rounded-lg border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer"
+                      >
+                        <div className="text-center w-full">
+                          <p className="font-semibold text-lg">{plan.label}</p>
+                          <p className="text-2xl font-bold mt-2">
+                            ₦{plan.price.toLocaleString()}
+                          </p>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            ₦{Math.round(plan.price / plan.months).toLocaleString()}/month
+                          </p>
+                        </div>
+                      </Label>
+                    </div>
+                  ))}
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              </RadioGroup>
 
-          {/* Order Summary */}
-          <div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Order Summary</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Plan</span>
-                    <span className="font-medium">{selectedPlanDetails?.label}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Duration</span>
-                    <span className="font-medium">{selectedPlan} month(s)</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Price per month</span>
-                    <span className="font-medium">
-                      ₦{selectedPlanDetails && Math.round(selectedPlanDetails.price / selectedPlan).toLocaleString()}
-                    </span>
-                  </div>
+              <Alert>
+                <CreditCard className="h-4 w-4" />
+                <AlertDescription>
+                  <p className="font-semibold mb-1">Secure Payment</p>
+                  <p className="text-sm">
+                    Payments are processed securely through Paystack. We never store your card details.
+                  </p>
+                </AlertDescription>
+              </Alert>
+
+              <div className="space-y-4">
+                <h3 className="font-semibold">Premium Features</h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {premiumFeatures.map((feature, index) => (
+                    <div key={index} className="flex items-start gap-2">
+                      <Check className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm">{feature}</span>
+                    </div>
+                  ))}
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
-                <div className="border-t pt-4">
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold">Total</span>
-                    <span className="text-2xl font-bold">
-                      ₦{selectedPlanDetails?.price.toLocaleString()}
-                    </span>
-                  </div>
+        {/* Order Summary */}
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Order Summary</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Plan</span>
+                  <span className="font-medium">{selectedPlanDetails?.label}</span>
                 </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Duration</span>
+                  <span className="font-medium">{selectedPlan} month(s)</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Price per month</span>
+                  <span className="font-medium">
+                    ₦{selectedPlanDetails && Math.round(selectedPlanDetails.price / selectedPlan).toLocaleString()}
+                  </span>
+                </div>
+              </div>
 
-                <Button
-                  className="w-full"
-                  size="lg"
-                  onClick={handlePayment}
-                  disabled={loading}
-                >
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Proceed to Payment
-                </Button>
+              <div className="border-t pt-4">
+                <div className="flex justify-between items-center">
+                  <span className="font-semibold">Total</span>
+                  <span className="text-2xl font-bold">
+                    ₦{selectedPlanDetails?.price.toLocaleString()}
+                  </span>
+                </div>
+              </div>
 
-                <Button
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => router.push('/dashboard')}
-                  disabled={loading}
-                >
-                  Continue with Free
-                </Button>
+              <Button
+                className="w-full"
+                size="lg"
+                onClick={handlePayment}
+                disabled={loading}
+              >
+                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Proceed to Payment
+              </Button>
 
-                <p className="text-xs text-center text-muted-foreground">
-                  By proceeding, you agree to our{' '}
-                  <Link href="/terms" className="underline hover:text-foreground">
-                    Terms of Service
-                  </Link>
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={() => router.push('/dashboard')}
+                disabled={loading}
+              >
+                Continue with Free
+              </Button>
+
+              <p className="text-xs text-center text-muted-foreground">
+                By proceeding, you agree to our{' '}
+                <Link href="/terms" className="underline hover:text-foreground">
+                  Terms of Service
+                </Link>
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </div>
-    </div>
+    </AccountFrame>
   );
 }

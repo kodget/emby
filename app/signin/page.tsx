@@ -175,7 +175,7 @@ export default function SignInPage() {
 
         <Card>
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold">Sign in</CardTitle>
+            <CardTitle role="heading" aria-level={1} className="text-2xl font-bold">Sign in</CardTitle>
             <CardDescription>
               Welcome back. Your next study session is waiting.
             </CardDescription>

@@ -4,7 +4,7 @@ import {PreferenceForm,savePreferences} from "@/components/student/preferences";
 import {defaults} from "@/lib/student/preferences";
 import { StudyPathForm } from "@/components/pathways/study-path-form";
 import { studyFields, blankPath, hasPath, hasStudyApi, saveDevicePath } from "@/lib/study-path";
-import { EmbyLogo } from "@/components/brand/emby-logo";
+import { AccountFrame } from "@/components/auth/account-frame";
 import { MONTHLY_PRICE_LABEL, YEARLY_PRICE_LABEL, formatNaira, yearlySavings } from "@/lib/pricing";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -20,7 +20,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { onboardingApi, authApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import type { OnboardingQuestion } from "@/lib/api";
-import Link from "next/link";
 import { useAppDispatch } from "@/store/hooks";
 import { updateUserProfile } from "@/store/user-slice";
 import EmailVerificationBanner from "@/components/auth/email-verification-banner";
@@ -288,315 +287,308 @@ export default function OnboardingPage() {
   const progress = (step / 4) * 100;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20 p-4">
-      <div className="mx-auto max-w-3xl py-8">
-        {/* Header */}
-        <Link href="/" aria-label="Emby home" className="mx-auto mb-8 flex min-h-12 w-fit items-center">
-          <EmbyLogo />
-        </Link>
-
-        {/* Progress bar */}
-        <div className="mb-8">
-          <div className="flex justify-between text-sm text-muted-foreground mb-2">
-            <span>Step {step} of 4</span>
-            <span>{Math.round(progress)}%</span>
-          </div>
-          <div className="h-2 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full bg-primary transition-all duration-300"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+    <AccountFrame size="setup">
+      {/* Progress bar */}
+      <div className="mb-8">
+        <div className="flex justify-between text-sm text-muted-foreground mb-2">
+          <span>Step {step} of 4</span>
+          <span>{Math.round(progress)}%</span>
         </div>
+        <div className="h-2 bg-muted rounded-full overflow-hidden">
+          <div
+            className="h-full bg-primary transition-all duration-300"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
 
-        <Card>
-          <CardContent className="p-6 sm:p-8">
-            {needsEmailVerification && <EmailVerificationBanner />}
-            {error && (
-              <Alert variant="destructive" className="mb-6">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+      <Card>
+        <CardContent className="p-6 sm:p-8">
+          {needsEmailVerification && <EmailVerificationBanner />}
+          {error && (
+            <Alert variant="destructive" className="mb-6">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
-            {/* Step 1: Role Selection */}
-            {step === 1 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-bold mb-2">Choose your role</h2>
-                  <p className="text-muted-foreground">
-                    Select the role that best describes you
-                  </p>
-                </div>
+          {/* Step 1: Role Selection */}
+          {step === 1 && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold mb-2">Choose your role</h1>
+                <p className="text-muted-foreground">
+                  Select the role that best describes you
+                </p>
+              </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {roles.map((roleOption) => {
-                    const Icon = roleOption.icon;
-                    return (
-                      <button
-                        key={roleOption.value}
-                        onClick={() => { setRole(roleOption.value); if (roleOption.value === "class_head") setClassCode(""); }}
-                        className={`relative p-6 rounded-lg border-2 text-left transition-all ${
-                          role === roleOption.value
-                            ? "border-primary bg-primary/5"
-                            : "border-border hover:border-primary/50"
-                        }`}
-                      >
-                        {role === roleOption.value && (
-                          <div className="absolute top-4 right-4">
-                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                              <Check className="h-4 w-4" />
-                            </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {roles.map((roleOption) => {
+                  const Icon = roleOption.icon;
+                  return (
+                    <button
+                      key={roleOption.value}
+                      onClick={() => { setRole(roleOption.value); if (roleOption.value === "class_head") setClassCode(""); }}
+                      className={`relative p-6 rounded-lg border-2 text-left transition-all ${
+                        role === roleOption.value
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-primary/50"
+                      }`}
+                    >
+                      {role === roleOption.value && (
+                        <div className="absolute top-4 right-4">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                            <Check className="h-4 w-4" />
                           </div>
-                        )}
-                        <Icon className="h-8 w-8 mb-3 text-primary" />
-                        <h3 className="font-semibold mb-2">
-                          {roleOption.title}
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          {roleOption.description}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: School & Class Info */}
-            {step === 2 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-bold mb-2">
-                    School & Class Information
-                  </h2>
-                  <p className="text-muted-foreground">
-                    {role === "student" ? "You can start studying without a class code." : "Tell us which class you represent."}
-                  </p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="school">School Name</Label>
-                    <Input
-                      id="school"
-                      placeholder="e.g., University of Lagos"
-                      value={schoolName}
-                      onChange={(e) => setSchoolName(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="set">Set Name</Label>
-                    <Input
-                      id="set"
-                      placeholder="e.g., 2024/2025 or Year 3"
-                      value={setName}
-                      onChange={(e) => setSetName(e.target.value)}
-                    />
-                  </div>
-
-                  {role !== "class_head" && (
-                    <div className="space-y-2">
-                      <Label htmlFor="classCode">Class code (optional)</Label>
-                      <Input
-                        id="classCode"
-                        placeholder="Enter your class code to join now"
-                        value={classCode}
-                        onChange={(e) =>
-                          setClassCode(e.target.value.trim().toUpperCase())
-                        }
-                        maxLength={6}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Leave this blank to study on your own. You can join later from My class. Your personal documents will stay private.
+                        </div>
+                      )}
+                      <Icon className="h-8 w-8 mb-3 text-primary" />
+                      <h3 className="font-semibold mb-2">
+                        {roleOption.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {roleOption.description}
                       </p>
-                    </div>
-                  )}
-
-                  {role === "student" && classCode && (
-                    <Button variant="outline" type="button" onClick={() => {setClassCode(""); setError("");}}>
-                      Clear code and join later
-                    </Button>
-                  )}
-                  {role === "class_head" && (
-                    <Alert>
-                      <AlertDescription>
-                        <p className="font-semibold mb-1">
-                          Class Head Benefits
-                        </p>
-                        <p className="text-sm">
-                          As a class head, you'll receive a unique class code
-                          via email after verification. Share this code with
-                          your classmates to give them access to your class
-                          materials.
-                        </p>
-                      </AlertDescription>
-                    </Alert>
-                  )}
-                </div>
+                    </button>
+                  );
+                })}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Step 3: Onboarding Questions */}
-            {step === 3 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-bold mb-2">
-                    Your study stage
-                  </h2>
-                  <p className="text-muted-foreground">
-                    Your answers shape the tools on your dashboard.
-                  </p>
-                </div>
-
-                <div className="space-y-6">
-                  <StudyPathForm value={studyPath} onChange={setStudyPath} />
-                  <PreferenceForm value={habits} onChange={setHabits} />
-                  {questions.map((question) => (
-                    <div key={question.id} className="space-y-3">
-                      <Label>{question.question_text}</Label>
-
-                      {question.question_type === "text" && (
-                        <Textarea
-                          placeholder="Your answer..."
-                          value={responses[question.id] || ""}
-                          onChange={(e) =>
-                            setResponses({
-                              ...responses,
-                              [question.id]: e.target.value,
-                            })
-                          }
-                          rows={3}
-                        />
-                      )}
-
-                      {question.question_type === "choice" && (
-                        <RadioGroup
-                          value={responses[question.id] || ""}
-                          onValueChange={(value) =>
-                            setResponses({ ...responses, [question.id]: value })
-                          }
-                        >
-                          {question.options.map((option) => (
-                            <div
-                              key={option}
-                              className="flex items-center space-x-2"
-                            >
-                              <RadioGroupItem
-                                value={option}
-                                id={`${question.id}-${option}`}
-                              />
-                              <Label
-                                htmlFor={`${question.id}-${option}`}
-                                className="font-normal"
-                              >
-                                {option}
-                              </Label>
-                            </div>
-                          ))}
-                        </RadioGroup>
-                      )}
-                    </div>
-                  ))}
-
-                </div>
+          {/* Step 2: School & Class Info */}
+          {step === 2 && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold mb-2">
+                  School & Class Information
+                </h1>
+                <p className="text-muted-foreground">
+                  {role === "student" ? "You can start studying without a class code." : "Tell us which class you represent."}
+                </p>
               </div>
-            )}
 
-            {/* Step 4: Subscription Tier */}
-            {step === 4 && (
-              <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-bold mb-2">Choose your plan</h2>
-                  <p className="text-muted-foreground">
-                    {role === "class_head"
-                      ? "Class heads get full premium access for free!"
-                      : "Select the plan that works best for you"}
-                  </p>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="school">School Name</Label>
+                  <Input
+                    id="school"
+                    placeholder="e.g., University of Lagos"
+                    value={schoolName}
+                    onChange={(e) => setSchoolName(e.target.value)}
+                  />
                 </div>
 
-                {role === "class_head" ? (
+                <div className="space-y-2">
+                  <Label htmlFor="set">Set Name</Label>
+                  <Input
+                    id="set"
+                    placeholder="e.g., 2024/2025 or Year 3"
+                    value={setName}
+                    onChange={(e) => setSetName(e.target.value)}
+                  />
+                </div>
+
+                {role !== "class_head" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="classCode">Class code (optional)</Label>
+                    <Input
+                      id="classCode"
+                      placeholder="Enter your class code to join now"
+                      value={classCode}
+                      onChange={(e) =>
+                        setClassCode(e.target.value.trim().toUpperCase())
+                      }
+                      maxLength={6}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Leave this blank to study on your own. You can join later from My class. Your personal documents will stay private.
+                    </p>
+                  </div>
+                )}
+
+                {role === "student" && classCode && (
+                  <Button variant="outline" type="button" onClick={() => {setClassCode(""); setError("");}}>
+                    Clear code and join later
+                  </Button>
+                )}
+                {role === "class_head" && (
                   <Alert>
                     <AlertDescription>
-                      <p className="font-semibold mb-2">
-                        Premium access included
+                      <p className="font-semibold mb-1">
+                        Class Head Benefits
                       </p>
                       <p className="text-sm">
-                        As a class head, you automatically get full access to
-                        all premium features at no cost. This includes unlimited
-                        AI tutor, advanced analytics, and all course materials.
+                        As a class head, you'll receive a unique class code
+                        via email after verification. Share this code with
+                        your classmates to give them access to your class
+                        materials.
                       </p>
                     </AlertDescription>
                   </Alert>
-                ) : (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {subscriptionTiers.map((tier) => (
-                      <button
-                        key={tier.value}
-                        onClick={() => setSubscriptionTier(tier.value)}
-                        className={`relative p-6 rounded-lg border-2 text-left transition-all ${
-                          subscriptionTier === tier.value
-                            ? "border-primary bg-primary/5"
-                            : "border-border hover:border-primary/50"
-                        }`}
-                      >
-                        {subscriptionTier === tier.value && (
-                          <div className="absolute top-4 right-4">
-                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                              <Check className="h-4 w-4" />
-                            </div>
-                          </div>
-                        )}
-                        <h3 className="font-semibold text-lg mb-1">
-                          {tier.title}
-                        </h3>
-                        <p className="text-2xl font-bold mb-4">{tier.price}</p>
-                        <ul className="space-y-2">
-                          {tier.features.map((feature, index) => (
-                            <li
-                              key={index}
-                              className="flex items-start gap-2 text-sm"
-                            >
-                              <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                              <span>{feature}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </button>
-                    ))}
-                  </div>
                 )}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Navigation */}
-            <div className="flex justify-between mt-8 pt-6 border-t">
-              <Button
-                variant="outline"
-                onClick={handleBack}
-                disabled={step === 1 || loading}
-              >
-                Back
-              </Button>
+          {/* Step 3: Onboarding Questions */}
+          {step === 3 && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold mb-2">
+                  Your study stage
+                </h1>
+                <p className="text-muted-foreground">
+                  Your answers shape the tools on your dashboard.
+                </p>
+              </div>
 
-              {step < 4 ? (
-                <Button onClick={handleNext} disabled={loading || (step === 3 && !hasPath(studyPath))}>
-                  Continue
-                </Button>
-              ) : (
-                <Button onClick={handleSubmit} disabled={loading}>
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <div className="space-y-6">
+                <StudyPathForm value={studyPath} onChange={setStudyPath} />
+                <PreferenceForm value={habits} onChange={setHabits} />
+                {questions.map((question) => (
+                  <div key={question.id} className="space-y-3">
+                    <Label>{question.question_text}</Label>
+
+                    {question.question_type === "text" && (
+                      <Textarea
+                        placeholder="Your answer..."
+                        value={responses[question.id] || ""}
+                        onChange={(e) =>
+                          setResponses({
+                            ...responses,
+                            [question.id]: e.target.value,
+                          })
+                        }
+                        rows={3}
+                      />
+                    )}
+
+                    {question.question_type === "choice" && (
+                      <RadioGroup
+                        value={responses[question.id] || ""}
+                        onValueChange={(value) =>
+                          setResponses({ ...responses, [question.id]: value })
+                        }
+                      >
+                        {question.options.map((option) => (
+                          <div
+                            key={option}
+                            className="flex items-center space-x-2"
+                          >
+                            <RadioGroupItem
+                              value={option}
+                              id={`${question.id}-${option}`}
+                            />
+                            <Label
+                              htmlFor={`${question.id}-${option}`}
+                              className="font-normal"
+                            >
+                              {option}
+                            </Label>
+                          </div>
+                        ))}
+                      </RadioGroup>
+                    )}
+                  </div>
+                ))}
+
+              </div>
+            </div>
+          )}
+
+          {/* Step 4: Subscription Tier */}
+          {step === 4 && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold mb-2">Choose your plan</h1>
+                <p className="text-muted-foreground">
                   {role === "class_head"
-                    ? "Submit for Verification"
-                    : subscriptionTier === "premium"
-                      ? "Proceed to Payment"
-                      : "Complete Setup"}
-                </Button>
+                    ? "Class heads get full premium access for free!"
+                    : "Select the plan that works best for you"}
+                </p>
+              </div>
+
+              {role === "class_head" ? (
+                <Alert>
+                  <AlertDescription>
+                    <p className="font-semibold mb-2">
+                      Premium access included
+                    </p>
+                    <p className="text-sm">
+                      As a class head, you automatically get full access to
+                      all premium features at no cost. This includes unlimited
+                      AI tutor, advanced analytics, and all course materials.
+                    </p>
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {subscriptionTiers.map((tier) => (
+                    <button
+                      key={tier.value}
+                      onClick={() => setSubscriptionTier(tier.value)}
+                      className={`relative p-6 rounded-lg border-2 text-left transition-all ${
+                        subscriptionTier === tier.value
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-primary/50"
+                      }`}
+                    >
+                      {subscriptionTier === tier.value && (
+                        <div className="absolute top-4 right-4">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                            <Check className="h-4 w-4" />
+                          </div>
+                        </div>
+                      )}
+                      <h3 className="font-semibold text-lg mb-1">
+                        {tier.title}
+                      </h3>
+                      <p className="text-2xl font-bold mb-4">{tier.price}</p>
+                      <ul className="space-y-2">
+                        {tier.features.map((feature, index) => (
+                          <li
+                            key={index}
+                            className="flex items-start gap-2 text-sm"
+                          >
+                            <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          )}
+
+          {/* Navigation */}
+          <div className="flex justify-between mt-8 pt-6 border-t">
+            <Button
+              variant="outline"
+              onClick={handleBack}
+              disabled={step === 1 || loading}
+            >
+              Back
+            </Button>
+
+            {step < 4 ? (
+              <Button onClick={handleNext} disabled={loading || (step === 3 && !hasPath(studyPath))}>
+                Continue
+              </Button>
+            ) : (
+              <Button onClick={handleSubmit} disabled={loading}>
+                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {role === "class_head"
+                  ? "Submit for Verification"
+                  : subscriptionTier === "premium"
+                    ? "Proceed to Payment"
+                    : "Complete Setup"}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </AccountFrame>
   );
 }

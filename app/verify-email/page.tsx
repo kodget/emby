@@ -83,7 +83,7 @@ function VerificationContent() {
         {state === "loading" ? <Loader2 className="mx-auto h-10 w-10 animate-spin text-primary" aria-hidden="true" />
           : state === "success" ? <CheckCircle2 className="mx-auto h-10 w-10 text-green-600" aria-hidden="true" />
             : <Mail className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />}
-        <CardTitle>{state === "loading" ? "Verifying your email" : state === "success" ? "Email verified" : "Email verification"}</CardTitle>
+        <CardTitle role="heading" aria-level={1}>{state === "loading" ? "Verifying your email" : state === "success" ? "Email verified" : "Email verification"}</CardTitle>
         <CardDescription role={state === "error" ? "alert" : "status"}>
           {state === "loading" ? "Please wait while we check your link." : message}
         </CardDescription>

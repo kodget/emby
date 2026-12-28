@@ -1,12 +1,13 @@
 "use client";
 
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { adminApi } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, Edit2, ArrowLeft } from "lucide-react";
+import { Plus, Trash2, Edit2 } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -21,7 +22,7 @@ export default function UniversalAdminPage() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Pagination & Search
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -41,13 +42,13 @@ export default function UniversalAdminPage() {
             if (model) foundSchema = model;
           }
         }
-        
+
         if (!foundSchema) {
            setError(`Schema not found for ${appLabel}.${modelName}`);
            setLoading(false);
            return;
         }
-        
+
         setSchema(foundSchema);
 
         // Fetch data
@@ -60,7 +61,7 @@ export default function UniversalAdminPage() {
         setLoading(false);
       }
     };
-    
+
     init();
   }, [appLabel, modelName, page]);
 
@@ -99,8 +100,8 @@ export default function UniversalAdminPage() {
 
   const renderCell = (field: any, item: any) => {
     const val = item[field.name];
-    if (val === null || val === undefined) return <span className="text-gray-400">-</span>;
-    
+    if (val === null || val === undefined) return <span className="text-muted-foreground">-</span>;
+
     if (typeof val === 'boolean') {
       return (
         <span className={`px-2 py-1 rounded text-xs font-medium ${val ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
@@ -108,7 +109,7 @@ export default function UniversalAdminPage() {
         </span>
       );
     }
-    
+
     if (field.is_relation && field.many_to_one) {
        return <span className="text-primary truncate max-w-[200px] block" title={item[`${field.name}_display`]}>{item[`${field.name}_display`] || val}</span>;
     }
@@ -126,32 +127,28 @@ export default function UniversalAdminPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
-            <span>{appLabel.toUpperCase()}</span>
-            <span>/</span>
-            <span className="text-gray-900 font-medium">{schema.verbose_name_plural}</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">Manage {schema.verbose_name_plural}</h1>
-        </div>
-        <Link href={`/admin/manage/${appLabel}/${modelName}/new`}>
-          <Button className="flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            Add {schema.verbose_name}
+    <div className="space-y-5">
+      <WorkspaceHeader
+        title={`Manage ${schema.verbose_name_plural}`}
+        description={appLabel}
+        action={
+          <Button asChild>
+            <Link href={`/admin/manage/${appLabel}/${modelName}/new`}>
+              <Plus className="size-4" />
+              Add {schema.verbose_name}
+            </Link>
           </Button>
-        </Link>
-      </div>
+        }
+      />
 
-      <Card className="border-none shadow-sm">
-        <CardHeader className="pb-4 border-b border-gray-100">
+      <Card className="border-border shadow-none">
+        <CardHeader className="pb-4 border-b border-border">
           <div className="flex items-center justify-between">
             <div className="relative w-full max-w-sm">
-              <studyIcons.search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <studyIcons.search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input placeholder="Search records..." className="pl-9" />
             </div>
-            <div className="text-sm text-gray-500 font-medium">
+            <div className="text-sm text-muted-foreground font-medium">
                {total} {total === 1 ? 'record' : 'records'}
             </div>
           </div>
@@ -159,7 +156,7 @@ export default function UniversalAdminPage() {
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
+              <thead className="text-xs text-muted-foreground uppercase bg-muted border-b border-border">
                 <tr>
                   <th className="px-6 py-3 font-medium w-16">ID</th>
                   {tableFields.map((f: any) => (
@@ -173,32 +170,33 @@ export default function UniversalAdminPage() {
               <tbody className="divide-y divide-gray-200">
                 {data.length === 0 ? (
                   <tr>
-                    <td colSpan={tableFields.length + 2} className="px-6 py-8 text-center text-gray-500">
+                    <td colSpan={tableFields.length + 2} className="px-6 py-8 text-center text-muted-foreground">
                       No {schema.verbose_name_plural.toLowerCase()} found.
                     </td>
                   </tr>
                 ) : (
                   data.map((item) => (
-                    <tr key={item.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 font-mono text-xs text-gray-500">
+                    <tr key={item.id} className="hover:bg-muted transition-colors">
+                      <td className="px-6 py-4 font-mono text-xs text-muted-foreground">
                         {item.id}
                       </td>
                       {tableFields.map((f: any) => (
-                        <td key={f.name} className="px-6 py-4 text-gray-900">
+                        <td key={f.name} className="px-6 py-4 text-foreground">
                           {renderCell(f, item)}
                         </td>
                       ))}
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <Link href={`/admin/manage/${appLabel}/${modelName}/${item.id}`}>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50">
-                              <Edit2 className="h-4 w-4" />
-                            </Button>
-                          </Link>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
+                          <Button asChild variant="ghost" size="icon" className="text-primary">
+                            <Link href={`/admin/manage/${appLabel}/${modelName}/${item.id}`} aria-label={`Edit ${schema.verbose_name} #${item.id}`}>
+                              <Edit2 className="size-4" />
+                            </Link>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            aria-label={`Delete ${schema.verbose_name} #${item.id}`}
                             onClick={() => handleDelete(item.id)}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -211,24 +209,24 @@ export default function UniversalAdminPage() {
               </tbody>
             </table>
           </div>
-          
+
           {/* Simple Pagination */}
           {total > limit && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50">
-               <Button 
-                 variant="outline" 
-                 size="sm" 
+            <div className="flex items-center justify-between px-6 py-4 border-t border-border bg-muted">
+               <Button
+                 variant="outline"
+                 size="sm"
                  disabled={page === 1}
                  onClick={() => setPage(p => p - 1)}
                >
                  Previous
                </Button>
-               <span className="text-sm text-gray-500">
+               <span className="text-sm text-muted-foreground">
                  Page {page} of {Math.ceil(total / limit)}
                </span>
-               <Button 
-                 variant="outline" 
-                 size="sm" 
+               <Button
+                 variant="outline"
+                 size="sm"
                  disabled={page >= Math.ceil(total / limit)}
                  onClick={() => setPage(p => p + 1)}
                >

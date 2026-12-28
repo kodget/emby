@@ -36,7 +36,7 @@ export function AuthStudio({
             )}
           </h2>
           <p className="mt-6 max-w-sm text-base leading-6 text-muted-foreground">
-            Bring your curiosity. We’ll keep your notes, questions and next small steps together.
+            Use your own slides or join your class to study from shared materials.
           </p>
           <div className="auth-notebook mt-8">
             <Pattern purpose="cover" className="h-16" />
@@ -48,25 +48,24 @@ export function AuthStudio({
               {[
                 {
                   icon: studyIcons.library,
-                  title: 'Make a connection',
-                  body: 'Your class material, close at hand.',
+                  title: 'Read your slides',
+                  body: 'Pick up where you stopped, even on your phone.',
                 },
                 {
                   icon: studyIcons.tutor,
-                  title: 'Follow a question',
-                  body: 'An AI tutor to explore it with.',
+                  title: 'Ask Axo about a slide',
+                  body: 'Get an explanation while you read.',
                 },
                 {
                   icon: studyIcons.recall,
-                  title: 'Remember a little more',
-                  body: 'Practice that brings it back.',
+                  title: 'Check what you remember',
+                  body: 'Try practice questions or review your flashcards.',
                 },
-              ].map(({ icon: Icon, title, body }, i) => (
+              ].map(({ icon: Icon, title, body }) => (
                 <div
                   key={title}
                   className="flex items-center gap-4 border-b border-foreground/10 py-4 last:border-0 last:pb-0"
                 >
-                  <span className="font-mono text-[10px] text-muted-foreground">0{i + 1}</span>
                   <Icon className="size-6 shrink-0 text-primary" />
                   <div>
                     <p className="text-sm font-medium">{title}</p>

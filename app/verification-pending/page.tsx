@@ -1,7 +1,7 @@
 "use client";
 
 import { studyFields } from "@/lib/study-path";
-import { EmbyLogo } from "@/components/brand/emby-logo";
+import { AccountFrame } from "@/components/auth/account-frame";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
@@ -155,134 +155,128 @@ export default function VerificationPendingPage() {
   const rejected = !!user && !pending && !!user.class_head_rejection_reason;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/20 p-4">
-      <div className="w-full max-w-2xl">
-        <Link href="/" aria-label="Emby home" className="mx-auto mb-8 flex min-h-12 w-fit items-center">
-          <EmbyLogo />
-        </Link>
-
-        <Card>
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-              {rejected ? <XCircle className="h-8 w-8 text-destructive" /> : <Clock className="h-8 w-8 text-yellow-500" />}
-            </div>
-            <CardTitle className="text-2xl">{pending ? "Verification Pending" : rejected ? "Verification Not Approved" : "Class-Head Verification"}</CardTitle>
-            <CardDescription>
-              {pending ? "Your class-head application is waiting for review." : rejected ? "Review the reason below before requesting another review." : user ? "Submit your class-head application for review." : "We couldn't load your current verification status."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {user && !user.email_verified && <EmailVerificationBanner />}
-            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-            {message && <p className="text-sm text-primary" role="status">{message}</p>}
-            {rejected && user ? (
-              <Alert variant="destructive">
-                <XCircle className="h-4 w-4" />
-                <AlertDescription>
-                  <p className="font-semibold mb-1">
-                    Verification Not Approved
-                  </p>
-                  <p className="text-sm">{user.class_head_rejection_reason}</p>
-                  <p className="text-sm mt-2">
-                    You can request another review after addressing this feedback.
-                  </p>
-                </AlertDescription>
-              </Alert>
-            ) : pending ? (
-              <>
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      <CheckCircle2 className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="font-medium">Account Created</p>
-                      <p className="text-sm text-muted-foreground">
-                        Your account has been successfully created
-                      </p>
-                    </div>
+    <AccountFrame size="standard">
+      <Card>
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+            {rejected ? <XCircle className="h-8 w-8 text-destructive" /> : <Clock className="h-8 w-8 text-yellow-500" />}
+          </div>
+          <CardTitle role="heading" aria-level={1} className="text-2xl">{pending ? "Verification Pending" : rejected ? "Verification Not Approved" : "Class-Head Verification"}</CardTitle>
+          <CardDescription>
+            {pending ? "Your class-head application is waiting for review." : rejected ? "Review the reason below before requesting another review." : user ? "Submit your class-head application for review." : "We couldn't load your current verification status."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {user && !user.email_verified && <EmailVerificationBanner />}
+          {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+          {message && <p className="text-sm text-primary" role="status">{message}</p>}
+          {rejected && user ? (
+            <Alert variant="destructive">
+              <XCircle className="h-4 w-4" />
+              <AlertDescription>
+                <p className="font-semibold mb-1">
+                  Verification Not Approved
+                </p>
+                <p className="text-sm">{user.class_head_rejection_reason}</p>
+                <p className="text-sm mt-2">
+                  You can request another review after addressing this feedback.
+                </p>
+              </AlertDescription>
+            </Alert>
+          ) : pending ? (
+            <>
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <CheckCircle2 className="h-4 w-4" />
                   </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-yellow-500/10 text-yellow-500">
-                      <Clock className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="font-medium">Verification in Progress</p>
-                      <p className="text-sm text-muted-foreground">
-                        Our team is reviewing your class head application
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3 opacity-50">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-muted">
-                      <Mail className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="font-medium">Email Notification</p>
-                      <p className="text-sm text-muted-foreground">
-                        We will notify you when a decision has been made. You can also check your status here.
-                      </p>
-                    </div>
+                  <div>
+                    <p className="font-medium">Account Created</p>
+                    <p className="text-sm text-muted-foreground">
+                      Your account has been successfully created
+                    </p>
                   </div>
                 </div>
 
-                <Alert>
-                  <AlertDescription>
-                    <p className="font-semibold mb-2">What happens next?</p>
-                    <ul className="text-sm space-y-1 list-disc list-inside">
-                      <li>Our team will verify your class head credentials</li>
-                      <li>Your class code will be included in your approval email</li>
-                      <li>
-                        Once approved, you'll have full access to all premium
-                        features
-                      </li>
-                      <li>
-                        Share your class code with your classmates to join
-                      </li>
-                    </ul>
-                  </AlertDescription>
-                </Alert>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-yellow-500/10 text-yellow-500">
+                    <Clock className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="font-medium">Verification in Progress</p>
+                    <p className="text-sm text-muted-foreground">
+                      Our team is reviewing your class head application
+                    </p>
+                  </div>
+                </div>
 
-              </>
-            ) : null}
+                <div className="flex items-start gap-3 opacity-50">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-muted">
+                    <Mail className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="font-medium">Email Notification</p>
+                    <p className="text-sm text-muted-foreground">
+                      We will notify you when a decision has been made. You can also check your status here.
+                    </p>
+                  </div>
+                </div>
+              </div>
 
-            <div className="flex flex-col gap-2">
-              {user && !pending && !user.class_head_verified && (
-                <Button className="w-full" disabled={submitting || checking} onClick={() => void requestReview()}>
-                  {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  {submitting ? "Submitting…" : rejected ? "Request another review" : "Request verification"}
-                </Button>
-              )}
-              <Button variant="outline" className="w-full" disabled={checking || submitting} onClick={() => void checkStatus()}>
-                {checking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                {checking ? "Checking…" : "Check status"}
-              </Button>
-              <Button variant="outline" asChild className="w-full">
-                <Link href="/">Return to Home</Link>
-              </Button>
-              <Button
-                variant="ghost"
-                className="w-full"
-                onClick={signOut}
-              >
-                Sign out
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+              <Alert>
+                <AlertDescription>
+                  <p className="font-semibold mb-2">What happens next?</p>
+                  <ul className="text-sm space-y-1 list-disc list-inside">
+                    <li>Our team will verify your class head credentials</li>
+                    <li>Your class code will be included in your approval email</li>
+                    <li>
+                      Once approved, you'll have full access to all premium
+                      features
+                    </li>
+                    <li>
+                      Share your class code with your classmates to join
+                    </li>
+                  </ul>
+                </AlertDescription>
+              </Alert>
 
-        <p className="text-center text-xs text-muted-foreground mt-4">
-          Need help? Contact us at{" "}
-          <a
-            href="mailto:support@emby.com"
-            className="underline hover:text-foreground"
-          >
-            support@emby.com
-          </a>
-        </p>
-      </div>
-    </div>
+            </>
+          ) : null}
+
+          <div className="flex flex-col gap-2">
+            {user && !pending && !user.class_head_verified && (
+              <Button className="w-full" disabled={submitting || checking} onClick={() => void requestReview()}>
+                {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {submitting ? "Submitting…" : rejected ? "Request another review" : "Request verification"}
+              </Button>
+            )}
+            <Button variant="outline" className="w-full" disabled={checking || submitting} onClick={() => void checkStatus()}>
+              {checking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {checking ? "Checking…" : "Check status"}
+            </Button>
+            <Button variant="outline" asChild className="w-full">
+              <Link href="/">Return to Home</Link>
+            </Button>
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={signOut}
+            >
+              Sign out
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <p className="text-center text-xs text-muted-foreground mt-4">
+        Need help? Contact us at{" "}
+        <a
+          href="mailto:support@emby.com"
+          className="underline hover:text-foreground"
+        >
+          support@emby.com
+        </a>
+      </p>
+    </AccountFrame>
   );
 }

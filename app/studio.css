@@ -229,3 +229,24 @@
 .workspace-action svg { flex-shrink: 0; }
 .workspace-action:hover { background: #463bbc; }
 .workspace-action[data-secondary]:hover { background: var(--emby-paper); }
+
+/* Registration and billing share the same form layout at every step. */
+.account-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(1.5rem, 5vw, 3rem) var(--page-inset);
+  background: var(--background);
+}
+.account-page > div { width: 100%; min-width: 0; }
+.account-page :is(h1, [aria-level="1"]), .auth-form-area :is(h1, [aria-level="1"]) {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  letter-spacing: -.04em;
+  line-height: 1.18;
+  font-weight: 700;
+}
+.account-page [data-slot=card] { border-radius: var(--panel-radius); }
+.account-page [data-slot=input], .account-page button[type=submit] {
+  min-height: 48px;
+  border-radius: var(--control-radius);
+}
