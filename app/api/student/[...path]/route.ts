@@ -1,3 +1,4 @@
+import { widgetAccount } from "@/lib/student/widget-storage";
 import {
   account,
   read,
@@ -36,11 +37,15 @@ async function handle(
           new URL(req.url).searchParams,
         ),
       );
+    if (service === "widget" && !path.length)
+      return reply(
+        await widgetAccount(user.user_id, user.streak || 0, req.method, input),
+      );
     if (service === "habits" && !path.length) {
       const key = "preferences/" + user.user_id;
       if (req.method === "GET")
         return reply((await read<Preferences>(key))?.data ?? defaults);
-      check(req.method === "PUT", 405);
+      check(req.method === "PUT" || req.method==="DELETE", 405);
       return reply(
         await change(
           key,

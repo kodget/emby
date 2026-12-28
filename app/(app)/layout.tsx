@@ -1,3 +1,4 @@
+import {WidgetSync} from "@/components/student/widget-sync";
 import type { ReactNode } from "react";
 
 import { AxoHost } from "@/components/axo/host";
@@ -27,6 +28,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <a href="#main-content" className="sr-only z-[100] rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
       <ProgressSync />
       <StudyReminders />
+      <WidgetSync />
       <AppSidebar />
 
       <div className="flex min-w-0 flex-1 flex-col">

@@ -1,5 +1,7 @@
 "use client";
 
+import {rememberWidget,widgetPath,options} from "@/components/student/widget-sync";
+import {getStoredProfile} from "@/lib/guards";
 import { Pattern } from "@/components/brand/pattern";
 import { StudySettings } from "@/components/student/preferences";
 import { toast } from "@/hooks/use-toast";
@@ -131,6 +133,12 @@ export default function SettingsPage() {
       return;
     }
     try {
+      const id=getStoredProfile()?.user_id;
+      await api.delete(widgetPath,options);
+      rememberWidget(false);
+      await api.delete("/api/student/habits",options);
+      localStorage.removeItem("emby:study:"+id);
+      localStorage.removeItem("emby:study:"+id+":pending");
       await api.delete("/auth/profile/");
       message("Account deleted successfully");
       handleLogout();
@@ -207,7 +215,18 @@ export default function SettingsPage() {
                       </span>
                       <ArrowUpRight className="shrink-0" size={20} />
                     </Link>
-                    {/* Widget shortcut */}
+                    <Link
+                      href="/widgets"
+                      className="flex min-h-16 items-center justify-between gap-2 rounded-2xl border p-4 transition-colors hover:bg-background"
+                    >
+                      <span>
+                        <strong>Home screen widget</strong>
+                        <span className="mt-1 block text-sm">
+                          See your next session and streak on your phone.
+                        </span>
+                      </span>
+                      <ArrowUpRight size={20} className="shrink-0" />
+                    </Link>
                     <button
                       onClick={handleLogout}
                       className="w-full px-6 py-3 border rounded-2xl font-semibold hover:bg-background transition-colors flex items-center justify-center gap-2"
