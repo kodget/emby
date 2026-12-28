@@ -1,5 +1,6 @@
 "use client"
 
+import { AxoAnswer } from "@/components/axo/answer";
 import { useEffect, useRef, useState } from "react"
 import { Play, Send } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
@@ -72,7 +73,7 @@ export function AiPanel({
             onChange={(e) => setValue(e.target.value)}
             placeholder="Ask anything about this page…"
             className="h-11 w-full rounded-full border border-border bg-background pl-4 pr-11 text-sm outline-none focus:border-primary"
-            aria-label="Ask the Emby tutor"
+            aria-label="Ask Axo about this slide"
           />
           <button
             type="submit"
@@ -104,7 +105,7 @@ function MessageBubble({ message }: { message: Message }) {
             : "rounded-bl-md bg-muted text-foreground",
         )}
       >
-        <p className="whitespace-pre-line">{message.content}</p>
+        {isUser ? <p className="whitespace-pre-line wrap-anywhere">{message.content}</p> : <AxoAnswer text={message.content} />}
 
         {message.youtube && <YoutubeCard video={message.youtube} />}
 

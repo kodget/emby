@@ -2514,7 +2514,7 @@ test("visual slide preparation keeps scanned pages readable and sends the select
     .getByRole("button", { name: "Next" })
     .click();
   await page
-    .getByRole("textbox", { name: "Ask the Emby tutor" })
+    .getByRole("textbox", { name: "Ask Axo about this slide" })
     .fill("Explain the diagram");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(
@@ -2976,8 +2976,8 @@ test("late AI replies cannot appear in another document", async ({ page }) => {
     "/read/anatomy/reader-a?session=true&step=1&queue=reader-a,reader-b",
   );
   await expect(page.getByRole("button", { name: "Summarise", exact: true })).toHaveCount(0);
-  await page.getByLabel("Ask the Emby tutor").fill("Can you summarise this page?");
-  await page.getByLabel("Ask the Emby tutor").press("Enter");
+  await page.getByLabel("Ask Axo about this slide").fill("Can you summarise this page?");
+  await page.getByLabel("Ask Axo about this slide").press("Enter");
   await expect.poll(() => Boolean(pending)).toBe(true);
   await page
     .locator("footer")
@@ -2995,7 +2995,7 @@ test("late AI replies cannot appear in another document", async ({ page }) => {
   await pending!.fulfill({
     json: { response: "PRIVATE REPLY FROM THE PREVIOUS DOCUMENT" },
   });
-  await expect(page.getByLabel("Ask the Emby tutor")).toBeEnabled();
+  await expect(page.getByLabel("Ask Axo about this slide")).toBeEnabled();
   await expect(
     page.getByText("PRIVATE REPLY FROM THE PREVIOUS DOCUMENT"),
   ).toHaveCount(0);
@@ -3293,7 +3293,7 @@ test("standalone deck chat sends whole-deck scope and restores persisted history
 
   await page.goto("/decks/chat-deck");
   await page
-    .getByRole("button", { name: "Ask AI about this document" })
+    .getByRole("button", { name: "Ask Axo about this document" })
     .click();
   await page
     .getByRole("textbox", { name: "Ask about this document" })
@@ -3307,7 +3307,7 @@ test("standalone deck chat sends whole-deck scope and restores persisted history
 
   await page.reload();
   await page
-    .getByRole("button", { name: "Ask AI about this document" })
+    .getByRole("button", { name: "Ask Axo about this document" })
     .click();
   await expect(
     page.getByText("What is on page two?", { exact: true }),
@@ -3406,7 +3406,7 @@ test("standalone deck chat keeps failed questions retryable without saving them"
 
   await page.goto("/decks/chat-deck");
   await page
-    .getByRole("button", { name: "Ask AI about this document" })
+    .getByRole("button", { name: "Ask Axo about this document" })
     .click();
   const question = page.getByRole("textbox", {
     name: "Ask about this document",
@@ -3434,7 +3434,7 @@ test("standalone deck chat keeps failed questions retryable without saving them"
 
   await page.reload();
   await page
-    .getByRole("button", { name: "Ask AI about this document" })
+    .getByRole("button", { name: "Ask Axo about this document" })
     .click();
   await expect(
     page.getByText("What is on page two?", { exact: true }),
@@ -4591,16 +4591,16 @@ test("production repair: class hub opens credit-funded library tutor and preserv
   await expect(
     page.getByRole("link", { name: /Class subjects/ }),
   ).toHaveAttribute("href", "/courses");
-  await page.getByRole("button", { name: "Ask AI tutor", exact: true }).click();
+  await page.getByRole("button", { name: "Ask Axo", exact: true }).click();
   await page
-    .getByRole("textbox", { name: "Question for AI tutor" })
+    .getByRole("textbox", { name: "Question for Axo" })
     .fill("Explain the femoral nerve");
   await page.getByRole("button", { name: "Send question" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Provider unavailable" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("textbox", { name: "Question for AI tutor" }),
+    page.getByRole("textbox", { name: "Question for Axo" }),
   ).toHaveValue("Explain the femoral nerve");
   await page.getByRole("button", { name: "Send question" }).click();
   await expect(
@@ -5297,7 +5297,7 @@ test("mobile focus mode keeps a timed quiz and answer review beside the current 
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
   await expect(button("Quiz")).toHaveCount(0);
   await button("Maximise reader").click();
-  await button("Show Emby panel").click();
+  await button("Show Axo panel").click();
   await expect(button("Explain simply")).toHaveCount(0);
   await button("Quiz").click();
   await button("Choose practice questions").click();
@@ -5308,7 +5308,7 @@ test("mobile focus mode keeps a timed quiz and answer review beside the current 
   await button("A. First").click();
   await expect(button("Submit quiz")).toBeEnabled();
   await button("Close panel").click();
-  await button("Show Emby panel").click();
+  await button("Show Axo panel").click();
   await button("Submit quiz").click();
   await expect(page.getByText("Second is correct.")).toBeVisible();
   await expect(page).toHaveURL(/read\/anatomy\/reader-a/);
@@ -5533,6 +5533,7 @@ test("personal study works before joining, survives the join and stays out of an
     if(url.pathname==="/auth/class/my-class/"){
       await route.fulfill({json:{id:1,set_name:"Year 1",class_heads:[],school_name:"Emby School",member_count:2}});return true;
     }
+    if(url.pathname.startsWith("/api/ai/chat/")) writes.push(url.pathname);
     if(route.request().method()!=="GET"&&/^\/api\/(decks|slides|personal-documents)/.test(url.pathname))writes.push(url.pathname);
   },student as typeof profile);
   await page.goto("/courses");
@@ -5542,6 +5543,13 @@ test("personal study works before joining, survives the join and stays out of an
   await expect(page.getByRole("heading",{name:"Solo lecture",exact:true})).toBeVisible();
   const path=page.url();
   await expect(page.locator("canvas[aria-label='Page 1']")).toBeVisible();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
+  const question=page.getByLabel("Question for Axo");
+  await question.fill("What does the revision session cover?");
+  await question.press("Enter");
+  await expect(page.getByRole("log",{name:"Conversation with Axo"})).toContainText("First revision session covers lecture materials.");
+  await page.keyboard.press("Escape");
+  expect(writes).toEqual([]);
   await page.getByRole("button",{name:"Practise this document"}).click();
   await page.getByRole("button",{name:/Generate questions/}).click();
   await page.getByLabel("Missing term").fill("materials");
@@ -5600,4 +5608,140 @@ test("student onboarding can finish with no class code",async({page})=>{
  await expect(page).toHaveURL(/dashboard/);
  expect(submitted).toBe(true);
  expect(validated).toBe(false);
+});
+
+test("Axo moves above phone navigation, offers free app help and opens a book on refresh", async ({ page }) => {
+  await page.setViewportSize({width:320,height:660});
+  const requests:string[]=[];
+  await fixtures(page, async (route,url) => {
+    if(url.pathname.startsWith("/api/ai/chat/")) {
+      requests.push(route.request().method());
+      await route.fulfill({json:{messages:[]}});
+      return true;
+    }
+  });
+  await page.goto("/courses");
+  const axo=page.getByRole("button",{name:"Ask Axo",exact:true});
+  await expect(axo.locator('[data-axo-motion="wake"]')).toBeVisible();
+  await expect(page.locator("header [data-axo-launcher]")).toHaveCount(0);
+  const rect=(await axo.boundingBox())!;
+  const nav=(await page.getByRole("navigation",{name:"Primary",exact:true}).boundingBox())!;
+  expect(rect.y+rect.height).toBeLessThan(nav.y);
+  await page.mouse.move(rect.x+18,rect.y+18);
+  await page.mouse.down();
+  await page.mouse.move(50,165,{steps:5});
+  await page.mouse.up();
+  await expect(page.getByRole("dialog",{name:"Ask Axo"})).toHaveCount(0);
+  await expect.poll(async()=> (await axo.boundingBox())!.x).toBeLessThan(70);
+  await axo.click();
+  const dialog=page.getByRole("dialog",{name:"Ask Axo"});
+  const question=dialog.getByLabel("Question for Axo");
+  await question.fill("How do I add my own slides?");
+  await question.press("Enter");
+  await expect(dialog.getByRole("link",{name:"Open Documents"})).toHaveAttribute("href","/decks");
+  await question.fill("How do I join my class?");
+  await question.press("Enter");
+  await expect(dialog.getByRole("link",{name:"Open My class"})).toHaveAttribute("href","/class");
+  expect(requests).toEqual(["GET"]);
+  await page.keyboard.press("Escape");
+  await expect(axo).toBeFocused();
+  await page.reload();
+  const book=axo.locator('[data-axo-motion="book"]');
+  await expect(book).toBeVisible();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect.poll(()=>book.evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+});
+
+test("Axo formats saved and live replies without running model HTML or altering student text",async({page})=>{
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/ai/chat/history/"){
+      await route.fulfill({json:{messages:[{role:"assistant",content:"**Saved answer**\n\n* One\n* Two"}]}});
+      return true;
+    }
+    if(url.pathname==="/api/ai/chat/"){
+      expect(route.request().postDataJSON()).toEqual({scope:"library",message:"What is **3 * 4**?"});
+      await route.fulfill({json:{response:"### **Result**\n3 * 4 = 12 [1].\n\n** stray **\n\n<img src=x onerror=alert(1)>\n\n[bad](javascript:alert(1))"}});
+      return true;
+    }
+  });
+  await page.goto("/courses");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
+  const log=page.getByRole("log",{name:"Conversation with Axo"});
+  await expect(log.locator("strong")).toHaveText("Saved answer");
+  await expect(log.locator("li")).toHaveText(["One","Two"]);
+  const question=page.getByLabel("Question for Axo");
+  await question.fill("What is **3 * 4**?");
+  await question.press("Enter");
+  await expect(log.getByText("What is **3 * 4**?",{exact:true})).toBeVisible();
+  await expect(log).toContainText("3 × 4 = 12 [1].");
+  await expect(log.locator("strong").last()).toHaveText("Result");
+  await expect(log.locator("a,img,script")).toHaveCount(0);
+  await expect(log).not.toContainText("** stray **");
+});
+
+test("Axo opens the current page conversation on mobile and keeps app help out of slide history", async ({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  const sent:unknown[]=[];
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/ai/chat/"){
+      sent.push(route.request().postDataJSON());
+      await route.fulfill({json:{response:"**Read** the diagram [Page 1]."}});
+      return true;
+    }
+    return readerResponse(route,url);
+  });
+  await page.goto("/read/anatomy/reader-a");
+  await expect(page.getByAltText("Page 1",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
+  const input=page.getByLabel("Ask Axo about this slide");
+  await input.fill("Where do I find my study plan?");
+  await input.press("Enter");
+  await expect(page.getByRole("link",{name:"Open Study plan"})).toHaveAttribute("href","/study-plan");
+  expect(sent).toHaveLength(0);
+  await input.fill("Explain this diagram");
+  await input.press("Enter");
+  await expect(page.getByLabel("Study tools").locator("strong").filter({hasText:/^Read$/})).toBeVisible();
+  expect(sent).toEqual([{slide_id:"reader-a",message:"Explain this diagram",page_number:1,conversation_history:[]}]);
+});
+
+test("Axo uses installed local AI only for grounded personal answers, with a no-download fallback", async ({page})=>{
+  const student={...profile,class_role:"student",class_group:null,class_code:null};
+  const chatRequests:string[]=[];
+  await fixtures(page,async (route,url)=>{
+    if(url.pathname.startsWith("/api/ai/chat/"))chatRequests.push(url.pathname);
+    if(url.pathname==="/auth/profile/"){
+      await route.fulfill({json:student});return true;
+    }
+  },student as unknown as typeof profile);
+  await page.addInitScript(()=>{
+    let calls=0;
+    Object.defineProperty(window,"LanguageModel",{configurable:true,value:{
+      availability:async()=>++calls<3?"available":"downloadable",
+      create:async()=>({
+        prompt:async(value:string)=>{
+          const {evidence}=JSON.parse(value);
+          if(!evidence.includes("First revision session covers lecture materials."))return "INSUFFICIENT";
+          return calls===1?"Your first session covers **lecture materials** [Page 1].":"Unsupported claim [Page 99].";
+        },
+        destroy:()=>document.body.dataset.destroyed=String(calls)
+      })
+    }});
+  });
+  await page.goto("/courses");
+  await page.getByLabel("Personal document",{exact:true}).setInputFiles({name:"Lecture.pdf",mimeType:"application/pdf",buffer:personalPdf()});
+  await expect(page.locator("canvas[aria-label='Page 1']")).toBeVisible();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
+  const log=page.getByRole("log",{name:"Conversation with Axo"});
+  const question=page.getByLabel("Question for Axo");
+  for(const prompt of ["Explain this page","Summarise this slide","Summarise page 1","Show me the text on this page"]){
+    await question.fill(prompt);
+    await question.press("Enter");
+    await expect(log.getByText(prompt,{exact:true})).toBeVisible();
+  }
+  await expect(log.locator("strong")).toHaveText("lecture materials");
+  await expect(log.getByText("Check the original text")).toBeVisible();
+  await expect(log).not.toContainText("Unsupported claim");
+  await expect(log.getByText(/First revision session covers lecture materials/)).toHaveCount(4);
+  await expect(page.locator("body")).toHaveAttribute("data-destroyed","2");
+  expect(chatRequests).toEqual([]);
 });

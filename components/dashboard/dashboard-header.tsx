@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Flame, Play } from "lucide-react";
-import { Axo } from "@/components/brand/axo";
+import { Axo, AxoLoader } from "@/components/brand/axo";
 import { StudyIcon, studyIcons } from "@/components/brand/study-icon";
 import {
   useAppSelector,
@@ -91,9 +91,7 @@ function StudyNow({ due }: { due?: number | null }) {
     <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_15rem]">
       <div className="min-w-0 rounded-2xl bg-primary p-4 text-primary-foreground sm:p-5">
         {busy ? (
-          <div role="status" className="skeleton h-36 rounded-xl">
-            <span className="sr-only">Finding your last page…</span>
-          </div>
+          <AxoLoader label="Finding your last page…" className="h-36 py-0 [&_p]:text-white" />
         ) : reading ? (
           <>
             <p className="flex items-center gap-2 text-xs font-semibold">

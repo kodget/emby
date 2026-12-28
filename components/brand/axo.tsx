@@ -15,6 +15,7 @@
  *   <AxoCelebrate score={82} />
  */
 
+import { AxoMotion, useReloadEntrance } from "./axo-motion";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
@@ -107,8 +108,9 @@ export function AxoLoader({
   rotate = true,
   size = "md",
   className,
-  pose = "thinking",
+  pose = "hero",
 }: AxoLoaderProps) {
+  const refresh = useReloadEntrance();
   const [index, setIndex] = useState(0);
   const reduce = useReducedMotion();
 
@@ -129,16 +131,11 @@ export function AxoLoader({
       role="status"
       aria-live="polite"
     >
-      <motion.div
-        animate={reduce ? undefined : { y: [0, -8, 0], rotate: [-2, 2, -2] }}
-        transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <Axo pose={pose} size={size} />
-      </motion.div>
+      <AxoMotion size={SIZES[size]} ready={pose} refresh={refresh} />
 
       <motion.p
         key={text}
-        initial={{ opacity: 0, y: 4 }}
+        initial={reduce ? false : { opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         className="text-sm text-muted-foreground"
       >

@@ -1,5 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { appGuidance, type Destination } from "@/lib/axo-guide";
+import { AxoAnswer } from "@/components/axo/answer";
+import { AxoMotion } from "@/components/brand/axo-motion";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Loader2, Send } from "lucide-react";
@@ -7,6 +11,7 @@ import { studyIcons } from "@/components/brand/study-icon";
 import { aiApi } from "@/lib/api";
 
 type Message = {
+  link?: Destination;
   id: string;
   role: "user" | "assistant";
   content: string;
@@ -50,10 +55,19 @@ export function DeckAiChat({ deckId, title, pageNumber }: { deckId: string; titl
     const message = value.trim();
     if (!message || sending) return;
 
+    const help = appGuidance(message);
+    if (help) {
+      const id = "help-" + Date.now();
+      setMessages(current=>[...current, { id: id + "-q", role: "user", content: message }, {id, role: "assistant", ...help}]);
+      setValue("");
+      setError("");
+      return;
+    }
     setSending(true);
     setError("");
     try {
       const result = await aiApi.chatWithSlide({ deck_id: deckId, message, page_number: pageNumber });
+      window.dispatchEvent(new Event("credits-updated"));
       const timestamp = Date.now();
       setMessages(current => [
         ...current,
@@ -73,7 +87,7 @@ export function DeckAiChat({ deckId, title, pageNumber }: { deckId: string; titl
       <header className="border-b border-gray-700 px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <studyIcons.tutor className="size-5 text-blue-400" />
-          Ask Emby about this whole document
+          Ask Axo about this document
         </h2>
         <p className="mt-1 truncate text-xs text-gray-400">{title}</p>
       </header>
@@ -85,20 +99,21 @@ export function DeckAiChat({ deckId, title, pageNumber }: { deckId: string; titl
           </div>
         ) : messages.length === 0 ? (
           <p className="text-sm text-gray-300">
-            Ask a question about any page. Emby uses the extracted text for this document and cites page numbers.
+            Ask about any page or how to use Emby. Only document answers use AI credits.
           </p>
         ) : messages.map(message => (
           <div key={message.id} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-            <p className={`max-w-[90%] whitespace-pre-line rounded-2xl px-3 py-2 text-sm ${
+            <div className={`max-w-[90%] whitespace-pre-line rounded-2xl px-3 py-2 text-sm ${
               message.role === "user" ? "bg-blue-700" : "bg-gray-700"
             }`}>
-              {message.content}
-            </p>
+              {message.role === "assistant" ? <AxoAnswer text={message.content} /> : message.content}
+              {message.link && <Link href={message.link.href} className="inline-flex min-h-11 items-center font-semibold underline">{message.link.label}</Link>}
+            </div>
           </div>
         ))}
         {sending && (
           <div role="status" className="flex items-center gap-2 text-sm text-gray-400">
-            <Loader2 className="size-4 animate-spin" /> Emby is reading the document…
+            <AxoMotion size={36} /> Axo is reading your document…
           </div>
         )}
       </div>

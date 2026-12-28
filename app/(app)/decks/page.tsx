@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { deckApi, type SlideDeck } from "@/lib/api";
 import { DeckUpload } from "@/components/reader/deck-upload";
-import { Loader2, FileText, Trash2, Eye } from "lucide-react";
+import { AxoLoader } from "@/components/brand/axo";
+import { FileText, Trash2, Eye } from "lucide-react";
 import { PersonalShelf } from "@/components/personal/library";
 import { getStoredProfile } from "@/lib/guards";
 import { useHydrated, useCanUpload, useContentSessionKey } from "@/store/hooks";
@@ -129,7 +130,7 @@ export default function DecksPage() {
 
             {loading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+                <AxoLoader label="Opening your documents…" pose="books" />
               </div>
             ) : error ? null : decks.length === 0 ? (
               <div className="rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 py-12 text-center">

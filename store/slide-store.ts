@@ -20,6 +20,7 @@ export interface SlideData {
 }
 
 export interface ChatMessage {
+  link?: import("@/lib/axo-guide").Destination;
   id: string;
   role: "user" | "ai";
   content: string;

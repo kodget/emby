@@ -16,7 +16,6 @@ import { Crown, Flame } from "lucide-react";
 import { canUploadMaterials } from "@/lib/guards";
 import { useState, useEffect } from "react";
 import { GlobalCreditBar } from "@/components/credits/global-credit-bar";
-import { LibraryTutor } from "@/components/app/library-tutor";
 
 export function AppTopbar() {
   const dispatch = useAppDispatch();
@@ -24,7 +23,6 @@ export function AppTopbar() {
   const user = useAppSelector((s) => s.user);
   const [canUpload, setCanUpload] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [tutorOpen, setTutorOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -52,17 +50,6 @@ export function AppTopbar() {
               <span>Explore Premium</span>
             </Link>
           )}
-
-          {/* AI tutor */}
-          <button
-            type="button"
-            aria-label="Ask AI tutor"
-            onClick={() => setTutorOpen(true)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-primary/10 px-2 xl:px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            <StudyIcon name="tutor" size={20} />
-            <span className="hidden xl:inline">Ask AI tutor</span>
-          </button>
 
           {/* Uploader — only visible to class heads and material uploaders */}
           {mounted && canUpload && (
@@ -109,7 +96,6 @@ export function AppTopbar() {
       </header>
 
       <SlideUploadModal />
-      <LibraryTutor open={tutorOpen} onOpenChange={setTutorOpen} />
     </>
   );
 }

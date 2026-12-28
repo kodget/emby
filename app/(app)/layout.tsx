@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { AxoHost } from "@/components/axo/host";
 import { AppSidebar } from "@/components/app/app-sidebar";
 import { AppTopbar } from "@/components/app/app-topbar";
 import { MobileTabBar } from "@/components/app/mobile-tab-bar";
@@ -20,6 +21,7 @@ import { UploadProgressStrip } from "@/components/app/upload-progress-strip";
  */
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
+    <AxoHost>
     <div className="studio-app flex min-h-[100dvh]">
       <a href="#main-content" className="sr-only z-[100] rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
       <ProgressSync />
@@ -36,5 +38,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
       <MobileTabBar />
     </div>
+    </AxoHost>
   );
 }
