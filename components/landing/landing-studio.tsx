@@ -267,7 +267,7 @@ export function LandingFeatures() {
       </div>
       <div id="how-it-works" className="mt-16 grid border-y border-foreground/15 py-7 md:grid-cols-3">
         {[
-          ['Join your class', 'Enter the code from your class head to see the files your classmates are studying.'],
+          ['Start with your own slides', 'Add a file to Documents or enter your class code to read shared lectures.'],
           ['Open a lecture', 'If you get stuck on a slide, ask the tutor to explain it while you read.'],
           ['Test yourself', 'Practise questions from the lecture and review any answers you missed.'],
         ].map(([title, body]) => (
@@ -513,11 +513,11 @@ export function LandingPricing() {
 const faqs = [
   [
     'How do I find my class?',
-    'Create an account and use the class code shared by your class head. Your class materials, announcements and classmates will be together in your workspace.',
+    'Use your code during sign-up or enter it later under My class. You can study on your own from day one. Your personal files stay in Documents.',
   ],
   [
     'Can I study from my own lecture slides?',
-    'Class heads and authorised uploaders can add PDF, PowerPoint and Word documents. Once the pages are ready, you can read them while Emby prepares the study tools.',
+    'Yes. Add your own PDF, PowerPoint or Word file in Documents. Only approved class heads and authorised uploaders can add files to your class library.',
   ],
   [
     'Do I need Pro to get started?',

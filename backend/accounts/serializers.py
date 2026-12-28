@@ -205,7 +205,7 @@ class OnboardingResponseSerializer(serializers.ModelSerializer):
 
 class OnboardingSubmitSerializer(StudyPathSerializer):
     """Submit all onboarding data at once"""
-    class_role = serializers.ChoiceField(choices=['student', 'class_head', 'material_uploader'])
+    class_role = serializers.ChoiceField(choices=['student', 'class_head'])
     school_name = serializers.CharField(max_length=200)
     set_name = serializers.CharField(max_length=100)
     class_code = serializers.CharField(max_length=6, required=False, allow_blank=True)
