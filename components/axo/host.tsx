@@ -57,6 +57,7 @@ function Launcher({
     null,
   );
   const [position, move] = useState<Point | null>(null);
+  const [dock, setDock] = useState<"left" | "right" | null>(null);
   const [floating, setFloating] = useState(false);
   const reload = useReloadEntrance();
   const [refresh] = useState(reload);
@@ -74,9 +75,11 @@ function Launcher({
   return (
     <div
       ref={frame}
-      className="pointer-events-none fixed left-3 right-[68px] top-20 z-[39] bottom-[calc(9rem+env(safe-area-inset-bottom))] md:left-5 md:right-[76px] md:bottom-[76px]"
+      data-axo-reader={reader || undefined}
+      className="pointer-events-none fixed left-3 right-[68px] top-20 z-[39] data-[axo-reader]:z-[79] bottom-[calc(9rem+env(safe-area-inset-bottom))] md:left-5 md:right-[76px] md:bottom-[76px]"
     >
       <button
+        data-axo-dock={dock ?? undefined}
         data-axo-launcher
         type="button"
         aria-label="Ask Axo"
@@ -93,6 +96,7 @@ function Launcher({
           };
           if (!Object.hasOwn(d, e.key)) return;
           e.preventDefault();
+          setDock(null);
           const delta = d[e.key];
           move({
             x: Math.max(0, Math.min(1, point.x + delta.x)),
@@ -118,10 +122,24 @@ function Launcher({
           )
             return;
           state.moved = true;
+          setDock(null);
           setFloating(true);
           move(
             fraction(e.clientX - state.offset.x, e.clientY - state.offset.y),
           );
+        }}
+        onPointerUp={(e) => {
+          if (!drag.current?.moved || !matchMedia("(max-width:767px)").matches)
+            return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const edge =
+            rect.left < 30
+              ? "left"
+              : rect.right > innerWidth - 30
+                ? "right"
+                : null;
+          setDock(edge);
+          if (edge) move({ ...point, x: edge === "left" ? 0 : 1 });
         }}
         onLostPointerCapture={() => setFloating(false)}
         onPointerCancel={() => {
@@ -131,6 +149,10 @@ function Launcher({
         onClick={(e) => {
           if (e.detail && drag.current?.moved) {
             drag.current = null;
+            return;
+          }
+          if (dock && matchMedia("(max-width:767px)").matches) {
+            setDock(null);
             return;
           }
           onOpen();
@@ -167,12 +189,7 @@ function Assistant({ reading }: { reading: Reading | null }) {
   const profile = signedIn ? getStoredProfile() : null;
   const current = reading?.path === path ? reading : null;
   useEffect(() => setOpen(false), [path]);
-  if (
-    !profile ||
-    path === "/login" ||
-    path.startsWith("/quiz/attempt/") ||
-    (current?.kind === "inline" && current.hidden)
-  )
+  if (!profile || path === "/login" || path.startsWith("/quiz/attempt/"))
     return null;
   // Never briefly default to class chat while a reader is still mounting.
   if (!current && (/^\/read\/.+\//.test(path) || path.startsWith("/decks/")))
@@ -180,15 +197,17 @@ function Assistant({ reading }: { reading: Reading | null }) {
   const personal = current?.kind === "personal" ? current.source : undefined;
   return (
     <>
-      <Launcher
-        expanded={open}
-        reader={!!current}
-        onOpen={() => {
-          if (current?.kind === "inline") return current.open();
-          setOpened(true);
-          setOpen(true);
-        }}
-      />
+      <div hidden={current?.kind === "inline" && current.hidden}>
+        <Launcher
+          expanded={open}
+          reader={!!current}
+          onOpen={() => {
+            if (current?.kind === "inline") return current.open();
+            setOpened(true);
+            setOpen(true);
+          }}
+        />
+      </div>
       {opened && current?.kind !== "inline" && (
         <LibraryTutor
           key={personal?.id ?? "library-" + profile.class_group}

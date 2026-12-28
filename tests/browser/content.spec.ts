@@ -400,6 +400,7 @@ test("reader and study session enter saved deck practice without generating ques
     return readerResponse(route, url);
   });
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Quiz", exact: true }).click();
   await page.getByRole("button", {name:"Choose practice questions"}).click()
   await expect(page.getByLabel("Number of questions")).toHaveValue("5")
@@ -2227,6 +2228,7 @@ test("opening manual imports indexes automatically while generated content waits
   await expect(page.getByRole("progressbar", { name: "Pages indexed" })).toHaveAttribute("aria-valuenow", "0");
   await page.screenshot({ path: testInfo.outputPath("reader-indexing.png"), fullPage: true });
   expect(indexRequests + bankRequests + resourceRequests).toBe(0);
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await expect.poll(() => cardReads).toBeGreaterThan(0);
   expect(resourceRequests).toBe(0);
@@ -2513,6 +2515,7 @@ test("visual slide preparation keeps scanned pages readable and sends the select
     .getByRole("navigation", { name: "Page navigation" })
     .getByRole("button", { name: "Next" })
     .click();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page
     .getByRole("textbox", { name: "Ask Axo about this slide" })
     .fill("Explain the diagram");
@@ -2976,6 +2979,7 @@ test("late AI replies cannot appear in another document", async ({ page }) => {
     "/read/anatomy/reader-a?session=true&step=1&queue=reader-a,reader-b",
   );
   await expect(page.getByRole("button", { name: "Summarise", exact: true })).toHaveCount(0);
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByLabel("Ask Axo about this slide").fill("Can you summarise this page?");
   await page.getByLabel("Ask Axo about this slide").press("Enter");
   await expect.poll(() => Boolean(pending)).toBe(true);
@@ -2989,6 +2993,7 @@ test("late AI replies cannot appear in another document", async ({ page }) => {
       .getByRole("article", { name: "Study material" })
       .getByAltText("Page 1", { exact: true }),
   ).toBeVisible();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await expect(
     page.getByText("Lecture reader-b — Page 1", { exact: true }),
   ).toBeVisible();
@@ -3293,7 +3298,7 @@ test("standalone deck chat sends whole-deck scope and restores persisted history
 
   await page.goto("/decks/chat-deck");
   await page
-    .getByRole("button", { name: "Ask Axo about this document" })
+    .getByRole("button", { name: "Ask Axo", exact:true })
     .click();
   await page
     .getByRole("textbox", { name: "Ask about this document" })
@@ -3307,7 +3312,7 @@ test("standalone deck chat sends whole-deck scope and restores persisted history
 
   await page.reload();
   await page
-    .getByRole("button", { name: "Ask Axo about this document" })
+    .getByRole("button", { name: "Ask Axo", exact:true })
     .click();
   await expect(
     page.getByText("What is on page two?", { exact: true }),
@@ -3406,7 +3411,7 @@ test("standalone deck chat keeps failed questions retryable without saving them"
 
   await page.goto("/decks/chat-deck");
   await page
-    .getByRole("button", { name: "Ask Axo about this document" })
+    .getByRole("button", { name: "Ask Axo", exact:true })
     .click();
   const question = page.getByRole("textbox", {
     name: "Ask about this document",
@@ -3434,7 +3439,7 @@ test("standalone deck chat keeps failed questions retryable without saving them"
 
   await page.reload();
   await page
-    .getByRole("button", { name: "Ask Axo about this document" })
+    .getByRole("button", { name: "Ask Axo", exact:true })
     .click();
   await expect(
     page.getByText("What is on page two?", { exact: true }),
@@ -3587,6 +3592,7 @@ test("late resource generation cannot replace the next document's resources", as
   await page.goto(
     "/read/anatomy/reader-a?session=true&step=1&queue=reader-a,reader-b",
   );
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Books", exact: true }).click();
   await expect.poll(() => Boolean(pending)).toBe(true);
   await page
@@ -3594,6 +3600,7 @@ test("late resource generation cannot replace the next document's resources", as
     .getByRole("button", { name: "Next", exact: true })
     .click();
   await expect(page).toHaveURL(/reader-b\?/);
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Books", exact: true }).click();
   await expect(
     page.getByText("Current document reference", { exact: true }),
@@ -3685,6 +3692,7 @@ test("resource links distinguish real YouTube results from search suggestions", 
   );
 
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Videos", exact: true }).click();
   await expect(
     page.getByText("YouTube video results", { exact: true }),
@@ -3765,6 +3773,7 @@ test("video query fallback is labeled as a search rather than a verified video",
   );
 
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Videos", exact: true }).click();
   await expect(
     page.getByText("Video search suggestions", { exact: true }),
@@ -3852,6 +3861,7 @@ test("flashcard generation resumes its saved job after reload and allows retry a
   );
 
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await page
     .getByRole("button", { name: "Generate Flashcards", exact: true })
@@ -3860,6 +3870,7 @@ test("flashcard generation resumes its saved job after reload and allows retry a
   await page.clock.fastForward(3000);
   await expect.poll(() => statusRequests).toBeGreaterThanOrEqual(1);
   await page.reload();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   expect(
     await page.evaluate(() =>
@@ -3918,6 +3929,7 @@ test("flashcard quota waits keep polling automatically past two minutes", async 
     return readerResponse(route, url);
   }, { ...profile, class_role: "class_head", class_head_verified: true, is_premium: true });
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await page.getByRole("button", { name: "Generate Flashcards", exact: true }).click();
   await expect.poll(() => generationRequests).toBe(1);
@@ -3995,6 +4007,7 @@ test("flashcard shortfalls are shown and can be filled in a second generation", 
   );
 
   await page.goto("/read/anatomy/reader-a");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await page
     .getByRole("button", { name: "Generate Flashcards", exact: true })
@@ -5297,7 +5310,7 @@ test("mobile focus mode keeps a timed quiz and answer review beside the current 
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
   await expect(button("Quiz")).toHaveCount(0);
   await button("Maximise reader").click();
-  await button("Show Axo panel").click();
+  await button("Ask Axo").click();
   await expect(button("Explain simply")).toHaveCount(0);
   await button("Quiz").click();
   await button("Choose practice questions").click();
@@ -5308,7 +5321,7 @@ test("mobile focus mode keeps a timed quiz and answer review beside the current 
   await button("A. First").click();
   await expect(button("Submit quiz")).toBeEnabled();
   await button("Close panel").click();
-  await button("Show Axo panel").click();
+  await button("Ask Axo").click();
   await button("Submit quiz").click();
   await expect(page.getByText("Second is correct.")).toBeVisible();
   await expect(page).toHaveURL(/read\/anatomy\/reader-a/);
@@ -5744,4 +5757,28 @@ test("Axo uses installed local AI only for grounded personal answers, with a no-
   await expect(log.getByText(/First revision session covers lecture materials/)).toHaveCount(4);
   await expect(page.locator("body")).toHaveAttribute("data-destroyed","2");
   expect(chatRequests).toEqual([]);
+});
+
+test("mobile readers have a single launcher that can rest at either edge", async ({page})=>{
+ await page.setViewportSize({width:360,height:780});
+ await fixtures(page,readerResponse);
+ await page.goto("/read/anatomy/reader-a");
+ await expect(page.getByAltText("Page 1",{exact:true})).toBeVisible();
+ const button=page.getByRole("button",{name:"Ask Axo",exact:true});
+ await expect(button).toHaveCount(1);
+ await expect(page.getByRole("button",{name:"Show Axo panel"})).toHaveCount(0);
+ for(const edge of [0,359]){
+   const rect=(await button.boundingBox())!;
+   await page.mouse.move(rect.x+25,rect.y+25);
+   await page.mouse.down();
+   await page.mouse.move(edge,290,{steps:8});
+   await page.mouse.up();
+   await expect.poll(async()=>Math.round((await button.boundingBox())!.x)).toBe(edge?332:-28);
+   await page.mouse.click(edge?345:15,290);
+   await expect(button).not.toHaveAttribute("data-axo-dock",/.+/);
+   await expect(page.getByRole("complementary",{name:"Study tools"})).toHaveCount(0);
+   await page.waitForTimeout(250);
+ }
+ await page.getByRole("button",{name:"More",exact:true}).click();
+ await expect(page.getByRole("dialog").getByRole("link",{name:/^(Profile|Search|Settings)$/})).toHaveCount(0);
 });

@@ -78,7 +78,7 @@ export function DeckReader({
   const [practiceSlide, setPracticeSlide] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const askAxo = useCallback(() => setChatOpen(true), []);
-  useReaderAxo(askAxo, focused || chatOpen || loading || processing || !!error || !deck || !pages.length);
+  useReaderAxo(askAxo, chatOpen || loading || processing || !!error || !deck || !pages.length);
   const [loadedPage, setLoadedPage] = useState<number | null>(null);
   const requestVersion = useRef(0);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -343,16 +343,6 @@ export function DeckReader({
             <div className="hidden sm:block text-sm text-gray-400">
               Page {currentPage} of {pages.length}
             </div>
-            <button
-              type="button"
-              onClick={() => setChatOpen(open => !open)}
-              aria-expanded={chatOpen}
-              aria-label={chatOpen ? "Close document AI chat" : "Ask Axo about this document"}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-500"
-            >
-              {chatOpen?<X className="size-5"/>:<studyIcons.tutor className="size-5" />}
-              <span className="hidden sm:inline">{chatOpen ? "Close Axo" : "Ask Axo"}</span>
-            </button>
           </div>
         </div>
       </div>
@@ -388,7 +378,8 @@ export function DeckReader({
           )}
         </div>
         {chatOpen && (
-          <aside className="absolute inset-0 z-10 bg-gray-900 lg:static lg:w-[390px] lg:shrink-0">
+          <aside className="absolute inset-0 z-10 bg-gray-900 lg:relative lg:w-[390px] lg:shrink-0">
+            <button className="absolute right-1 top-1 z-10 grid size-11 place-items-center rounded-full bg-gray-800 text-white" aria-label="Close document AI chat" onClick={()=>setChatOpen(false)}><X size={18}/></button>
             <DeckAiChat key={deckId} deckId={deckId} title={deck.title || title} pageNumber={currentPage} />
           </aside>
         )}
