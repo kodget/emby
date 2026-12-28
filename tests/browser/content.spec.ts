@@ -5533,6 +5533,7 @@ test("personal study works before joining, survives the join and stays out of an
     if(url.pathname==="/auth/class/my-class/"){
       await route.fulfill({json:{id:1,set_name:"Year 1",class_heads:[],school_name:"Emby School",member_count:2}});return true;
     }
+    if(url.pathname.startsWith("/api/ai/chat/")) writes.push(url.pathname);
     if(route.request().method()!=="GET"&&/^\/api\/(decks|slides|personal-documents)/.test(url.pathname))writes.push(url.pathname);
   },student as typeof profile);
   await page.goto("/courses");
@@ -5542,6 +5543,13 @@ test("personal study works before joining, survives the join and stays out of an
   await expect(page.getByRole("heading",{name:"Solo lecture",exact:true})).toBeVisible();
   const path=page.url();
   await expect(page.locator("canvas[aria-label='Page 1']")).toBeVisible();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
+  const question=page.getByLabel("Question for Axo");
+  await question.fill("What does the revision session cover?");
+  await question.press("Enter");
+  await expect(page.getByRole("log",{name:"Conversation with Axo"})).toContainText("First revision session covers lecture materials.");
+  await page.keyboard.press("Escape");
+  expect(writes).toEqual([]);
   await page.getByRole("button",{name:"Practise this document"}).click();
   await page.getByRole("button",{name:/Generate questions/}).click();
   await page.getByLabel("Missing term").fill("materials");
@@ -5600,4 +5608,98 @@ test("student onboarding can finish with no class code",async({page})=>{
  await expect(page).toHaveURL(/dashboard/);
  expect(submitted).toBe(true);
  expect(validated).toBe(false);
+});
+
+test("Axo moves above phone navigation, offers free app help and opens a book on refresh", async ({ page }) => {
+  await page.setViewportSize({width:320,height:660});
+  const requests:string[]=[];
+  await fixtures(page, async (route,url) => {
+    if(url.pathname.startsWith("/api/ai/chat/")) {
+      requests.push(route.request().method());
+      await route.fulfill({json:{messages:[]}});
+      return true;
+    }
+  });
+  await page.goto("/courses");
+  const axo=page.getByRole("button",{name:"Ask Axo",exact:true});
+  await expect(axo.locator('[data-axo-motion="wake"]')).toBeVisible();
+  await expect(page.locator("header [data-axo-launcher]")).toHaveCount(0);
+  const rect=(await axo.boundingBox())!;
+  const nav=(await page.getByRole("navigation",{name:"Primary",exact:true}).boundingBox())!;
+  expect(rect.y+rect.height).toBeLessThan(nav.y);
+  await page.mouse.move(rect.x+18,rect.y+18);
+  await page.mouse.down();
+  await page.mouse.move(50,165,{steps:5});
+  await page.mouse.up();
+  await expect(page.getByRole("dialog",{name:"Ask Axo"})).toHaveCount(0);
+  await expect.poll(async()=> (await axo.boundingBox())!.x).toBeLessThan(70);
+  await axo.click();
+  const dialog=page.getByRole("dialog",{name:"Ask Axo"});
+  const question=dialog.getByLabel("Question for Axo");
+  await question.fill("How do I add my own slides?");
+  await question.press("Enter");
+  await expect(dialog.getByRole("link",{name:"Open Documents"})).toHaveAttribute("href","/decks");
+  await question.fill("How do I join my class?");
+  await question.press("Enter");
+  await expect(dialog.getByRole("link",{name:"Open My class"})).toHaveAttribute("href","/class");
+  expect(requests).toEqual(["GET"]);
+  await page.keyboard.press("Escape");
+  await expect(axo).toBeFocused();
+  await page.reload();
+  const book=axo.locator('[data-axo-motion="book"]');
+  await expect(book).toBeVisible();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect.poll(()=>book.evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+});
+
+test("Axo formats saved and live replies without running model HTML or altering student text",async({page})=>{
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/ai/chat/history/"){
+      await route.fulfill({json:{messages:[{role:"assistant",content:"**Saved answer**\n\n* One\n* Two"}]}});
+      return true;
+    }
+    if(url.pathname==="/api/ai/chat/"){
+      expect(route.request().postDataJSON()).toEqual({scope:"library",message:"What is **3 * 4**?"});
+      await route.fulfill({json:{response:"### **Result**\n3 * 4 = 12 [1].\n\n** stray **\n\n<img src=x onerror=alert(1)>\n\n[bad](javascript:alert(1))"}});
+      return true;
+    }
+  });
+  await page.goto("/courses");
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
+  const log=page.getByRole("log",{name:"Conversation with Axo"});
+  await expect(log.locator("strong")).toHaveText("Saved answer");
+  await expect(log.locator("li")).toHaveText(["One","Two"]);
+  const question=page.getByLabel("Question for Axo");
+  await question.fill("What is **3 * 4**?");
+  await question.press("Enter");
+  await expect(log.getByText("What is **3 * 4**?",{exact:true})).toBeVisible();
+  await expect(log).toContainText("3 × 4 = 12 [1].");
+  await expect(log.locator("strong").last()).toHaveText("Result");
+  await expect(log.locator("a,img,script")).toHaveCount(0);
+  await expect(log).not.toContainText("** stray **");
+});
+
+test("Axo opens the current page conversation on mobile and keeps app help out of slide history", async ({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  const sent:unknown[]=[];
+  await fixtures(page,async(route,url)=>{
+    if(url.pathname==="/api/ai/chat/"){
+      sent.push(route.request().postDataJSON());
+      await route.fulfill({json:{response:"**Read** the diagram [Page 1]."}});
+      return true;
+    }
+    return readerResponse(route,url);
+  });
+  await page.goto("/read/anatomy/reader-a");
+  await expect(page.getByAltText("Page 1",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
+  const input=page.getByLabel("Ask Axo about this slide");
+  await input.fill("Where do I find my study plan?");
+  await input.press("Enter");
+  await expect(page.getByRole("link",{name:"Open Study plan"})).toHaveAttribute("href","/study-plan");
+  expect(sent).toHaveLength(0);
+  await input.fill("Explain this diagram");
+  await input.press("Enter");
+  await expect(page.getByLabel("Study tools").locator("strong").filter({hasText:/^Read$/})).toBeVisible();
+  expect(sent).toEqual([{slide_id:"reader-a",message:"Explain this diagram",page_number:1,conversation_history:[]}]);
 });
