@@ -8,6 +8,8 @@
  * loads that slide's conversation, not a shared one.
  */
 
+import { AxoAnswer } from "@/components/axo/answer";
+import { AxoMotion } from "@/components/brand/axo-motion";
 import { useEffect, useRef, useState } from "react";
 import {
   Brain,
@@ -104,8 +106,7 @@ export function AiChatPanel({
             </span>
             <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-muted px-3.5 py-2.5">
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="size-4 motion-safe:animate-spin" /> Working
-                on your question…
+                <AxoMotion size={36} /> Axo is checking your slide…
               </span>
             </div>
           </div>
@@ -147,7 +148,7 @@ export function AiChatPanel({
             placeholder="Ask about this slide…"
             disabled={isLoading}
             className="min-h-24 w-full resize-none rounded-2xl border border-border bg-background p-3 pr-14 text-sm leading-relaxed outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:opacity-60"
-            aria-label="Ask the Emby tutor"
+            aria-label="Ask Axo about this slide"
           />
           <button
             type="submit"
@@ -187,7 +188,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
             : "rounded-bl-md bg-muted text-foreground",
         )}
       >
-        <p className="whitespace-pre-line">{message.content}</p>
+        {isUser ? <p className="whitespace-pre-line wrap-anywhere">{message.content}</p> : <AxoAnswer text={message.content} />}
 
         {message.youtube && <YouTubeCard video={message.youtube} />}
 

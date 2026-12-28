@@ -2514,7 +2514,7 @@ test("visual slide preparation keeps scanned pages readable and sends the select
     .getByRole("button", { name: "Next" })
     .click();
   await page
-    .getByRole("textbox", { name: "Ask the Emby tutor" })
+    .getByRole("textbox", { name: "Ask Axo about this slide" })
     .fill("Explain the diagram");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(
@@ -2976,8 +2976,8 @@ test("late AI replies cannot appear in another document", async ({ page }) => {
     "/read/anatomy/reader-a?session=true&step=1&queue=reader-a,reader-b",
   );
   await expect(page.getByRole("button", { name: "Summarise", exact: true })).toHaveCount(0);
-  await page.getByLabel("Ask the Emby tutor").fill("Can you summarise this page?");
-  await page.getByLabel("Ask the Emby tutor").press("Enter");
+  await page.getByLabel("Ask Axo about this slide").fill("Can you summarise this page?");
+  await page.getByLabel("Ask Axo about this slide").press("Enter");
   await expect.poll(() => Boolean(pending)).toBe(true);
   await page
     .locator("footer")
@@ -2995,7 +2995,7 @@ test("late AI replies cannot appear in another document", async ({ page }) => {
   await pending!.fulfill({
     json: { response: "PRIVATE REPLY FROM THE PREVIOUS DOCUMENT" },
   });
-  await expect(page.getByLabel("Ask the Emby tutor")).toBeEnabled();
+  await expect(page.getByLabel("Ask Axo about this slide")).toBeEnabled();
   await expect(
     page.getByText("PRIVATE REPLY FROM THE PREVIOUS DOCUMENT"),
   ).toHaveCount(0);
