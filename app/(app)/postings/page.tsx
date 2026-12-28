@@ -42,13 +42,11 @@ function Postings() {
     }
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-4 py-7">
+    <div className="workspace-page space-y-5">
       <WorkspaceHeader
-        tone="paper"
         symbol="calendar"
-        eyebrow="Clinical learning"
         title="Postings"
-        description="Plan a session on your rotation. Keep your clinical practice separate from your academic courses."
+        description="Choose a rotation and plan what you’ll practise on the ward."
       />
       <section className="space-y-5 rounded-3xl border bg-card p-5 sm:p-7">
         <label className="block font-semibold">

@@ -105,9 +105,9 @@ export default function AssessmentsPage() {
     await load(); setNotice(action === "close" ? "New entries are closed. Existing attempts keep their deadlines." : "Submitted students can now review the answers.");
   });
 
-  return <main className="mx-auto max-w-4xl space-y-6 p-4 py-8">
-    <Link href="/quiz" className="text-sm text-primary">Back to practice</Link>
-    <WorkspaceHeader symbol="written" tone="lime" eyebrow="Ready when you are" title="Class assessments" description="Your class head sets each paper and time limit. You get one attempt; returning resumes the same timer." />
+  return <div className="workspace-page space-y-5">
+
+    <WorkspaceHeader back={{href:"/quiz", label:"Back to practice"}} symbol="written" title="Class assessments" description="You have one attempt per paper. The timer keeps running if you leave." />
     {error && <div role="alert" className="rounded-md border border-destructive p-3 text-destructive">{error}</div>}
     {notice && <p role="status" className="rounded-md border p-3">{notice}</p>}
     {loading ? <p>Loading assessments…</p> : <>
@@ -181,5 +181,5 @@ export default function AssessmentsPage() {
         </div>}
       </CardContent>
     </Card>}
-  </main>;
+  </div>;
 }

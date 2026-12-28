@@ -71,8 +71,8 @@ export default function PremiumPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <WorkspaceHeader className="mb-8" tone="ink" eyebrow="A little more room to learn" title="Emby Premium" description="Explore the study features and allowances in each plan. Choose what fits your routine." />
+    <div className="workspace-page">
+      <WorkspaceHeader className="mb-5" symbol={Crown} title="Emby Premium" description="Compare plans and see how much practice and AI help each one includes." />
 
       {/* Features Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-12">

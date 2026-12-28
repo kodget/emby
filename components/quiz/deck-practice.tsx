@@ -197,7 +197,7 @@ export function DeckPractice({
     select(next);
   }
   return (
-    <section className="mx-auto max-w-3xl space-y-5 px-4 py-6">
+    <section className="workspace-page space-y-5">
       <Button variant="ghost" onClick={onBack} disabled={busy}>
         ←{" "}
         {onCreated
@@ -209,8 +209,6 @@ export function DeckPractice({
       {!onCreated && (
         <WorkspaceHeader
           symbol="quiz"
-          tone="paper"
-          eyebrow={missed ? "Review mistakes" : "Practice"}
           title={
             missed ? "Revisit missed questions" : "Choose what to practise"
           }

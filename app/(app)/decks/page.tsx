@@ -84,11 +84,10 @@ export default function DecksPage() {
   };
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"><WorkspaceHeader mascot symbol="slides" eyebrow="Document reader" title="Documents" description="Read your own slides and turn them into practice questions or flashcards." /></div>
+    <div className="workspace-page space-y-5">
+      <WorkspaceHeader mascot symbol="slides" title="Documents" description="Read your own slides and make practice questions or flashcards." />
 
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="space-y-5">
         <PersonalShelf key={sessionKey}/>
         {!inClass && hydrated && <Link href="/class" className="inline-flex min-h-11 items-center font-semibold text-primary underline">Join a class with a code</Link>}
         {inClass && <>

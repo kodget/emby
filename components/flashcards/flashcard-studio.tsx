@@ -65,8 +65,8 @@ function ClassFlashcards(){
   const reviews = (stats as any)?.total_reviews ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader symbol="flashcards" tone="paper" eyebrow="Spaced repetition" title="Flashcards" description="Review what’s due today or make flashcards from your lecture notes." />
+    <div className="workspace-page">
+      <WorkspaceHeader mascot="flashcards" symbol="flashcards" title="Flashcards" description="Review what’s due today or make flashcards from your lecture notes." />
 
       <PersonalOption mode="flashcards"/>
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -74,7 +74,7 @@ function ClassFlashcards(){
         <Link
           href="/flashcards/manage"
           id="manage-flashcards-btn"
-          className="press inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm"
+          className="press inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-4 py-2 text-sm font-semibold"
         >
           <Settings className="size-4" />
           Manage
@@ -93,7 +93,6 @@ function ClassFlashcards(){
               {/* No ring here: "share of your cards that are due" is not a number anyone
                   acts on, and it reads 100% whenever every card happens to be due. The
                   headline below already carries the only figure that matters. */}
-              <Axo pose="flashcards" size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-medium uppercase tracking-widest text-primary">
                   Ready to review

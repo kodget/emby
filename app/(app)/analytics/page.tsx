@@ -16,6 +16,7 @@
  * am I improving, what am I weak at, how consistent am I, and where did it happen.
  */
 
+import { ChartNoAxesCombined } from "lucide-react";
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -50,8 +51,8 @@ export default function AnalyticsPage() {
 
   return (
     <AuthGuard>
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-        <WorkspaceHeader tone="lime" eyebrow="Study analytics" title="Your progress" description="Compare your study time and accuracy to see which topics to revise next." />
+      <div className="workspace-page">
+        <WorkspaceHeader symbol={ChartNoAxesCombined} title="Analytics" description="See how much you studied and which topics need more practice." />
 
         {/* Period */}
         <div className="mt-5 flex gap-1 rounded-full bg-secondary p-1 sm:w-fit" role="group" aria-label="Time period">

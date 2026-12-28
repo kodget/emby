@@ -22,13 +22,13 @@ const COPY: Record<PracticeMode, { title: string; blurb: string; icon: "steeplec
   STEEPLECHASE: {
     title: "Steeplechase",
     blurb:
-      "Real specimens from your department. Thirty seconds a station, then you move on — same as the day itself.",
+      "Practise identifying specimens against the clock.",
     icon: "steeplechase",
   },
   HISTOLOGY: {
     title: "Histology",
     blurb:
-      "Spot the tissue. Thirty seconds a slide, with a supporting question on what you are looking at.",
+      "Identify each tissue and answer a question about the slide.",
     icon: "histology",
   },
 };
@@ -115,8 +115,8 @@ export function PracticeSetup({
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <WorkspaceHeader symbol={copy.icon} divider="practical" tone="lime" eyebrow={mode === "HISTOLOGY" ? "Look closer. See more." : "Find your rhythm under pressure"} title={copy.title} description={copy.blurb} />
+    <div className="workspace-page">
+      <WorkspaceHeader symbol={copy.icon} divider="practical" title={copy.title} description={copy.blurb} />
 
       {/* Allowance — the server's number, not a guess */}
       <div

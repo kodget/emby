@@ -124,14 +124,12 @@ function Library({ mode }: { mode: Mode }) {
       : browseAll || config.match.test(r.searchText),
   );
   return (
-    <div className="mx-auto max-w-4xl space-y-5 px-4 py-7">
+    <div className="workspace-page space-y-5">
       <WorkspaceHeader
         divider="practical"
         symbol={config.symbol}
         title={config.title}
-        eyebrow="Path & Pharm"
         description={config.description}
-        tone="paper"
       />
       {error ? (
         <p role="alert">

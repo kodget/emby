@@ -109,15 +109,14 @@ export default function MockExamPage() {
   };
   const selectClass = "block min-h-11 w-full rounded-xl border border-input bg-card px-3 py-2 mt-2";
   if (!hydrated) return <div className="mx-auto max-w-2xl p-6" role="status">Loading mock exams…</div>;
-  if (!isPremium) return <main className="mx-auto max-w-2xl p-6 space-y-4">
-    <WorkspaceHeader symbol="written" tone="lime" eyebrow="Rehearse for the real thing" title="Mock exams" />
+  if (!isPremium) return <div className="workspace-page space-y-5">
+    <WorkspaceHeader back={{href:"/quiz", label:"Back to practice"}} symbol="written" title="Mock exams" />
     <p>Mock exams are included with Premium. Single-deck practice and your class assessments remain available.</p>
-    <Link href="/premium">View Premium</Link><br /><Link href="/quiz">Back to practice</Link>
-  </main>;
-  return <main className="mx-auto max-w-2xl p-6 space-y-5">
-    <Link href="/quiz" className="text-sm underline">Back to practice</Link>
-    <WorkspaceHeader symbol="written" tone="lime" eyebrow="Rehearse for the real thing" title="Create a mock exam" />
-    <p>Choose saved questions from one course, module or submodule. Questions are spread across topics and source files at your chosen difficulty.</p>
+    <Button asChild><Link href="/premium">View Premium</Link></Button>
+  </div>;
+  return <div className="workspace-page space-y-5">
+
+    <WorkspaceHeader back={{href:"/quiz", label:"Back to practice"}} symbol="written" title="Create a mock exam" description="Choose a course, module or topic and set the difficulty." />
     {(catalogError || error) && <p role="alert" className="text-destructive">{catalogError || error}</p>}
     <fieldset disabled={starting} className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
       <label className="block">Exam scope<select aria-label="Exam scope" className={selectClass} value={scope} onChange={e => setScope(e.target.value as Scope)}>
@@ -150,5 +149,5 @@ export default function MockExamPage() {
         <Button variant="outline" onClick={() => setReload(value => value + 1)}>Refresh availability</Button>
       </div>
     </fieldset>
-  </main>;
+  </div>;
 }

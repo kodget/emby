@@ -70,13 +70,12 @@ function CourseLibrary() {
   }
   const unknown = subject && !subjects.some((s) => s.id === subject);
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="workspace-page space-y-5">
       <WorkspaceHeader mascot
         symbol="library"
-        eyebrow="Your class library"
         title="My courses"
         description={group ? <span className="wrap-anywhere">{group.name}</span> : "Join your class to see the courses and files shared with you."}
-        action={<Link className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline underline-offset-4" href="/class">
+        action={<Link className="inline-flex items-center gap-2 bg-card px-3 font-semibold text-primary hover:bg-white/75" href="/class">
           <StudyIcon name="class" className="size-5" /> {group ? "Manage class" : "Join a class"}
         </Link>}
       />

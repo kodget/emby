@@ -58,17 +58,15 @@ function Cases() {
     }
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-4 py-7">
+    <div className="workspace-page space-y-5">
       {!item ? (
         <>
           <WorkspaceHeader
             symbol="recall"
-            tone="lime"
-            eyebrow="Path & Pharm"
             title="Integrated cases"
             description={canGenerate
-              ? "Start with one topic. Follow the clues across disciplines, choose the best answer and check the reasoning against your slides."
-              : "Take a case from your class slides. Work through the five prompts, then explain how two of your findings fit together."}
+              ? "Choose a topic and use your class slides to work through a case."
+              : "Use a case from your slides to connect findings across five subjects."}
           />
           <form
             className="space-y-4 rounded-3xl border bg-card p-5 sm:p-7"

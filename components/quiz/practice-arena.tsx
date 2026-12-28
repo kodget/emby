@@ -74,8 +74,8 @@ export function PracticeArena({
     !m ? "" : m.premium ? "Unlimited rounds" : `${m.remaining ?? 0} free rounds left`;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader mascot symbol="quiz" tone="lime" eyebrow="Exam preparation" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `Your accuracy is ${Math.round(stats.accuracy * 100)}% over the last 30 days. Review missed questions or choose another topic.` : "Choose an area to practise, revisit mistakes or try a timed mock exam."} />
+    <div className="workspace-page">
+      <WorkspaceHeader mascot symbol="quiz" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `You got ${Math.round(stats.accuracy * 100)}% of your answers right in the last 30 days.` : "Choose a topic, review mistakes or take a timed mock exam."} />
       <PersonalOption mode="quiz"/>
 
       {/* Coverage — the single most useful thing to know before practising. */}

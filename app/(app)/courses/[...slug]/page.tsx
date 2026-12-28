@@ -76,14 +76,10 @@ function Materials({ row, catalogue }: { row: CourseSection; catalogue: Catalogu
   const names = sectionNames(row);
   const practice = new URLSearchParams({ class_group: String(group.id), ...sectionFilters(row) });
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-      <Link href={"/courses?" + new URLSearchParams({ subject: row.subject.id })}
-        className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" />Back to courses
-      </Link>
-      <WorkspaceHeader symbol="slides" className="mb-6" eyebrow={group.name}
+    <div className="workspace-page">
+      <WorkspaceHeader back={{ href: "/courses?" + new URLSearchParams({ subject: row.subject.id }), label: "Back to courses" }} symbol="slides" className="mb-6"
         title={<span className="wrap-anywhere">{names.at(-1)}</span>}
-        description={<span className="wrap-anywhere">{names.slice(0, -1).join(" · ")}</span>}
+        description={<span className="wrap-anywhere">{[group.name, ...names.slice(0, -1)].join(" · ")}</span>}
         action={!error && (!catalogue.deckOnly || slides.length > 0) && (
           <Link className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-primary hover:underline"
             href={"/quiz?" + practice}>

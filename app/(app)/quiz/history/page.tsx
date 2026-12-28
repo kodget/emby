@@ -36,11 +36,11 @@ function History() {
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load("/api/quiz-attempts/", true); }, [load]);
-  return <main className="mx-auto max-w-3xl space-y-4 p-6">
-    <Link href="/quiz">Back to practice</Link>
-    <WorkspaceHeader symbol="quiz" tone="lime" eyebrow="Every attempt is part of the story" title="Assessment history" description="Resume an active attempt or look back at a saved result. Historical records without question versions are read-only." />
+  return <div className="workspace-page space-y-5">
+
+    <WorkspaceHeader back={{href:"/quiz", label:"Back to practice"}} symbol="quiz" title="Assessment history" description="Resume an assessment or review your answers and scores." />
     {error && <div role="alert"><p>{error}</p><Button disabled={loading} onClick={() => load(failedPath)}>Retry history</Button></div>}
-    {!loading && !error && !records.length && <WorkspaceEmpty title="Your story starts with an attempt." description="Completed assessments and any active attempts will appear here. Head to Practice when you’re ready." />}
+    {!loading && !error && !records.length && <WorkspaceEmpty title="No assessments yet" description="When you start an assessment, you’ll find it here." />}
     {records.map(record => <article key={record.id} className="space-y-3 rounded-2xl border border-border bg-card p-5">
       <h2 className="font-display text-lg font-semibold wrap-anywhere">
         {practiceLabel(record) || record.configuration?.assessment_title || `${record.exam_type} attempt`}
@@ -54,5 +54,5 @@ function History() {
     </article>)}
     {loading && <p role="status">Loading history…</p>}
     {next && !error && <Button disabled={loading} variant="outline" onClick={() => load(next)}>Load more attempts</Button>}
-  </main>;
+  </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartNoAxesCombined } from "lucide-react";
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -113,10 +114,10 @@ export default function AnalyticsPage() {
 
   return (
     <AuthGuard>
-      <div className="min-h-screen py-6 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto">
+      <div className="workspace-page">
+        <div>
           {/* Header */}
-          <WorkspaceHeader className="mb-6" tone="lime" eyebrow="See how your class is growing" title="Class Analytics" description={profile?.set_name || "Participation and progress, brought together."} />
+          <WorkspaceHeader className="mb-6" symbol={ChartNoAxesCombined} title="Class analytics" description={profile?.set_name || "See who has been studying and how often."} />
 
           {/* Key Metrics */}
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
