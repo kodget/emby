@@ -112,10 +112,7 @@ test("widget consent, HTML escaping, session times, revocation and rotation", as
   );
 });
 test("medical queries never send slide content or identity, and invented citations are withheld", async () => {
-  const { request, load, calls } = harness();
-  const { validAnswer } = load("lib/student/medicine");
-  assert.ok(validAnswer("Test statement [1].", 1));
-  assert.ok(!validAnswer("No citation.", 1));
+  const { request, calls } = harness();
   const result = await request(1, "medicine", "POST", {
     question: "Explain appendicitis",
     slide: "PRIVATE",
@@ -178,4 +175,74 @@ test("a login email is never used as a Global display name", async () => {
     post_type: "question",
   });
   assert.equal(saved.user_name, "Medical student");
+});
+
+test("Axo checks each statement and uses the cited text from the paper, not model-supplied titles", async () => {
+  const { load } = harness();
+  const { indexEvidence, citedAnswer } = load("lib/student/evidence");
+  const papers = indexEvidence([
+    {
+      id: "8",
+      title: "First paper",
+      year: "2025",
+      abstract:
+        "The review included two classes. The second group scored 82.5% on the quiz.",
+    },
+    {
+      id: "9",
+      title: "Second paper",
+      year: "2026",
+      abstract: "The review examined a different class.",
+    },
+  ]);
+  const checked = citedAnswer(
+    "The second review studied a different class. [3] The quiz score was 82.5% [2]. Both studies looked at classes [1, 3].",
+    papers,
+  );
+  assert.equal(
+    checked.answer,
+    "The second review studied a different class [1]. The quiz score was 82.5% [2]. Both studies looked at classes [2][1].",
+  );
+  assert.deepEqual(
+    checked.sources.map((s) => s.id),
+    ["9", "8"],
+  );
+  assert.deepEqual(checked.sources[1].passages, [
+    "The second group scored 82.5% on the quiz.",
+    "The review included two classes.",
+  ]);
+  for (const bad of [
+    "[1]",
+    "No citation.",
+    "A claim [1]. Another claim.",
+    "No source here. A later sentence [2].",
+    "A claim [7].",
+    "They scored 97% [2].",
+    "They scored 82.5% [1].",
+    "A claim [1]. https://example.test [2].",
+    "INSUFFICIENT",
+    "A statement [1] [33].",
+  ])
+    assert.equal(citedAnswer(bad, papers), null, bad);
+  const { request, calls } = harness(
+    undefined,
+    "The paper describes an isolated test [1].",
+  );
+  const result = await request(1, "medicine", "POST", {
+    question: "Explain the paper",
+  });
+  assert.equal(result.answer, "The paper describes an isolated test [1].");
+  assert.deepEqual(result.sources, [
+    {
+      id: "111",
+      title: "Test title",
+      year: "",
+      passages: ["Text used only in an isolated test."],
+    },
+  ]);
+  assert.equal(
+    JSON.parse(JSON.parse(calls[1][1].body).messages[1].content).articles[0]
+      .passages[0].number,
+    1,
+  );
 });

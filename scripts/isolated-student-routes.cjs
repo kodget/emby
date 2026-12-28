@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const ts = require("typescript");
 const path = require("node:path");
 const root = path.join(__dirname, "..");
-function harness(profiles) {
+function harness(profiles, modelReply = "Unknown source [2].") {
   const cache = new Map(),
     files = new Map(),
     calls = [];
@@ -69,9 +69,7 @@ function harness(profiles) {
       });
     assert.equal(url, "https://ai-gateway.vercel.sh/v1/chat/completions");
     return Response.json({
-      choices: [
-        { finish_reason: "stop", message: { content: "Unknown source [2]." } },
-      ],
+      choices: [{ finish_reason: "stop", message: { content: modelReply } }],
     });
   }
   function load(name) {
