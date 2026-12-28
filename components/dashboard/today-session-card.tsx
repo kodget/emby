@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { getStoredProfile } from "@/lib/guards";
 import { useContentSessionKey, useHydrated } from "@/store/hooks";
+import {StudySuggestion} from "@/components/student/preferences";
 import { StudyCalendar, dayKey } from "./study-calendar";
 
 export function useExams() {
@@ -145,6 +146,7 @@ function StudyDay() {
       <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0">
           <h2 className="font-display text-xl font-bold">Your study plan</h2>
+          <StudySuggestion solo={solo}/>
           <StudyCalendar compact exams={exams} />
         </div>
         <div className="min-w-0">

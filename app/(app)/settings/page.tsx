@@ -1,6 +1,10 @@
 "use client";
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { Pattern } from "@/components/brand/pattern";
+import { StudySettings } from "@/components/student/preferences";
+import { toast } from "@/hooks/use-toast";
+import { BookOpen, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Bell, User, LogOut, Trash2 } from "lucide-react";
@@ -8,12 +12,32 @@ import AuthGuard from "@/components/auth/auth-guard";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { api } from "@/lib/api";
 
+const tabs = [
+  ["account", "Account", User],
+  ["study", "Study habits", BookOpen],
+  ["notifications", "Notifications", Bell],
+  ["password", "Password", Lock],
+] as const;
+function message(description: string) {
+  toast({ description });
+}
+
 export default function SettingsPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<
-    "account" | "password" | "notifications"
+    "account" | "study" | "password" | "notifications"
   >("account");
-  const { isSupported, isSubscribed, subscribe, unsubscribe } = usePushNotifications();
+  useEffect(() => {
+    const readTab = () =>
+      setActiveTab(
+        tabs.find(([id]) => "#" + id === location.hash)?.[0] ?? "account",
+      );
+    readTab();
+    window.addEventListener("hashchange", readTab);
+    return () => window.removeEventListener("hashchange", readTab);
+  }, []);
+  const { isSupported, isSubscribed, subscribe, unsubscribe } =
+    usePushNotifications();
   const [passwordForm, setPasswordForm] = useState({
     current_password: "",
     new_password: "",
@@ -36,7 +60,9 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchPrefs = async () => {
       try {
-        const { data } = await api.get("/api/learning/notifications/preferences/");
+        const { data } = await api.get(
+          "/api/learning/notifications/preferences/",
+        );
         if (data) {
           setNotifications({
             academic_enabled: data.academic_enabled,
@@ -62,7 +88,7 @@ export default function SettingsPage() {
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (passwordForm.new_password !== passwordForm.confirm_password) {
-      alert("Passwords do not match");
+      message("Passwords do not match");
       return;
     }
     setLoading(true);
@@ -72,18 +98,18 @@ export default function SettingsPage() {
         new_password: passwordForm.new_password,
       });
       if (response.status >= 200 && response.status < 300) {
-        alert("Password changed successfully");
+        message("Password changed successfully");
         setPasswordForm({
           current_password: "",
           new_password: "",
           confirm_password: "",
         });
       } else {
-        alert(response.data?.error || "Failed to change password");
+        message(response.data?.error || "Failed to change password");
       }
     } catch (error) {
       console.error("Failed to change password:", error);
-      alert("Failed to change password");
+      message("Failed to change password");
     } finally {
       setLoading(false);
     }
@@ -106,11 +132,11 @@ export default function SettingsPage() {
     }
     try {
       await api.delete("/auth/profile/");
-      alert("Account deleted successfully");
+      message("Account deleted successfully");
       handleLogout();
     } catch (error) {
       console.error("Failed to delete account:", error);
-      alert("Failed to delete account");
+      message("Failed to delete account");
     }
   };
 
@@ -118,86 +144,89 @@ export default function SettingsPage() {
     <AuthGuard>
       <div className="min-h-screen px-4 py-6 sm:px-6">
         <div className="max-w-4xl mx-auto">
-          <WorkspaceHeader className="mb-6" eyebrow="Make yourself at home" title="Settings" description="Your account, your preferences, your way of studying." />
-
-          {/* Tabs */}
-          <div className="bg-card rounded-2xl border border-border overflow-hidden">
-            <div className="flex border-b">
-              <button
-                onClick={() => setActiveTab("account")}
-                className={`flex-1 px-3 sm:px-6 py-4 text-sm font-semibold transition-colors ${
-                  activeTab === "account"
-                    ? "bg-primary/8 text-primary border-b-2 border-primary"
-                    : "text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                <User className="w-5 h-5 inline-block mr-2" />
-                Account
-              </button>
-              <button
-                onClick={() => setActiveTab("password")}
-                className={`flex-1 px-3 sm:px-6 py-4 text-sm font-semibold transition-colors ${
-                  activeTab === "password"
-                    ? "bg-primary/8 text-primary border-b-2 border-primary"
-                    : "text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                <Lock className="w-5 h-5 inline-block mr-2" />
-                Password
-              </button>
-              <button
-                onClick={() => setActiveTab("notifications")}
-                className={`flex-1 px-3 sm:px-6 py-4 text-sm font-semibold transition-colors ${
-                  activeTab === "notifications"
-                    ? "bg-primary/8 text-primary border-b-2 border-primary"
-                    : "text-gray-600 hover:bg-gray-50"
-                }`}
-              >
-                <Bell className="w-5 h-5 inline-block mr-2" />
-                Notifications
-              </button>
-            </div>
-
-            <div className="p-8">
-              {/* Account Tab */}
+          <header className="relative mb-5 overflow-hidden rounded-3xl bg-lilac px-5 py-7 sm:px-8">
+            <Pattern
+              purpose="announcement"
+              className="absolute inset-y-0 right-0 w-1/4 opacity-60"
+              scale={128}
+            />
+            <h1 className="font-display text-3xl font-bold">Settings</h1>
+          </header>
+          <div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
+            <nav
+              aria-label="Settings"
+              className="grid grid-cols-2 gap-1 self-start rounded-3xl border bg-card p-2 md:grid-cols-1"
+            >
+              {tabs.map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  aria-pressed={activeTab === id}
+                  onClick={() => {
+                    setActiveTab(id);
+                    history.replaceState(null, "", "#" + id);
+                  }}
+                  className="flex min-h-12 items-center gap-1.5 rounded-2xl px-2 text-xs font-semibold transition-colors hover:bg-lilac/60 aria-pressed:bg-primary aria-pressed:text-white sm:gap-3 sm:px-4 sm:text-sm"
+                >
+                  <Icon className="size-4 shrink-0" />
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <div className="min-w-0 rounded-3xl border bg-card p-4 sm:p-7">
+              {activeTab === "study" && <StudySettings />}
               {activeTab === "account" && (
                 <div className="space-y-6">
-                  <div>
-                    <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                      Account Management
-                    </h2>
-                    <p className="text-gray-600 mb-6">
-                      Manage your account settings and preferences
-                    </p>
-                  </div>
-
+                  <h2 className="font-display text-2xl font-bold">
+                    Your account
+                  </h2>
                   <div className="space-y-4">
-                    <button
-                      onClick={() => router.push("/profile")}
-                      className="w-full px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium press transition-colors text-left"
+                    <Link
+                      href="/profile"
+                      className="flex min-h-16 items-center justify-between gap-2 rounded-2xl bg-lilac/50 p-4 transition-colors hover:bg-lilac"
                     >
-                      Edit Profile
-                    </button>
-
+                      <span>
+                        <strong>Edit profile</strong>
+                        <span className="mt-1 block text-sm">
+                          Change your photo, study stage or what classmates can
+                          see.
+                        </span>
+                      </span>
+                      <ArrowUpRight className="shrink-0" size={20} />
+                    </Link>
+                    <Link
+                      href="/settings#study"
+                      onClick={() => setActiveTab("study")}
+                      className="flex min-h-16 items-center justify-between gap-2 rounded-2xl bg-highlight/60 p-4 transition-colors hover:bg-highlight"
+                    >
+                      <span>
+                        <strong>Study preferences</strong>
+                        <span className="mt-1 block text-sm">
+                          Set your session length and choose when to get
+                          reminders.
+                        </span>
+                      </span>
+                      <ArrowUpRight className="shrink-0" size={20} />
+                    </Link>
+                    {/* Widget shortcut */}
                     <button
                       onClick={handleLogout}
-                      className="w-full px-6 py-3 bg-gray-600 text-white rounded-lg font-semibold hover:bg-gray-700 transition-colors flex items-center justify-center gap-2"
+                      className="w-full px-6 py-3 border rounded-2xl font-semibold hover:bg-background transition-colors flex items-center justify-center gap-2"
                     >
                       <LogOut className="w-5 h-5" />
-                      Logout
+                      Sign out
                     </button>
 
                     <div className="pt-6 border-t">
                       <h3 className="text-lg font-medium text-destructive mb-2">
-                        Danger Zone
+                        Delete your account
                       </h3>
-                      <p className="text-gray-600 mb-4 text-sm">
-                        Once you delete your account, there is no going back.
-                        Please be certain.
+                      <p className="text-muted-foreground mb-4 text-sm">
+                        This permanently removes your account. You won’t be able
+                        to sign back in.
                       </p>
                       <button
                         onClick={handleDeleteAccount}
-                        className="px-6 py-3 bg-destructive text-white rounded-xl font-medium press transition-colors flex items-center gap-2"
+                        className="px-6 py-3 border border-destructive/30 text-destructive hover:bg-destructive/5 rounded-xl font-medium press transition-colors flex items-center gap-2"
                       >
                         <Trash2 className="w-5 h-5" />
                         Delete Account
@@ -210,10 +239,10 @@ export default function SettingsPage() {
               {/* Password Tab */}
               {activeTab === "password" && (
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  <h2 className="text-2xl font-bold text-foreground mb-4">
                     Change Password
                   </h2>
-                  <p className="text-gray-600 mb-6">
+                  <p className="text-muted-foreground mb-6">
                     Update your password to keep your account secure
                   </p>
 
@@ -290,10 +319,10 @@ export default function SettingsPage() {
               {/* Notifications Tab */}
               {activeTab === "notifications" && (
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  <h2 className="text-2xl font-bold text-foreground mb-4">
                     Notification Preferences
                   </h2>
-                  <p className="text-gray-600 mb-6">
+                  <p className="text-muted-foreground mb-6">
                     Choose what notifications you want to receive
                   </p>
 
@@ -342,7 +371,7 @@ export default function SettingsPage() {
                       {
                         key: "browser_push_enabled",
                         label: "Browser Push Notifications",
-                        desc: "Receive real-time popups even when you are on other tabs",
+                        desc: "Receive alerts on this device when Emby is in the background",
                       },
                     ].map((item) => (
                       <div
@@ -350,10 +379,12 @@ export default function SettingsPage() {
                         className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
                       >
                         <div>
-                          <h3 className="font-semibold text-gray-900">
+                          <h3 className="font-semibold text-foreground">
                             {item.label}
                           </h3>
-                          <p className="text-sm text-gray-600">{item.desc}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {item.desc}
+                          </p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
                           <input
@@ -370,18 +401,28 @@ export default function SettingsPage() {
                                   if (isSupported) {
                                     const success = await subscribe();
                                     if (success) {
-                                      setNotifications({ ...notifications, browser_push_enabled: true });
+                                      setNotifications({
+                                        ...notifications,
+                                        browser_push_enabled: true,
+                                      });
                                     } else {
-                                      alert("Failed to enable push notifications. Please check your browser permissions.");
+                                      message(
+                                        "Failed to enable push notifications. Please check your browser permissions.",
+                                      );
                                     }
                                   } else {
-                                    alert("Push notifications are not supported in your browser.");
+                                    message(
+                                      "Push notifications are not supported in your browser.",
+                                    );
                                   }
                                 } else {
                                   if (isSupported) {
                                     await unsubscribe();
                                   }
-                                  setNotifications({ ...notifications, browser_push_enabled: false });
+                                  setNotifications({
+                                    ...notifications,
+                                    browser_push_enabled: false,
+                                  });
                                 }
                               } else {
                                 setNotifications({
@@ -400,15 +441,20 @@ export default function SettingsPage() {
                     <button
                       onClick={async () => {
                         try {
-                          const res = await api.patch("/api/learning/notifications/preferences/", notifications);
+                          const res = await api.patch(
+                            "/api/learning/notifications/preferences/",
+                            notifications,
+                          );
                           if (res.status >= 200 && res.status < 300) {
-                            alert("Notification preferences saved successfully");
+                            message(
+                              "Notification preferences saved successfully",
+                            );
                           } else {
-                            alert("Failed to save notification preferences");
+                            message("Failed to save notification preferences");
                           }
                         } catch (err) {
                           console.error(err);
-                          alert("Failed to save notification preferences");
+                          message("Failed to save notification preferences");
                         }
                       }}
                       className="w-full px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium press transition-colors mt-6"

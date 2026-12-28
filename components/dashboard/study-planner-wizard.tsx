@@ -1,5 +1,6 @@
 "use client";
 
+import {currentPreferences} from "@/components/student/preferences";
 import { useState, useEffect } from "react";
 import { X, Clock, Wand2, Target } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
@@ -29,6 +30,7 @@ export function StudyPlannerWizard({ isOpen, onClose, onSuccess }: StudyPlannerW
 
   useEffect(() => {
     if (isOpen) {
+      setDailyMinutes(currentPreferences().minutes||120);
       loadProfileAndSubjects();
       setStep(1);
     }
@@ -158,7 +160,7 @@ export function StudyPlannerWizard({ isOpen, onClose, onSuccess }: StudyPlannerW
                   <input
                     type="number"
                     min="15"
-                    step="15"
+                    step="5"
                     value={dailyMinutes}
                     onChange={(e) => setDailyMinutes(parseInt(e.target.value) || 120)}
                     className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-all"

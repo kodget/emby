@@ -1,6 +1,7 @@
 // components/dashboard/schedule-modal.tsx
 "use client";
 
+import {currentPreferences} from "@/components/student/preferences";
 import { useStudyTools } from "@/components/pathways/tools";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -78,7 +79,9 @@ export function ScheduleModal({
     } else {
       const today = defaultDate || new Date().toLocaleDateString("sv-SE");
       setDate(today);
-      setTime("09:00");
+      const prefs=currentPreferences();
+      setTime(prefs.reminders==="yes"?prefs.time:"09:00");
+      setMinutes(prefs.minutes||30);
     }
   }, [editingItem, isModalOpen, defaultDate]);
 

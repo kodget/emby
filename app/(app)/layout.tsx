@@ -5,6 +5,7 @@ import { AppSidebar } from "@/components/app/app-sidebar";
 import { AppTopbar } from "@/components/app/app-topbar";
 import { MobileTabBar } from "@/components/app/mobile-tab-bar";
 import { PageTransition } from "@/components/app/page-transition";
+import {StudyReminders} from "@/components/student/preferences";
 import { ProgressSync } from "@/components/app/progress-sync";
 import { UploadProgressStrip } from "@/components/app/upload-progress-strip";
 
@@ -25,6 +26,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <div className="studio-app flex min-h-[100dvh]">
       <a href="#main-content" className="sr-only z-[100] rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
       <ProgressSync />
+      <StudyReminders />
       <AppSidebar />
 
       <div className="flex min-w-0 flex-1 flex-col">
