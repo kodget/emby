@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { rememberDocument } from "@/lib/continue-reading";
 import { studyIcons } from "@/components/brand/study-icon";
-import { useEffect, useRef, useState } from "react";
+import { useReaderAxo } from "@/components/axo/host";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from 'next/navigation';
 import {
   Maximize2, Minimize2,
@@ -76,6 +77,8 @@ export function DeckReader({
   const [focused, setFocused] = useState(false);
   const [practiceSlide, setPracticeSlide] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const askAxo = useCallback(() => setChatOpen(true), []);
+  useReaderAxo(askAxo, focused || chatOpen || loading || processing || !!error || !deck || !pages.length);
   const [loadedPage, setLoadedPage] = useState<number | null>(null);
   const requestVersion = useRef(0);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -344,11 +347,11 @@ export function DeckReader({
               type="button"
               onClick={() => setChatOpen(open => !open)}
               aria-expanded={chatOpen}
-              aria-label={chatOpen ? "Close document AI chat" : "Ask AI about this document"}
+              aria-label={chatOpen ? "Close document AI chat" : "Ask Axo about this document"}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-500"
             >
               {chatOpen?<X className="size-5"/>:<studyIcons.tutor className="size-5" />}
-              <span className="hidden sm:inline">{chatOpen ? "Close Emby" : "Ask Emby"}</span>
+              <span className="hidden sm:inline">{chatOpen ? "Close Axo" : "Ask Axo"}</span>
             </button>
           </div>
         </div>

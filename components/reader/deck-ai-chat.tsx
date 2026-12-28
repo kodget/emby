@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { appGuidance, type Destination } from "@/lib/axo-guide";
 import { AxoAnswer } from "@/components/axo/answer";
 import { AxoMotion } from "@/components/brand/axo-motion";
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +11,7 @@ import { studyIcons } from "@/components/brand/study-icon";
 import { aiApi } from "@/lib/api";
 
 type Message = {
+  link?: Destination;
   id: string;
   role: "user" | "assistant";
   content: string;
@@ -52,10 +55,19 @@ export function DeckAiChat({ deckId, title, pageNumber }: { deckId: string; titl
     const message = value.trim();
     if (!message || sending) return;
 
+    const help = appGuidance(message);
+    if (help) {
+      const id = "help-" + Date.now();
+      setMessages(current=>[...current, { id: id + "-q", role: "user", content: message }, {id, role: "assistant", ...help}]);
+      setValue("");
+      setError("");
+      return;
+    }
     setSending(true);
     setError("");
     try {
       const result = await aiApi.chatWithSlide({ deck_id: deckId, message, page_number: pageNumber });
+      window.dispatchEvent(new Event("credits-updated"));
       const timestamp = Date.now();
       setMessages(current => [
         ...current,
@@ -87,7 +99,7 @@ export function DeckAiChat({ deckId, title, pageNumber }: { deckId: string; titl
           </div>
         ) : messages.length === 0 ? (
           <p className="text-sm text-gray-300">
-            Ask a question about any page. Axo uses the extracted text for this document and cites page numbers.
+            Ask about any page or how to use Emby. Only document answers use AI credits.
           </p>
         ) : messages.map(message => (
           <div key={message.id} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -95,6 +107,7 @@ export function DeckAiChat({ deckId, title, pageNumber }: { deckId: string; titl
               message.role === "user" ? "bg-blue-700" : "bg-gray-700"
             }`}>
               {message.role === "assistant" ? <AxoAnswer text={message.content} /> : message.content}
+              {message.link && <Link href={message.link.href} className="inline-flex min-h-11 items-center font-semibold underline">{message.link.label}</Link>}
             </div>
           </div>
         ))}

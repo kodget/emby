@@ -3293,7 +3293,7 @@ test("standalone deck chat sends whole-deck scope and restores persisted history
 
   await page.goto("/decks/chat-deck");
   await page
-    .getByRole("button", { name: "Ask AI about this document" })
+    .getByRole("button", { name: "Ask Axo about this document" })
     .click();
   await page
     .getByRole("textbox", { name: "Ask about this document" })
@@ -3307,7 +3307,7 @@ test("standalone deck chat sends whole-deck scope and restores persisted history
 
   await page.reload();
   await page
-    .getByRole("button", { name: "Ask AI about this document" })
+    .getByRole("button", { name: "Ask Axo about this document" })
     .click();
   await expect(
     page.getByText("What is on page two?", { exact: true }),
@@ -3406,7 +3406,7 @@ test("standalone deck chat keeps failed questions retryable without saving them"
 
   await page.goto("/decks/chat-deck");
   await page
-    .getByRole("button", { name: "Ask AI about this document" })
+    .getByRole("button", { name: "Ask Axo about this document" })
     .click();
   const question = page.getByRole("textbox", {
     name: "Ask about this document",
@@ -3434,7 +3434,7 @@ test("standalone deck chat keeps failed questions retryable without saving them"
 
   await page.reload();
   await page
-    .getByRole("button", { name: "Ask AI about this document" })
+    .getByRole("button", { name: "Ask Axo about this document" })
     .click();
   await expect(
     page.getByText("What is on page two?", { exact: true }),
@@ -4591,16 +4591,16 @@ test("production repair: class hub opens credit-funded library tutor and preserv
   await expect(
     page.getByRole("link", { name: /Class subjects/ }),
   ).toHaveAttribute("href", "/courses");
-  await page.getByRole("button", { name: "Ask AI tutor", exact: true }).click();
+  await page.getByRole("button", { name: "Ask Axo", exact: true }).click();
   await page
-    .getByRole("textbox", { name: "Question for AI tutor" })
+    .getByRole("textbox", { name: "Question for Axo" })
     .fill("Explain the femoral nerve");
   await page.getByRole("button", { name: "Send question" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Provider unavailable" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("textbox", { name: "Question for AI tutor" }),
+    page.getByRole("textbox", { name: "Question for Axo" }),
   ).toHaveValue("Explain the femoral nerve");
   await page.getByRole("button", { name: "Send question" }).click();
   await expect(
@@ -5297,7 +5297,7 @@ test("mobile focus mode keeps a timed quiz and answer review beside the current 
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
   await expect(button("Quiz")).toHaveCount(0);
   await button("Maximise reader").click();
-  await button("Show Emby panel").click();
+  await button("Show Axo panel").click();
   await expect(button("Explain simply")).toHaveCount(0);
   await button("Quiz").click();
   await button("Choose practice questions").click();
@@ -5308,7 +5308,7 @@ test("mobile focus mode keeps a timed quiz and answer review beside the current 
   await button("A. First").click();
   await expect(button("Submit quiz")).toBeEnabled();
   await button("Close panel").click();
-  await button("Show Emby panel").click();
+  await button("Show Axo panel").click();
   await button("Submit quiz").click();
   await expect(page.getByText("Second is correct.")).toBeVisible();
   await expect(page).toHaveURL(/read\/anatomy\/reader-a/);

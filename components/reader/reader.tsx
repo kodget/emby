@@ -15,6 +15,9 @@
  * 5. Resources cached per-slide — check before re-generating
  */
 
+import { useReaderAxo } from "@/components/axo/host";
+import { appGuidance } from "@/lib/axo-guide";
+import { Axo } from "@/components/brand/axo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -87,6 +90,8 @@ export function Reader({
   const panelButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<Tab>("ai");
+  const askAxo = useCallback(() => { setTab("ai"); setPanelOpen(true); }, []);
+  useReaderAxo(askAxo, panelOpen || focus);
   useEffect(() => {
     if (tab === "quiz") keepQuiz(true);
   }, [tab]);
@@ -208,7 +213,13 @@ export function Reader({
         version === requestVersion.current &&
         session === sessionStorage.getItem("user");
       const idx = currentSlideIndex;
-      const currentSlide = slides[idx];
+      const help = appGuidance(text);
+      if (help) {
+        const id = "help-" + Date.now();
+        addChatMessage(idx, { id: id + "-q", role: "user", content: text });
+        addChatMessage(idx, { id, role: "ai", ...help });
+        return;
+      }
 
       // Add user message immediately
       const userMsg: ChatMessage = {
@@ -223,7 +234,7 @@ export function Reader({
         if (!active()) return;
         // Build conversation history for THIS slide only
         const history = getChatHistory(idx)
-          .filter((m) => m.id !== userMsg.id && !m.id.startsWith("err-"))
+          .filter((m) => m.id !== userMsg.id && !m.id.startsWith("err-") && !m.id.startsWith("help-"))
           .map((m) => ({
             role: m.role === "ai" ? "assistant" : "user",
             content: m.content,
@@ -238,6 +249,7 @@ export function Reader({
         });
 
         if (!active()) return;
+        window.dispatchEvent(new Event("credits-updated"));
         dispatch(incrementUsage("aiQuestions"));
         const aiMsg: ChatMessage = {
           id: `a-${Date.now()}`,
@@ -594,7 +606,7 @@ function ReaderToolbar({
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <span className="hidden items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary md:inline-flex">
           <studyIcons.tutor className="size-5" />
-          Emby tutor
+          Ask Axo
         </span>
         <button
           aria-label={focus ? "Exit reading focus" : "Maximise reader"}
@@ -609,13 +621,13 @@ function ReaderToolbar({
           type="button"
           onClick={onTogglePanel}
           aria-pressed={panelOpen}
-          aria-label={panelOpen ? "Hide Emby panel" : "Show Emby panel"}
+          aria-label={panelOpen ? "Hide Axo panel" : "Show Axo panel"}
           className="flex size-11 items-center justify-center rounded-full bg-primary text-white"
         >
           {panelOpen ? (
             <X className="size-5" />
           ) : (
-            <studyIcons.tutor className="size-6" />
+            <Axo pose="peek" size="xs" />
           )}
         </button>
       </div>
@@ -643,7 +655,7 @@ function PanelTabs({
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: "ai", label: "Emby", icon: studyIcons.tutor },
+    { id: "ai", label: "Axo", icon: studyIcons.tutor },
     { id: "textbook", label: "Books", icon: studyIcons.read },
     { id: "videos", label: "Videos", icon: studyIcons.video },
     { id: "quiz", label: "Quiz", icon: studyIcons.quiz },

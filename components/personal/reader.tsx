@@ -1,4 +1,5 @@
 "use client";
+import { usePersonalAxo } from "@/components/axo/host";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -306,13 +307,12 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
   const [issue, setIssue] = useState("");
   const [notes, setNotes] = useState(false);
   const [draft, changeDraft] = useState("");
-  const bank = useMemo(
-    () =>
-      prompts(
-        source.text.map((s, i) => s + "\n" + (review.notes[i + 1] || "")),
-      ),
+  const pages = useMemo(
+    () => source.text.map((s, i) => s + "\n" + (review.notes[i + 1] || "")),
     [source, review.notes],
   );
+  usePersonalAxo(useMemo(() => ({ id: file.id, title: file.title, page, pages }), [file.id, file.title, page, pages]));
+  const bank = useMemo(() => prompts(pages), [pages]);
   const writes = useRef(Promise.resolve());
   function changePage(n: number) {
     setPage(n);

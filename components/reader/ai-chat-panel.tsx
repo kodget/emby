@@ -8,6 +8,8 @@
  * loads that slide's conversation, not a shared one.
  */
 
+import Link from "next/link";
+import { Axo } from "@/components/brand/axo";
 import { AxoAnswer } from "@/components/axo/answer";
 import { AxoMotion } from "@/components/brand/axo-motion";
 import { useEffect, useRef, useState } from "react";
@@ -88,7 +90,7 @@ export function AiChatPanel({
         {messages.length === 0 ? (
           <div className="py-3">
             <p className="text-sm leading-relaxed text-muted-foreground">
-              What would you like to understand about this slide?
+              Ask me about this slide or how to use Emby. Only slide answers use AI credits.
             </p>
           </div>
         ) : (
@@ -102,7 +104,7 @@ export function AiChatPanel({
             className="flex gap-2 justify-start"
           >
             <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <studyIcons.tutor className="size-5" />
+              <Axo pose="peek" size="xs" />
             </span>
             <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-muted px-3.5 py-2.5">
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -177,7 +179,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
     <div className={cn("flex gap-2", isUser ? "justify-end" : "justify-start")}>
       {!isUser && (
         <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <studyIcons.tutor className="size-5" />
+          <Axo pose="peek" size="xs" />
         </span>
       )}
       <div
@@ -190,6 +192,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       >
         {isUser ? <p className="whitespace-pre-line wrap-anywhere">{message.content}</p> : <AxoAnswer text={message.content} />}
 
+        {message.link && <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline" href={message.link.href}>{message.link.label}</Link>}
         {message.youtube && <YouTubeCard video={message.youtube} />}
 
         {message.sources && message.sources.length > 0 && (
