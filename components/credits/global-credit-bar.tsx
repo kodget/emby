@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Coins, Loader2 } from "lucide-react";
 
 export function GlobalCreditBar() {
-  const { balance, isLoading } = useCredits();
+  const { balance, isLoading, error } = useCredits();
 
   return (
     <Link
@@ -17,7 +17,9 @@ export function GlobalCreditBar() {
       {isLoading ? (
         <Loader2 className="size-3 animate-spin text-muted-foreground" />
       ) : (
-        <span className="font-semibold">{balance.toLocaleString()}</span>
+        <span className="font-semibold">
+          {error || !Number.isFinite(balance) ? "—" : balance.toLocaleString()}
+        </span>
       )}
     </Link>
   );

@@ -106,9 +106,9 @@ export function Thread({
   return (
     <article
       aria-label={type.label + " by " + name}
-      className="min-w-0 rounded-3xl border bg-card p-4 pb-2 sm:p-5 sm:pb-3"
+      className="min-w-0 rounded-3xl border bg-card p-3 pb-2 sm:p-5 sm:pb-3"
     >
-      <header className="flex items-start gap-3">
+      <header className="flex items-start gap-2 sm:gap-3">
         <Face id={post.user} name={name} photo={post.user_photo} />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-bold">
@@ -140,7 +140,7 @@ export function Thread({
               onClick={() => openMenu(!menu)}
               aria-label="Post options"
               aria-expanded={menu}
-              className="grid size-8 place-items-center rounded-full hover:bg-muted"
+              className="grid size-11 place-items-center rounded-full hover:bg-muted"
             >
               <MoreHorizontal size={17} />
             </button>
@@ -241,7 +241,7 @@ export function Thread({
           </Link>
         )}
       </div>
-      <div className="mt-4 flex items-center gap-1 border-t pt-1">
+      <div className="mt-4 flex flex-wrap items-center gap-1 border-t pt-1 max-md:pr-4">
         {canPost ? (
           <button
             disabled={busy}
@@ -293,7 +293,7 @@ export function Thread({
               : "Replies"}
         </button>
         <button
-          className={cn(action, "ml-auto")}
+          className={cn(action, "ml-auto min-w-11")}
           onClick={copy}
           title="Copy post link"
           aria-label="Copy post link"
@@ -301,7 +301,7 @@ export function Thread({
           <Link2 size={18} />
         </button>
         <button
-          className={cn(action, saved && "text-primary")}
+          className={cn(action, "min-w-11", saved && "text-primary")}
           aria-label={saved ? "Remove bookmark" : "Bookmark post"}
           aria-pressed={saved}
           onClick={bookmark}

@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Search,
   Bookmark,
+  SlidersHorizontal,
   ArrowUpRight,
   MessagesSquare,
   ArrowLeft,
@@ -26,6 +27,7 @@ import {
   type Slide,
   type CommunityAudience,
 } from "@/lib/api";
+import { Groups, prompts } from "@/components/community/groups";
 import { Composer } from "@/components/community/composer";
 import { Thread } from "@/components/community/thread";
 import { Face, feedFor, threadUrl } from "@/components/community/social";
@@ -69,9 +71,10 @@ function Community() {
 const filters = [
   "Latest",
   "Questions",
-  "Materials",
-  "Unanswered",
   "Saved",
+  "Materials",
+  "My posts",
+  "Unanswered",
 ] as const;
 function Board({
   feed,
@@ -85,6 +88,7 @@ function Board({
   const [batch, setBatch] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [older, fetching] = useState(false);
+  const [scan, setScan] = useState(0);
   const [fresh, setFresh] = useState(false);
   const [posts, update] = useState<CommunityPost[]>([]);
   const [files, setFiles] = useState<Slide[]>([]);
@@ -97,6 +101,7 @@ function Board({
   const [search, find] = useState("");
   const [saved, save] = useState<number[]>([]);
   const [notice, notify] = useState("");
+  const [allFilters, expandFilters] = useState(false);
   const [limit, show] = useState(12);
   const [searchOpen, toggleSearch] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -246,11 +251,15 @@ function Board({
     : [user?.school_name, user?.set_name].filter(Boolean).join(" · ") ||
       "My class";
   const questions = posts.filter(
-    (p) => p.post_type === "question" && !p.comments_count,
+    (p) =>
+      (!topic || p.topic === topic) &&
+      p.post_type === "question" &&
+      !p.comments_count,
   );
   const filtered = posts.filter((p) => {
     if (selected) return p.id === selected;
     if (global && topic && p.topic !== topic) return false;
+    if (filter === "My posts" && p.user !== user?.user_id) return false;
     if (filter === "Saved" && !saved.includes(p.id)) return false;
     if (
       (filter === "Questions" && p.post_type !== "question") ||
@@ -272,6 +281,44 @@ function Board({
       ...(p.comments || []).map((c) => c.content),
     ].some((t) => t?.toLowerCase().includes(needle));
   });
+  // Look back a bounded number of batches for older bookmarks and interest groups.
+  // Students can always request more. Never report an unsearched feed as empty.
+  const lookBack =
+    global &&
+    !selected &&
+    state === "loaded" &&
+    batch > 0 &&
+    filtered.length === 0 &&
+    (filter !== "Saved" || saved.length > 0);
+  useEffect(() => {
+    setScan(0);
+  }, [filter, topic, search, refresh]);
+  async function earlier() {
+    if (older || batch === 0) return;
+    fetching(true);
+    try {
+      let olderPage = batch;
+      const past = await api.getPosts(undefined, batch - 1, (n) => {
+        olderPage = n;
+      });
+      setBatch((current) => Math.min(current, olderPage));
+      update((rows) => {
+        const ids = new Set(rows.map((p) => p.id));
+        return [...rows, ...past.filter((row) => !ids.has(row.id))];
+      });
+      setScan((n) => n + 1);
+    } catch {
+      setScan(3);
+      notify("Couldn’t load earlier discussions. Try again.");
+    } finally {
+      fetching(false);
+    }
+  }
+  useEffect(() => {
+    if (!lookBack || older || refreshing || scan >= 3) return;
+    const timer = setTimeout(() => void earlier(), search ? 350 : 50);
+    return () => clearTimeout(timer);
+  }, [lookBack, older, refreshing, scan, search, batch, topic, filter]);
   function bookmark(id: number) {
     if (!user) return;
     const next = saved.includes(id)
@@ -318,7 +365,7 @@ function Board({
     );
   const busy = state === "loading";
   return (
-    <div className="mx-auto w-full max-w-[1100px] space-y-5 px-3 py-5 sm:px-6 sm:py-7">
+    <div className="mx-auto w-full max-w-[1100px] space-y-3 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-7">
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="hidden size-12 shrink-0 place-items-center rounded-2xl bg-lilac text-primary sm:grid">
@@ -365,7 +412,7 @@ function Board({
         </div>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_19rem]">
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-3 sm:space-y-4">
           <nav
             aria-label="Community audience"
             className="flex rounded-full border bg-card p-1"
@@ -440,45 +487,17 @@ function Board({
               {!selected && (
                 <>
                   {global && (
-                    <section
-                      aria-label="Interest groups"
-                      className="rounded-2xl border bg-card p-4"
-                    >
-                      <h2 className="font-bold">
-                        Find people who share your interests
-                      </h2>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        {prefs.interests.length
-                          ? "Your interests appear first. "
-                          : ""}
-                        Anyone on Emby can read these discussions.
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {(
-                          [
-                            null,
-                            ...new Set([
-                              ...prefs.interests,
-                              ...(Object.keys(interests) as Interest[]),
-                            ]),
-                          ] as (Interest | null)[]
-                        ).map((k) => (
-                          <button
-                            key={k ?? "all"}
-                            aria-pressed={k === topic}
-                            onClick={() => {
-                              group(k);
-                              choose("Latest");
-                              find("");
-                              show(12);
-                            }}
-                            className="min-h-11 rounded-full bg-background px-3 text-xs font-medium aria-pressed:bg-primary aria-pressed:text-white"
-                          >
-                            {k ? interests[k] : "All discussions"}
-                          </button>
-                        ))}
-                      </div>
-                    </section>
+                    <Groups
+                      topic={topic}
+                      favourites={prefs.interests}
+                      choose={(k) => {
+                        group(k);
+                        choose("Latest");
+                        find("");
+                        notify("");
+                        show(12);
+                      }}
+                    />
                   )}
                   {canPost ? (
                     <Composer
@@ -495,8 +514,8 @@ function Board({
                         id={user.user_id}
                       />
                       <p className="min-w-36 flex-1 text-sm">
-                        Read discussions for free. With Pro you can ask
-                        questions, reply and share materials.
+                        You can read and save posts for free. Pro lets you ask
+                        questions, reply and share resources.
                       </p>
                       <Link
                         href="/premium"
@@ -538,7 +557,7 @@ function Board({
                     role="group"
                     aria-label="Filter discussions"
                   >
-                    {filters.map((f) => (
+                    {filters.map((f, i) => (
                       <button
                         key={f}
                         aria-pressed={filter === f}
@@ -548,7 +567,10 @@ function Board({
                           notify("");
                         }}
                         className={cn(
-                          "inline-flex min-h-10 items-center gap-1 rounded-full px-2.5 text-xs font-semibold sm:px-3.5",
+                          "min-h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold focus-visible:outline-offset-[-3px] sm:px-3.5",
+                          !allFilters && i > 2 && filter !== f
+                            ? "hidden sm:inline-flex"
+                            : "inline-flex",
                           filter === f
                             ? "bg-[#201944] text-white"
                             : "text-muted-foreground hover:bg-secondary",
@@ -558,6 +580,14 @@ function Board({
                         {f}
                       </button>
                     ))}
+                    <button
+                      className="ml-auto grid size-11 place-items-center rounded-full border bg-card aria-expanded:bg-lilac sm:hidden"
+                      aria-label={allFilters ? "Fewer filters" : "More filters"}
+                      aria-expanded={allFilters}
+                      onClick={() => expandFilters(!allFilters)}
+                    >
+                      <SlidersHorizontal size={17} />
+                    </button>
                   </div>
                 </>
               )}
@@ -566,7 +596,17 @@ function Board({
                   {notice}
                 </p>
               )}
-              {!filtered.length && (
+              {lookBack && (
+                <p
+                  className="py-4 text-center text-sm text-muted-foreground"
+                  role="status"
+                >
+                  {older || scan < 3
+                    ? "Checking earlier discussions…"
+                    : "No matches in recent discussions."}
+                </p>
+              )}
+              {!filtered.length && !lookBack && (
                 <div className="rounded-3xl border bg-card px-5 py-8 text-center">
                   <div className="flex justify-center">
                     <Axo pose="thinking" size="md" />
@@ -578,13 +618,17 @@ function Board({
                         ? "No matching discussions"
                         : filter === "Saved"
                           ? "No saved posts yet"
-                          : filter === "Unanswered"
-                            ? "Every question has a reply"
-                            : filter === "Materials"
-                              ? "No materials shared yet"
-                              : filter === "Questions"
-                                ? "No questions yet"
-                                : "No discussions yet"}
+                          : filter === "My posts"
+                            ? "You haven’t posted here yet"
+                            : filter === "Unanswered"
+                              ? "No unanswered questions"
+                              : filter === "Materials"
+                                ? "No materials shared yet"
+                                : filter === "Questions"
+                                  ? "No questions yet"
+                                  : topic
+                                    ? "No posts in " + interests[topic] + " yet"
+                                    : "No discussions yet"}
                   </h2>
                   <p className="mt-2 text-sm text-muted-foreground">
                     {selected
@@ -594,7 +638,9 @@ function Board({
                         : filter === "Saved"
                           ? "Use the bookmark on a post to find it here on this device."
                           : canPost
-                            ? "Ask about a lecture or share a resource that helped you."
+                            ? topic
+                              ? prompts[topic]
+                              : "Ask about a lecture or share a resource that helped you."
                             : "New posts will appear here."}
                   </p>
                 </div>
@@ -620,34 +666,19 @@ function Board({
                   }}
                 />
               ))}
-              {global && !selected && batch > 0 && filtered.length <= limit && (
-                <button
-                  disabled={older}
-                  className="min-h-11 w-full rounded-xl border bg-card"
-                  onClick={async () => {
-                    fetching(true);
-                    try {
-                      const past = await api.getPosts(
-                        undefined,
-                        batch - 1,
-                        setBatch,
-                      );
-                      update((rows) => [
-                        ...rows,
-                        ...past.filter(
-                          (old) => !rows.some((row) => row.id === old.id),
-                        ),
-                      ]);
-                    } catch {
-                      notify("Couldn’t load earlier discussions. Try again.");
-                    } finally {
-                      fetching(false);
-                    }
-                  }}
-                >
-                  {older ? "Loading…" : "Earlier discussions"}
-                </button>
-              )}
+              {global &&
+                !selected &&
+                batch > 0 &&
+                filtered.length <= limit &&
+                (!lookBack || scan >= 3) && (
+                  <button
+                    disabled={older}
+                    className="min-h-11 w-full rounded-xl border bg-card"
+                    onClick={() => void earlier()}
+                  >
+                    {older ? "Loading…" : "Earlier discussions"}
+                  </button>
+                )}
               {filtered.length > limit && (
                 <button
                   className="w-full rounded-full border bg-card p-3 text-sm font-semibold"

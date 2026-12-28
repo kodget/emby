@@ -52,6 +52,7 @@ function Launcher({
   expanded: boolean;
   reader: boolean;
 }) {
+  const path = usePathname();
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<{ start: Point; offset: Point; moved: boolean } | null>(
     null,
@@ -71,6 +72,9 @@ function Launcher({
       y: clamp((y - area.top) / Math.max(1, area.height)),
     };
   }
+  // Leave space for reply and form buttons until the student moves Axo.
+  const resting =
+    !position && ["/community", "/settings", "/widgets"].includes(path);
   const point = position ?? { x: 1, y: reader ? 0.63 : 1 };
   return (
     <div
@@ -79,7 +83,7 @@ function Launcher({
       className="pointer-events-none fixed left-3 right-[68px] top-20 z-[39] data-[axo-reader]:z-[79] bottom-[calc(9rem+env(safe-area-inset-bottom))] md:left-5 md:right-[76px] md:bottom-[76px]"
     >
       <button
-        data-axo-dock={dock ?? undefined}
+        data-axo-dock={dock ?? (resting ? "right" : undefined)}
         data-axo-launcher
         type="button"
         aria-label="Ask Axo"
