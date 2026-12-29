@@ -2236,16 +2236,20 @@ test("opening manual imports indexes automatically while generated content waits
   await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await expect.poll(() => cardReads).toBeGreaterThan(0);
+  await expect(page.getByRole("button", { name: "Generate Flashcards", exact: true })).toBeDisabled();
   expect(resourceRequests).toBe(0);
   await page.getByRole("button", { name: "Videos", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Generate now", exact: true })).toBeVisible();
+  const generate = page.getByRole("button", { name: "Generate now", exact: true });
+  await expect(generate).toBeDisabled();
   expect(resourceRequests).toBe(0);
-  await page.getByRole("button", { name: "Generate now", exact: true }).click();
+  textReady = true;
+  await expect(notice).toHaveCount(0);
+  await expect(generate).toBeEnabled();
+  expect(resourceRequests).toBe(0);
+  await generate.click();
   await expect.poll(() => resourceRequests).toBe(1);
   await expect(page.getByRole("button", { name: "Find video suggestions", exact: true })).toBeVisible();
   expect(videoRequests).toBe(0);
-  textReady = true;
-  await expect(notice).toHaveCount(0);
   await expect(page.getByRole("status", { name: "Study tools ready" })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("reader-ready.png"), fullPage: true });
   expect(indexRequests).toBe(0);
@@ -3217,6 +3221,7 @@ test("standalone reader recovers from load failure and clamps page controls on m
   fail = false;
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByAltText("Page 1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Study", exact: true })).toHaveCount(0);
   await page.getByLabel("Page number").fill("99");
   await expect(page.getByAltText("Page 2", { exact: true })).toBeVisible();
   await expect(page.getByTitle("Next page", { exact: true })).toBeDisabled();
@@ -6123,4 +6128,262 @@ test("Axo and the dashboard follow the same student's choices on a small phone",
   await page.getByRole("button",{name:"Clear",exact:true}).click();
   await expect(page.getByRole("button",{name:question})).toBeVisible();
   await expect(page.getByText("Earlier questions in this chat")).toHaveCount(0);
+});
+
+test("solo curriculum, upload and AI study sets work without class permissions on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const solo = {
+    ...profile,
+    class_group: null,
+    class_code: null,
+    class_role: "student",
+    personal_documents: true,
+    personal_study: true,
+  };
+  const file = {
+    id: "ae689310-2e9b-4aac-b717-1222c1d6bfe1",
+    title: "Solo lecture",
+    pages: 1,
+    page: 1,
+    file_type: "pdf",
+    section: "2",
+    size: 100,
+    updated: "2026-10-10",
+  };
+  const sections: {
+    id: string;
+    name: string;
+    kind: string;
+    parent: string | null;
+  }[] = [];
+  const actions: string[] = [];
+  let uploaded = false;
+  const study: Record<string, unknown> = {};
+  const root = "/api/personal-documents/";
+  await fixtures(
+    page,
+    async (route, url) => {
+      const req = route.request();
+      const answer = async (json: unknown) => {
+        await route.fulfill({ json });
+        return true;
+      };
+      if (url.pathname === "/api/ai/chat/") {
+        expect(req.postDataJSON()).toEqual({
+          scope: "personal",
+          message: "Explain chambers",
+        });
+        return answer({
+          response: "From your personal slides [1].",
+          sources: [{ title: "Solo lecture", page: 1, citation: 1 }],
+        });
+      }
+      if (url.pathname === "/api/personal-curriculum/") {
+        if (req.method() === "GET") return answer(sections);
+        const row = { ...req.postDataJSON(), id: String(sections.length + 1) };
+        sections.push(row);
+        return answer(row);
+      }
+      if (url.pathname === root) {
+        if (req.method() === "GET") return answer(uploaded ? [file] : []);
+        expect(req.postData()).toContain('name="section"\r\n\r\n2');
+        uploaded = true;
+        return answer(file);
+      }
+      if (url.pathname === root + file.id + "/") {
+        await route.fulfill({
+          contentType: "application/pdf",
+          body: personalPdf(),
+        });
+        return true;
+      }
+      if (url.pathname === root + file.id + "/study/") {
+        if (req.method() === "GET")
+          return answer({
+            index: { status: "complete" },
+            ready: true,
+            summary: { total_pages: 1 },
+            pages: ["The labelled arrow points to the second chamber."],
+            study,
+          });
+        const body = req.postDataJSON();
+        const action = body.action;
+        actions.push(action);
+        if (action === "chat") {
+          expect(body.page).toBe(1);
+          return answer({
+            response: "The arrow points to the second chamber [Page 1].",
+          });
+        }
+        if (action === "review") return answer({});
+        if (action === "resources") {
+          study.resources = {
+            books: [{ title: "Lecture handbook" }],
+            videos: [{ title: "Chamber diagrams", query: "chamber diagrams" }],
+          };
+          return answer({ study });
+        }
+        const items = [
+          {
+            page: 1,
+            id: -42,
+            question: "Where does the arrow point?",
+            answer: "Second",
+            quote: "The labelled arrow points to the second chamber.",
+            options:
+              action === "quiz" ? ["First", "Second", "Third", "Fourth"] : [],
+          },
+        ];
+        study[action] = items;
+        return answer({ study, items });
+      }
+    },
+    solo as unknown as typeof profile,
+  );
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/dashboard");
+  await expect(button("Upload slides")).toBeInViewport();
+  await page.getByRole("link", { name: "My curriculum" }).click();
+  for (const [kind, name] of [
+    ["subject", "Anatomy"],
+    ["block", "Thorax"],
+  ]) {
+    await button("Add " + kind).click();
+    await page.getByLabel(new RegExp(kind + " name", "i")).fill(name);
+    await button("Save").click();
+    await expect(page.getByLabel("My curriculum", { exact: true })).toHaveValue(
+      kind === "subject" ? "1" : "2",
+    );
+  }
+  expect(sections[1].parent).toBe("1");
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(320);
+  await page
+    .getByLabel("Personal document", { exact: true })
+    .setInputFiles({
+      name: "Solo lecture.pdf",
+      mimeType: "application/pdf",
+      buffer: personalPdf(),
+    });
+  await expect(page.getByText("Text Axo can read on this page")).toBeVisible();
+  await button("Ask Axo").click();
+  await page.getByLabel("Question for Axo").fill("Explain the arrow");
+  await button("Send question").click();
+  await expect(
+    page.getByRole("log", { name: "Conversation with Axo" }),
+  ).toContainText("The arrow points to the second chamber");
+  await page.keyboard.press("Escape");
+  await button("Books").click();
+  await button("Suggest books and videos").click();
+  await expect(page.getByText("Lecture handbook")).toBeVisible();
+  await button("Videos").click();
+  await expect(
+    page.getByRole("link", { name: "Search YouTube" }),
+  ).toHaveAttribute("href", /results\?search_query=chamber%20diagrams/);
+  await button("Practice").click();
+  await button("Generate questions").click();
+  await button("Second").click();
+  await button("See results").click();
+  await expect(page.getByText("1 of 1 correct")).toBeVisible();
+  await button("Flashcards").click();
+  await button("Generate flashcards").click();
+  await button("Reveal answer").click();
+  await button("I knew it").click();
+  await expect(page.getByText("1 of 1 remembered")).toBeVisible();
+  expect(actions).toEqual([
+    "chat",
+    "resources",
+    "quiz",
+    "review",
+    "flashcards",
+    "review",
+  ]);
+  await page.goto("/dashboard");
+  await button("Ask Axo").click();
+  await page.getByLabel("Question for Axo").fill("Explain chambers");
+  await button("Send question").click();
+  await expect(
+    page.getByRole("log", { name: "Conversation with Axo" }),
+  ).toContainText("From your personal slides");
+  await page.getByText("Slide sources").click();
+  await expect(
+    page.getByRole("log", { name: "Conversation with Axo" }),
+  ).toContainText("Solo lecture · Page 1");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
+
+test("students can study an unassigned class deck and return to its evidence page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/api/decks/shared/") {
+      await route.fulfill({
+        json: {
+          id: "shared",
+          title: "Class lecture",
+          file_type: "pdf",
+          processing_status: "completed",
+          page_count: 2,
+          text_extraction: {
+            status: "complete",
+            total_pages: 2,
+            missing_pages: [],
+          },
+          pages: [1, 2].map((n) => ({
+            id: n,
+            slide_number: n,
+            image_url: readerImage,
+            width: 400,
+            height: 300,
+          })),
+        },
+      });
+      return true;
+    }
+    if (url.pathname === "/api/decks/shared/study/") {
+      const card = {
+        id: -1,
+        page: 2,
+        question: "Label?",
+        answer: "An arrow",
+        quote: "An arrow",
+        options: [],
+      };
+      if (route.request().method() === "GET") {
+        await route.fulfill({
+          json: {
+            ready: true,
+            pages: [],
+            summary: {},
+            index: { status: "complete" },
+            study: {},
+          },
+        });
+      } else {
+        expect(route.request().postDataJSON().action).toBe("flashcards");
+        await route.fulfill({
+          json: { study: { flashcards: [card] }, items: [card] },
+        });
+      }
+      return true;
+    }
+  }, { ...profile, class_role: "student", personal_study: true, personal_documents: true } as typeof profile);
+  await page.goto("/decks/shared");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Study").click();
+  const dialog = page.getByRole("dialog", { name: "Study this document" });
+  await dialog.getByRole("button", { name: "Flashcards", exact: true }).click();
+  await button("Generate flashcards").click();
+  await button("Reveal answer").click();
+  await button("Read page 2").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByAltText("Page 2", { exact: true })).toBeVisible();
 });

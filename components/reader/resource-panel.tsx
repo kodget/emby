@@ -35,6 +35,7 @@ export function ResourcePanel({
   activeTab,
   onTabChange,
   selection,
+  awaitingText = false,
   onDemandAI = false,
 }: {
   slideId: string;
@@ -42,6 +43,7 @@ export function ResourcePanel({
   activeTab: "textbook" | "videos" | "flashcards";
   onTabChange?: (tab: string) => void;
   selection: string | null;
+  awaitingText?: boolean;
   onDemandAI?: boolean;
 }) {
   const { slides, getResources, setResources, setLoading, isLoading } =
@@ -56,12 +58,13 @@ export function ResourcePanel({
     const cached = getResources(slideIndex);
     setError(null);
     setLocalLoading(false);
-    if (!onDemandAI && !cached && (activeTab === "videos" || activeTab === "textbook")) void generateResources();
+    if (!awaitingText && !onDemandAI && !cached && (activeTab === "videos" || activeTab === "textbook")) void generateResources();
     return () => { requestVersion.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slideId, slideIndex, activeTab, onDemandAI]);
+  }, [slideId, slideIndex, activeTab, onDemandAI, awaitingText]);
 
   const generateResources = async () => {
+    if (awaitingText) return;
     const version = ++requestVersion.current;
     const session = sessionStorage.getItem('user');
     const active = () => version === requestVersion.current && session === sessionStorage.getItem('user');
@@ -93,7 +96,20 @@ export function ResourcePanel({
   const resources = getResources(slideIndex);
 
   if (activeTab === "flashcards") {
-    return <FlashcardsTab slideId={slideId} slideImageUrl={slides[slideIndex]?.imageUrl} />;
+    return <FlashcardsTab awaitingText={awaitingText} slideId={slideId} slideImageUrl={slides[slideIndex]?.imageUrl} />;
+  }
+
+  if (awaitingText) {
+    return (
+      <div className="p-5">
+        <p role="status" className="text-sm">Books and videos will be available once Axo finishes reading these slides.</p>
+        {onDemandAI && (
+          <button type="button" disabled className="mt-4 min-h-11 rounded-xl bg-primary px-4 text-sm text-primary-foreground opacity-50">
+            Generate now
+          </button>
+        )}
+      </div>
+    );
   }
 
   if (localLoading) {
@@ -160,7 +176,11 @@ export function ResourcePanel({
 // Flashcards Tab
 // ─────────────────────────────────────────────────────────────────────────────
 
-function FlashcardsTab({ slideId, slideImageUrl }: { slideId: string, slideImageUrl?: string }) {
+function FlashcardsTab({ slideId, slideImageUrl, awaitingText }: {
+  slideId: string;
+  slideImageUrl?: string;
+  awaitingText: boolean;
+}) {
   const [generating, setGenerating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
@@ -258,6 +278,7 @@ function FlashcardsTab({ slideId, slideImageUrl }: { slideId: string, slideImage
   }, [generating, generationJobId, generationStorageKey]);
 
   const handleGenerate = async () => {
+    if (awaitingText && !generationJobId) return;
     if (generationJobId) {
       setError(null);
       setGenerating(true);
@@ -297,6 +318,11 @@ function FlashcardsTab({ slideId, slideImageUrl }: { slideId: string, slideImage
       <p className="mt-2 text-sm text-muted-foreground">
         Build flashcards from this document for your daily review queue.
       </p>
+      {awaitingText && !generationJobId && (
+        <p role="status" className="mt-3 text-sm text-muted-foreground">
+          You can review saved cards while Axo reads the slides. New cards will be available when the pages are ready.
+        </p>
+      )}
       {generating && generationStatus && <p role="status" className="mt-3 text-sm text-muted-foreground">{generationStatus}</p>}
 
       {error && (
@@ -327,7 +353,7 @@ function FlashcardsTab({ slideId, slideImageUrl }: { slideId: string, slideImage
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={generating}
+              disabled={generating || (awaitingText && !generationJobId)}
               className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
               {generating ? (
@@ -347,7 +373,7 @@ function FlashcardsTab({ slideId, slideImageUrl }: { slideId: string, slideImage
       ) : (
         <button
           onClick={handleGenerate}
-          disabled={generating}
+          disabled={generating || (awaitingText && !generationJobId)}
           className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {generating ? (

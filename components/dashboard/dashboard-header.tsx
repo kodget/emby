@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Flame, Play } from "lucide-react";
+import { PersonalUpload } from "@/components/personal/upload";
 import { Axo, AxoLoader } from "@/components/brand/axo";
 import { StudyIcon, studyIcons } from "@/components/brand/study-icon";
 import {
@@ -90,7 +91,9 @@ export function useStudyActivity() {
 }
 function StudyNow({ due, activity }: { due?: number | null; activity: StudyActivity }) {
   const { reading, busy, missed } = activity;
-  const solo = !getStoredProfile()?.class_group;
+  const profile = getStoredProfile();
+  const solo = !profile?.class_group;
+  const hasCurriculum = profile?.personal_study === true;
   const personal = reading && reading.href.startsWith("/decks/personal/");
   const finished =
     reading && reading.page === reading.total && reading.practice;
@@ -139,17 +142,19 @@ function StudyNow({ due, activity }: { due?: number | null; activity: StudyActiv
               </h2>
               <p className="mt-2 max-w-md text-sm">
                 {solo
-                  ? "Add your slides to Documents to start reading, practising and making flashcards. You can join your class later."
+                  ? hasCurriculum
+                    ? "Upload a lecture to ask Axo questions, practise and make flashcards. Your slides stay private."
+                    : "Upload a lecture to read, practise and make flashcards from the text on your slides."
                   : "Choose a lecture from your class library or add a personal file in Documents."}
               </p>
             </div>
             <Axo pose="hero" size="md" className="hidden sm:block" />
           </div>
         )}
-        {!busy && (
+        {!busy && (!solo || reading) && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-1">
             <Link
-              href={finished || reading?.href || (solo ? "/decks" : "/courses")}
+              href={finished || reading?.href || "/courses"}
               className="inline-flex min-h-11 items-center gap-2 rounded-full bg-highlight px-3 py-2 text-xs sm:px-4 sm:text-sm font-bold text-foreground hover:bg-card focus-visible:outline-primary-foreground"
             >
               {finished
@@ -158,9 +163,7 @@ function StudyNow({ due, activity }: { due?: number | null; activity: StudyActiv
                   : "Practise this lecture"
                 : reading
                   ? "Continue reading"
-                  : solo
-                    ? "Add your slides"
-                    : "Open your library"}{" "}
+                  : "Open your library"}{" "}
               <ArrowRight size={17} />
             </Link>
             <Link
@@ -168,13 +171,11 @@ function StudyNow({ due, activity }: { due?: number | null; activity: StudyActiv
               href={
                 finished
                   ? reading.href
-                  : solo
-                    ? "/class"
-                    : personal
-                      ? "/decks"
-                      : reading
-                        ? "/courses"
-                        : "/session"
+                  : personal
+                    ? "/decks"
+                    : reading
+                      ? "/courses"
+                      : "/session"
               }
             >
               {reading ? (
@@ -184,13 +185,23 @@ function StudyNow({ due, activity }: { due?: number | null; activity: StudyActiv
               )}
               {finished
                 ? "Read again"
-                : solo
-                  ? "Join class"
-                  : personal
-                    ? "Documents"
-                    : reading
-                      ? "Library"
-                      : "Guided session"}
+                : personal
+                  ? "Documents"
+                  : reading
+                    ? "Library"
+                    : "Guided session"}
+            </Link>
+          </div>
+        )}
+        {solo && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+            <PersonalUpload welcome />
+            <Link
+              href={hasCurriculum ? "/courses#curriculum" : "/decks"}
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline focus-visible:outline-primary-foreground"
+            >
+              <StudyIcon name="library" size={17} />
+              {hasCurriculum ? "My curriculum" : "My documents"}
             </Link>
           </div>
         )}

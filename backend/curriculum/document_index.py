@@ -15,14 +15,14 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import llm
-from .models import DocumentIndexJob as Job, Slide, SlideContent, SlideDeck, MediaAsset
+from .models import DocumentIndexJob as Job, Slide, SlideContent, SlideDeck, MediaAsset, PersonalDocument
 from .services.document_extraction import content_text, extraction_summary, is_complete, source_key
 
 logger = logging.getLogger(__name__)
 LEASE = timedelta(minutes=15)
 MAX_FAILURES = 4
 BATCH_SIZE = 3
-LOCAL_OCR_VERSION = 1
+LOCAL_OCR_VERSION = 2
 
 
 class IndexUnavailable(Exception):
@@ -31,7 +31,15 @@ class IndexUnavailable(Exception):
         super().__init__(code)
 
 
+def _lookup(source):
+    if isinstance(source, PersonalDocument):
+        return {'personal': source}
+    return {'slide': source} if isinstance(source, Slide) else {'deck': source}
+
+
 def source_data(source):
+    if isinstance(source, PersonalDocument):
+        return dict(source.content_data or {})
     if isinstance(source, Slide):
         content = SlideContent.objects.filter(slide=source).first()
         return dict(content.content_data or {}) if content else {}
@@ -44,6 +52,9 @@ def source_data(source):
 
 
 def identity(source, data):
+    if isinstance(source, PersonalDocument):
+        # The original is immutable. Rendering publishes pages within this same job.
+        return hashlib.sha256(f'{source.pk}:{source.owner_id}:{source.public_id}'.encode()).hexdigest()
     file = getattr(source, 'file', None) or getattr(source, 'original_file', None)
     file_id = getattr(file, 'public_id', file) or ''
     value = [source.class_group_id, source.asset_id, source.file_type,
@@ -54,7 +65,7 @@ def identity(source, data):
 
 
 def status_for(source):
-    job = Job.objects.filter(**({'slide': source} if isinstance(source, Slide) else {'deck': source})).first()
+    job = Job.objects.filter(**_lookup(source)).first()
     if job:
         if job.error_code == 'on_demand':
             return {'status': 'unverified', 'error_code': '', 'mode': 'on_demand'}
@@ -72,12 +83,28 @@ def request_index(source, *, force=False, requested=False):
         return False
     source = type(source).objects.select_for_update().get(pk=source.pk)
     data = source_data(source)
-    lookup = {'slide': source} if isinstance(source, Slide) else {'deck': source}
+    lookup = _lookup(source)
+    if Job.objects.filter(**lookup, status='running', source_key=identity(source, data),
+                          lease_expires_at__gt=timezone.now()).exists():
+        # A reader poll must not complete the job between its last page and
+        # publication of the question bank, or interrupt an Office conversion.
+        return False
+    # On first open, upgrade existing OCR-only scans from authenticated renderings.
+    # Mark the upgrade once so a failed optional reading cannot loop on each poll.
+    if requested and llm.supports_vision():
+        upgrade = [p for p in data.get('pages', []) if (p.get('asset_id') or isinstance(source, PersonalDocument))
+                   and p.get('extraction_method') == 'ocr' and p.get('extraction_status') == 'complete'
+                   and ('visual' not in p or p.get('visual') and (force or not p.get('vision_attempted')))]
+        if upgrade and data.get('text_extraction', {}).get('source_sha256'):
+            for page in upgrade:
+                page.update(visual=True, extraction_status='needs_vision', local_ocr_version=LOCAL_OCR_VERSION)
+            _save(source, data)
     if is_complete(data):
         Job.objects.filter(**lookup).update(status='complete', error_code='',
             source_key=identity(source, data), lease_token=None, lease_expires_at=None, next_attempt_at=None)
         return False
-    if not data.get('pages') or not data.get('text_extraction', {}).get('source_sha256'):
+    if not isinstance(source, PersonalDocument) and (
+            not data.get('pages') or not data.get('text_extraction', {}).get('source_sha256')):
         return False
     key = identity(source, data)
     job, _ = Job.objects.get_or_create(**lookup, defaults={'source_key': key})
@@ -89,12 +116,18 @@ def request_index(source, *, force=False, requested=False):
         if job.status == 'running' and job.lease_expires_at and job.lease_expires_at > now:
             return False
         local_work = any(p.get('extraction_status') not in {'complete', 'blank'}
-                         and p.get('local_ocr_version') != LOCAL_OCR_VERSION for p in data['pages'])
+                         and p.get('local_ocr_version') != LOCAL_OCR_VERSION for p in data.get('pages', []))
         local_upgrade = job.error_code == 'provider_rate_limited' and local_work
+        # An exhausted job from the previous OCR implementation gets a single
+        # new local pass. Persisting the page version bounds recovery attempts.
+        if requested and job.status == 'failed' and job.attempts >= MAX_FAILURES and any(
+                p.get('local_ocr_version') == 1 and p.get('extraction_status') not in {'complete', 'blank'}
+                for p in data.get('pages', [])):
+            job.attempts = 0
         if (job.status == 'pending' or (not force and not local_upgrade) or
                 (job.error_code == 'provider_rate_limited' and not local_work)) and job.next_attempt_at and job.next_attempt_at > now:
             return False
-        if job.attempts >= MAX_FAILURES and not force:
+        if job.attempts >= MAX_FAILURES and not force and job.status != 'complete':
             return False
     else:
         job.attempts = 0
@@ -127,7 +160,12 @@ def publish(job_id):
 
 
 def page_image(source, page):
-    """Only registered images belonging to this source's class may leave the server."""
+    """Resolve images only through the owning personal document or class."""
+    if isinstance(source, PersonalDocument):
+        image = source.images.filter(number=page['page_number']).values_list('jpeg', flat=True).first()
+        if not image:
+            raise IndexUnavailable('image_unavailable')
+        return base64.b64encode(image).decode('ascii')
     from .private_media import asset_url
     import requests
     try:
@@ -162,8 +200,8 @@ def read_page(source, page):
         'content cannot be read reliably; blank only for an actually empty/decorative page. '
         'Do not summarize away details. Mark any uncertain labels explicitly.'
     )
-    raw = llm.chat_with_image(prompt, page_image(source, page), max_tokens=6000,
-                             temperature=0, require_complete=True)
+    raw = llm.chat_with_image(prompt, page_image(source, page), max_tokens=3000,
+                             temperature=0, require_complete=True, attempts=1, timeout=35)
     result = llm.parse_json(raw)
     if not isinstance(result, dict) or result.get('status') not in {'readable', 'blank'}:
         raise IndexUnavailable('visual_unreadable')
@@ -171,9 +209,9 @@ def read_page(source, page):
     if not isinstance(text, str) or (result['status'] == 'readable' and not text.strip()):
         raise IndexUnavailable('visual_unreadable')
     # Never discard cheap native text when a model mistakenly reports an empty image.
-    if page.get('text', '').strip() and result['status'] == 'blank':
+    if (page.get('text') or '').strip() and result['status'] == 'blank':
         raise IndexUnavailable('visual_unreadable')
-    native = page.get('text', '').strip()
+    native = (page.get('text') or '').strip()
     text = (native + '\n\n[AI reading of the page image]\n' + text.strip()) if native else text.strip()
     return {**page, 'text': text, 'extraction_method': 'vision', 'error_code': '',
             'extraction_status': 'complete' if result['status'] == 'readable' else 'blank'}
@@ -187,20 +225,26 @@ def read_page_locally(source, page):
     """
     import fitz
     from .services.document_extraction import ocr_options, ExtractionError
-    result = {**page, 'local_ocr_version': LOCAL_OCR_VERSION}
+    result = {'visual': True, **page, 'local_ocr_version': LOCAL_OCR_VERSION}
     try:
         image = base64.b64decode(page_image(source, page))
+        # Rasterizing an already rendered 1920px page at 200 dpi a second
+        # time can exhaust the worker. Use the source pixels directly.
         with fitz.open(stream=image) as picture:
             pdf = picture.convert_to_pdf()
         with fitz.open(stream=pdf, filetype='pdf') as document:
             rendered = document[0]
-            textpage = rendered.get_textpage_ocr(full=True, **ocr_options())
-            recognized = rendered.get_text(textpage=textpage, sort=True).strip()
+            options = ocr_options()
+            options['dpi'] = min(options['dpi'], max(36, round(72 * 2400 / max(rendered.rect.width, rendered.rect.height))))
+            textpage = rendered.get_textpage_ocr(full=True, **options)
+            recognized = rendered.get_text(textpage=textpage).strip()
         if not recognized:
             raise IndexUnavailable('unreadable')
         native = (page.get('text') or '').strip()
         text = recognized if not native or native in recognized else native + '\n\n' + recognized
         result.update(text=text, extraction_status='complete', extraction_method='ocr', error_code='')
+        if result.get('visual') and llm.supports_vision():
+            result['extraction_status'] = 'needs_vision'
     except (IndexUnavailable, ExtractionError) as exc:
         result['error_code'] = exc.code
     except Exception:
@@ -209,38 +253,56 @@ def read_page_locally(source, page):
 
 
 def _source(job, *, lock=False):
-    model, pk = (Slide, job.slide_id) if job.slide_id else (SlideDeck, job.deck_id)
+    if job.personal_id:
+        model, pk = PersonalDocument, job.personal_id
+    else:
+        model, pk = (Slide, job.slide_id) if job.slide_id else (SlideDeck, job.deck_id)
     qs = model.objects.select_for_update() if lock else model.objects
     return qs.get(pk=pk)
 
 
 def _valid(source):
+    if isinstance(source, PersonalDocument):
+        return source.owner.is_active and source.owner.profile.onboarding_completed
     return bool(source.class_group_id and source.class_group.is_active and
                 (not source.asset_id or source.asset.class_group_id == source.class_group_id))
 
 
-def _save(source, data):
+def _save(source, data, updated_page=None):
     report = extraction_summary(data['pages'], data['text_extraction']['source_sha256'])
     report['vision_pages'] = [p['page_number'] for p in data['pages'] if p.get('extraction_method') == 'vision']
+    report['text_only_pages'] = [p['page_number'] for p in data['pages']
+                                 if p.get('visual') and p.get('extraction_method') == 'ocr'
+                                 and p.get('extraction_status') == 'complete']
     data['text_extraction'] = {**data['text_extraction'], **report}
+    if isinstance(source, PersonalDocument):
+        source.content_data = data
+        source.save(update_fields=['content_data'])
+        return
     data['text'] = content_text(data)
     if isinstance(source, Slide):
         content = SlideContent.objects.select_for_update().get(slide=source)
         content.content_data = {**(content.content_data or {}),
             **{key: data[key] for key in ('pages', 'text_extraction', 'text')}}
-        if is_complete(data):
-            content.content_data.pop('resources', None)
+        content.content_data.pop('resources', None)
         content.extraction_error = ''  # AI status, not rendering, reports index failures.
         content.save(update_fields=['content_data', 'extraction_error', 'updated_at'])
     else:
-        for page in data['pages']:
-            source.pages.filter(slide_number=page['page_number']).update(extracted_text=page['text'])
+        # Status-only updates need no page writes. Updating every row for
+        # each OCR result can issue tens of thousands of redundant queries.
+        if updated_page:
+            source.pages.filter(slide_number=updated_page['page_number']).update(extracted_text=updated_page['text'])
         source.text_extraction = {**data['text_extraction'],
             'pages': [{k: v for k, v in page.items() if k not in {'text', 'asset_id'}} for page in data['pages']]}
         source.save(update_fields=['text_extraction', 'updated_at'])
 
 
 def _finish(source, data):
+    if isinstance(source, PersonalDocument):
+        if source.file_type == 'pdf':
+            keep = data['text_extraction'].get('text_only_pages', [])
+            source.images.exclude(number__in=keep).delete()
+        return
     from .models import SlideProcessingStatus, SlideChunk
     from .slide_processing import ACTIVE_STATES
     from learning.generation_dispatch import request_generation
@@ -255,6 +317,7 @@ def _finish(source, data):
                 'text_extraction': {**data['text_extraction'], 'source_key': source_key(slide)}}
         content, _ = SlideContent.objects.get_or_create(slide=slide)
         content.content_data = {**(content.content_data or {}), **data}
+        content.content_data.pop('resources', None)
         content.extraction_error = ''
         content.save()
         source = slide
@@ -275,7 +338,7 @@ def _persist_page(job, token, replacement):
             return False
         latest['pages'] = [{**p, **replacement} if p['page_number'] == replacement['page_number'] else p
                            for p in latest['pages']]
-        _save(current, latest)
+        _save(current, latest, replacement)
         # Advancing the local scan is finite progress, even for a page that will
         # need vision. A large document must not exhaust the failure budget.
         locked.attempts = 0
@@ -306,9 +369,16 @@ def run(job_id):
         job.save()
     token = job.lease_token
     try:
+        rendered = isinstance(source, PersonalDocument) and not data.get('pages')
+        if rendered:
+            from .personal_render import render_personal
+            data = render_personal(source, job)
+            if not data:
+                return False
         missing = [p for p in data['pages'] if p.get('extraction_status') not in {'complete', 'blank'}]
         local = [p for p in missing if p.get('local_ocr_version') != LOCAL_OCR_VERSION]
-        for page in local[:BATCH_SIZE]:
+        # Release the worker after conversion before the first recognition batch.
+        for page in ([] if rendered else local[:BATCH_SIZE]):
             replacement = read_page_locally(source, page)
             if not _persist_page(job, token, replacement):
                 return False
@@ -317,14 +387,43 @@ def run(job_id):
         data = source_data(_source(job))
         missing = [p for p in data['pages'] if p.get('extraction_status') not in {'complete', 'blank'}]
         local_remaining = any(p.get('local_ocr_version') != LOCAL_OCR_VERSION for p in missing)
+        failure = None
         for page in ([] if local_remaining else missing[:BATCH_SIZE]):
-            if not llm.supports_vision():
-                raise IndexUnavailable(page.get('error_code') or 'ocr_unavailable')
-            replacement = read_page(source, page)
-            if replacement.get('extraction_status') not in {'complete', 'blank'}:
-                raise IndexUnavailable(replacement.get('error_code') or 'visual_unreadable')
+            try:
+                if not llm.supports_vision():
+                    raise IndexUnavailable(page.get('error_code') or 'ocr_unavailable')
+                replacement = read_page(source, page)
+                if replacement.get('extraction_status') not in {'complete', 'blank'}:
+                    raise IndexUnavailable(replacement.get('error_code') or 'visual_unreadable')
+            except llm.LLMRateLimited:
+                # A provider cooldown must never block study if the only
+                # remaining work is optional figure descriptions.
+                remaining = [p for p in source_data(_source(job))['pages']
+                             if p.get('extraction_status') not in {'complete', 'blank'}]
+                if any(p.get('extraction_status') != 'needs_vision' or not p.get('text') for p in remaining):
+                    raise
+                with transaction.atomic():
+                    current = _source(job, lock=True)
+                    locked = Job.objects.select_for_update().get(pk=job.pk)
+                    latest = source_data(current)
+                    if (locked.status != 'running' or locked.lease_token != token or not _valid(current)
+                            or identity(current, latest) != job.source_key):
+                        return False
+                    for pending in latest['pages']:
+                        if pending.get('extraction_status') == 'needs_vision' and pending.get('text'):
+                            pending.update(extraction_status='complete', vision_attempted=True)
+                    _save(current, latest)
+                break
+            except (IndexUnavailable, llm.LLMError, llm.LLMNotConfigured, ValueError) as exc:
+                if page.get('extraction_status') != 'needs_vision' or not page.get('text'):
+                    failure = exc
+                    continue
+                # Keep usable text and disclose missing figure descriptions.
+                replacement = {**page, 'extraction_status': 'complete', 'vision_attempted': True}
             if not _persist_page(job, token, replacement):
                 return False
+        if failure:
+            raise failure
         with transaction.atomic():
             current = _source(job, lock=True)
             locked = Job.objects.select_for_update().get(pk=job_id)
@@ -333,6 +432,8 @@ def run(job_id):
                     or identity(current, latest) != job.source_key):
                 return False
             done = is_complete(latest)
+            if not done and rendered:
+                locked.attempts = 0
             locked.status = 'complete' if done else 'pending'
             locked.error_code = ''
             locked.lease_token = locked.lease_expires_at = None

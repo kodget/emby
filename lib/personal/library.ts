@@ -4,12 +4,20 @@ import { getStoredProfile } from "@/lib/guards";
 export type PersonalFile = {
   id: string;
   title: string;
-  file_type: "pdf" | "pptx" | "docx";
+  file_type: "pdf" | "ppt" | "pptx" | "docx";
+  section?: string | null;
   pages: number;
   page: number;
   updated: string;
   size: number;
 };
+export type Section = {
+  id: string;
+  parent: string | null;
+  kind: "subject" | "block" | "sub-block" | "topic";
+  name: string;
+};
+const curriculum = "/api/personal-curriculum/";
 export type Mode = "read" | "quiz" | "flashcards";
 export const privateLink = (id: string, mode: Mode = "read") =>
   "/decks/personal/" + encodeURIComponent(id) + "?mode=" + mode;
@@ -73,15 +81,61 @@ export async function personalLibrary() {
       throw new Error(changed);
   }
   check();
+  // Refresh capability flags for an existing session during a rolling release.
+  // Never overwrite class or account fields with an older profile response.
+  const current = getStoredProfile();
+  if (current && current.personal_study !== profile.personal_study) {
+    sessionStorage.setItem("user", JSON.stringify({
+      ...current,
+      personal_study: profile.personal_study,
+      personal_documents: profile.personal_documents,
+    }));
+  }
   return {
     cloud,
+    study: cloud && profile.personal_study === true,
     check,
+    async sections(): Promise<Section[]> {
+      check();
+      const { data } = await api.get<Section[]>(curriculum);
+      check();
+      return data;
+    },
+    async editSection(
+      section: Pick<Section, "kind" | "parent" | "name">,
+      id?: string,
+    ) {
+      check();
+      const { data } = id
+        ? await api.patch<Section>(curriculum + id + "/", {
+            name: section.name,
+          })
+        : await api.post<Section>(curriculum, section);
+      check();
+      return data;
+    },
+    async removeSection(id: string) {
+      check();
+      await api.delete(curriculum + id + "/");
+      check();
+    },
+    async move(id: string, section: string | null) {
+      check(id);
+      const { data } = await api.patch<PersonalFile>(root + id + "/", {
+        section,
+      });
+      check(id);
+      return data;
+    },
     async list(): Promise<PersonalFile[]> {
       check();
       const [local, remote] = await Promise.all([
         store<PersonalFile[]>(owner, false, (tx) =>
           tx.objectStore("info").getAll(),
-        ),
+        ).catch((error) => {
+          if (!cloud) throw error;
+          return [];
+        }),
         cloud ? api.get<PersonalFile[]>(root).then((r) => r.data) : [],
       ]);
       check();
@@ -94,11 +148,13 @@ export async function personalLibrary() {
       title: string,
       pages: number,
       file_type: PersonalFile["file_type"],
+      section?: string,
     ) {
       check();
       if (cloud) {
         const form = new FormData();
         form.append("file", file);
+        if (section) form.append("section", section);
         form.append("title", title);
         form.append("pages", String(pages));
         const { data } = await api.post<PersonalFile>(root, form, {
@@ -163,7 +219,10 @@ export async function personalLibrary() {
       return (
         (await store<Review>(owner, false, (tx) =>
           tx.objectStore("review").get(id),
-        )) ?? { known: [], missed: [], notes: {} }
+        ).catch((error) => {
+          if (deviceOnly(id)) throw error;
+          return undefined;
+        })) ?? { known: [], missed: [], notes: {} }
       );
     },
     async saveReview(id: string, review: Review) {

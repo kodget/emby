@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .personal_documents import PersonalDocuments
+from .personal_documents import PersonalDocuments, PersonalCurriculum
 from .integrated_cases import integrated_case
 from .views import (
     SubjectViewSet,
@@ -43,6 +43,7 @@ from .formal_assessments import FormalAssessmentViewSet
 from .ai_views import chat_with_slide, generate_resources, textbook_suggestions, video_suggestions, generate_mcqs, chat_history, generate_flashcards, flashcard_generation_status
 
 router = DefaultRouter()
+router.register(r'personal-curriculum', PersonalCurriculum, basename='personal-curriculum')
 router.register(r'personal-documents', PersonalDocuments, basename='personal-documents')
 router.register(r'formal-assessments', FormalAssessmentViewSet, basename='formal-assessment')
 router.register(r'quiz-attempts', QuizAttemptViewSet, basename='quiz-attempt')

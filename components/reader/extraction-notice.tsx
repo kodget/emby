@@ -20,6 +20,7 @@ export function ExtractionNotice({
     total_pages?: number;
     processed_pages?: number;
     missing_pages?: number[];
+    text_only_pages?: number[];
     error_counts?: Record<string, number>;
   };
   canReprocess?: boolean;
@@ -90,7 +91,11 @@ export function ExtractionNotice({
       clearTimeout(timer);
     };
   }, [slideId, complete, preparing, state, onContentUpdate]);
-  if (complete) return null;
+  if (complete) return summary?.text_only_pages?.length ? (
+    <p role="status" className="bg-background px-3 py-1 text-xs">
+      Text is ready. Check diagrams on pages {summary.text_only_pages.slice(0,4).join(", ")}{summary.text_only_pages.length>4?"…":""} against the slides. Axo could only read their labels.
+    </p>
+  ):null;
   async function refresh() {
     try {
       const { data } = await api.get(`/api/slides/${slideId}/content/`);

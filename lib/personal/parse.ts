@@ -1,9 +1,14 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { PersonalFile } from "./library";
 export type Parsed = { text: string[]; pdf?: PDFDocumentProxy };
-export function kind(file: File): PersonalFile["file_type"] {
+export function kind(file: File, remote = false): PersonalFile["file_type"] {
   const extension = file.name.split(".").pop()?.toLowerCase();
-  if (extension !== "pdf" && extension !== "pptx" && extension !== "docx")
+  if (
+    extension !== "pdf" &&
+    extension !== "pptx" &&
+    extension !== "docx" &&
+    !(remote && extension === "ppt")
+  )
     throw Error(
       "Choose a PDF, PPTX or DOCX file. Save older PowerPoint slides as a PDF first.",
     );

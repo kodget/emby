@@ -5,10 +5,22 @@ export type Guidance = { content: string; link: Destination };
 type Topic = [RegExp, string, string, string];
 const topics: Topic[] = [
   [
+    /\b(my curriculum|personal curriculum|organise my slides|organize my slides|set up (?:a |my )?curriculum)\b/,
+    "/decks#curriculum",
+    "Open My curriculum",
+    "In Personal documents, choose Add subject. Select the subject to add a block, then add a topic or a sub-block. Choose a section before uploading to save your slides there.",
+  ],
+  [
+    /\b(book suggestions|video suggestions|suggest books|suggest videos|recommended books|recommended videos)\b/,
+    "/decks",
+    "Open Documents",
+    "Open a personal document and choose Books or Videos. Select Suggest books and videos to get both lists. In a shared document, open Study first.",
+  ],
+  [
     /\b(without (?:joining )?(?:a |my )?class|need (?:to join )?(?:a |my )?class|no class|on my own|independently|solo)\b/,
     "/decks",
     "Open Documents",
-    "You can study without joining a class. In Documents, choose Add personal file. Open it to practise questions or make flashcards. If you join a class later, your personal files stay private.",
+    "You can study without joining a class. In Documents, choose Upload slides. Open the file to practise questions or make flashcards. If you join a class later, your personal files stay private.",
   ],
   [
     /\b(join|switch|change|enter)\b.{0,30}\b(class|school|code|group|cohort)\b|\bclass code\b|\bfind (?:my |a )?class[?.! ]*$/,
@@ -59,16 +71,16 @@ const topics: Topic[] = [
     "Personal documents belong to you. Check the storage label in Documents. If it says “Saved in this browser”, use the same account and browser on this device and keep the original file. Clearing site data removes the local copy.",
   ],
   [
-    /\b(upload|import|pdfs?|pptx|docx|documents?|files?|powerpoint|add (?:my |a )?(?:own |personal )?slides?|personal documents?)\b/,
+    /\b(upload|import|pdfs?|pptx?|docx|documents?|files?|powerpoint|add (?:my |a )?(?:own |personal )?slides?|personal documents?)\b/,
     "/decks",
     "Open Documents",
-    "Open Documents and choose Add personal file. Select a PDF, PPTX or DOCX up to 100 MB. Use a PDF if you want to see diagrams and the original slide layout. Only you can see your personal files.",
+    "Open Documents and choose Upload slides. Select a PDF, PPT, PPTX or DOCX up to 100 MB. Only you can see your personal files.",
   ],
   [
     /\b(credits?|balance|tokens?|ai limit)\b/,
     "/credits",
     "Check AI credits",
-    "AI credits cover requests such as asking about class slides. Check AI credits for your balance. Asking how to use Emby or finding passages in a personal file doesn’t use credits.",
+    "Asking Axo about your slides and generating new study sets or suggestions uses AI credits. Check AI credits for your balance. Emby help and Find on device are free.",
   ],
   [
     /\b(premium|how much|price|cost|subscription|free|payment|upgrade|pricing|pay)\b/,
@@ -199,6 +211,9 @@ export type PersonalSource = {
   title: string;
   page: number;
   pages: string[];
+  studyUrl?: string;
+  ready?: boolean;
+  history?: { role: "user" | "assistant"; content: string }[];
 };
 
 // Retrieve only matching local passages. Never pass private files to the class API.

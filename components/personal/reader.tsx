@@ -1,15 +1,21 @@
 "use client";
+import { api } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import {
+  DocumentTools,
+  ReadingStatus,
+  studyTabs,
+  useDocumentStudy,
+  type Tool,
+} from "@/components/reader/document-tools";
 import { usePersonalAxo } from "@/components/axo/host";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WorkspaceBack } from "@/components/ui/workspace-header";
-import {
-  ChevronLeft,
-  ChevronRight,
-  LockKeyhole,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   personalLibrary,
+  deviceOnly,
   privateLink,
   type PersonalFile,
   type Library,
@@ -31,6 +37,69 @@ type OpenFile = {
   source: Parsed;
   review: Review;
 };
+function OfficePage({
+  id,
+  page,
+  text,
+}: {
+  id: string;
+  page: number;
+  text: string;
+}) {
+  const [src, show] = useState("");
+  const [failed, fail] = useState(false);
+  const [retry, again] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    let url = "";
+    fail(false);
+    api
+      .get<Blob>(`/api/personal-documents/${id}/preview/${page}/`, {
+        signal: controller.signal,
+        responseType: "blob",
+      })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) {
+          url = URL.createObjectURL(data);
+          show(url);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) fail(true);
+      });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, page, retry]);
+  if (failed)
+    return (
+      <div className="p-4">
+        <p role="alert">
+          Couldn’t load this page.{" "}
+          <button className="underline" onClick={() => again((n) => n + 1)}>
+            Retry
+          </button>
+        </p>
+        <p className="whitespace-pre-wrap wrap-anywhere">{text}</p>
+      </div>
+    );
+  return src ? (
+    <>
+      <img
+        className="mx-auto h-auto max-w-full"
+        alt={"Page " + page}
+        src={src}
+      />
+      <p className="sr-only">{text}</p>
+    </>
+  ) : (
+    <p role="status" className="p-4">
+      Opening page…
+    </p>
+  );
+}
+
 function PageImage({ source, page }: { source: Parsed; page: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(false);
@@ -299,9 +368,42 @@ function Revision({
 }
 
 function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
-  const { source, file, lib } = data;
-  const [mode, setMode] = useState(initial);
-  const [page, setPage] = useState(Math.min(file.page, source.text.length));
+  const { source: original, file, lib } = data;
+  const remote = lib.study && !deviceOnly(file.id);
+  const studyUrl = remote
+    ? `/api/personal-documents/${file.id}/study/`
+    : undefined;
+  const tools = useDocumentStudy(studyUrl);
+  const source = useMemo(
+    () =>
+      tools.data?.pages.length
+        ? { ...original, text: tools.data.pages }
+        : original,
+    [original, tools.data?.pages],
+  );
+  const [mode, setMode] = useState<"read" | Tool>(initial);
+  const [position, setPage] = useState(file.page);
+  const page = Math.min(position, source.text.length);
+  const [local, setLocal] = useState(false);
+  const router = useRouter();
+  const [copying, copy] = useState(false);
+  async function copyToAccount() {
+    copy(true);
+    try {
+      const blob = await lib.original(file.id);
+      const uploaded = await lib.add(
+        new File([blob], "lecture." + file.file_type, { type: blob.type }),
+        file.title,
+        file.pages,
+        file.file_type,
+      );
+      router.push(privateLink(uploaded.id, initial));
+    } catch {
+      setIssue("Couldn’t save a private copy. Try again.");
+    } finally {
+      copy(false);
+    }
+  }
   const [review, setReview] = useState(data.review);
   const [issue, setIssue] = useState("");
   const [notes, setNotes] = useState(false);
@@ -310,7 +412,20 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
     () => source.text.map((s, i) => s + "\n" + (review.notes[i + 1] || "")),
     [source, review.notes],
   );
-  usePersonalAxo(useMemo(() => ({ id: file.id, title: file.title, page, pages }), [file.id, file.title, page, pages]));
+  usePersonalAxo(
+    useMemo(
+      () => ({
+        id: file.id,
+        title: file.title,
+        page,
+        pages,
+        studyUrl,
+        ready: !!tools.data?.pages.length,
+        history: tools.data?.study.history,
+      }),
+      [file.id, file.title, page, pages, studyUrl, tools.data],
+    ),
+  );
   const bank = useMemo(() => prompts(pages), [pages]);
   const writes = useRef(Promise.resolve());
   function changePage(n: number) {
@@ -328,9 +443,14 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
         setIssue("Your review history couldn’t be saved on this device."),
       );
   }
-  function switchTo(m: Mode) {
+  function switchTo(m: "read" | Tool) {
+    setLocal(false);
     setMode(m);
-    window.history.replaceState(null, "", privateLink(file.id, m));
+    window.history.replaceState(
+      null,
+      "",
+      privateLink(file.id, m === "books" || m === "videos" ? "read" : m),
+    );
   }
   return (
     <>
@@ -340,7 +460,14 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
       </p>
       <h1 className="mt-1 text-2xl wrap-anywhere">{file.title}</h1>
       <div className="my-4 flex flex-wrap gap-1.5">
-        {(["read", "quiz", "flashcards"] as const).map((m) => (
+        {(
+          [
+            "read",
+            "quiz",
+            "flashcards",
+            ...(remote ? ["books", "videos"] : []),
+          ] as ("read" | Tool)[]
+        ).map((m) => (
           <button
             key={m}
             aria-pressed={mode === m}
@@ -350,11 +477,23 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
               mode === m ? "bg-primary text-white" : "bg-card hover:bg-lilac",
             )}
           >
-            {m === "quiz" ? "Practice" : m === "read" ? "Read" : "Flashcards"}
+            {m === "read" ? "Read" : studyTabs[m]}
           </button>
         ))}
       </div>
       {issue && <p role="alert">{issue}</p>}
+      {remote && <ReadingStatus tools={tools} />}
+      {lib.study && deviceOnly(file.id) && (
+        <div className="mb-3 space-y-2 rounded-2xl bg-lilac p-4 text-sm">
+          <p>
+            This copy stays on this device. Save a private copy to your account
+            so Axo can read images and suggest books, videos and study sets.
+          </p>
+          <Button disabled={copying} onClick={() => void copyToAccount()}>
+            {copying ? "Saving…" : "Save a private copy"}
+          </Button>
+        </div>
+      )}
       {mode === "read" ? (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -390,10 +529,33 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
             )}
           </div>
           <div className="overflow-auto rounded-2xl border bg-card">
-            <PageImage source={source} page={page} key={page} />
+            {remote && file.file_type !== "pdf" && tools.data?.pages.length ? (
+              <OfficePage
+                id={file.id}
+                key={page}
+                page={page}
+                text={source.text[page - 1]}
+              />
+            ) : remote && !source.pdf && !source.text[page - 1] ? (
+              <p className="p-4">
+                Your original is saved. The preview will appear here.
+              </p>
+            ) : (
+              <PageImage source={source} page={page} key={page} />
+            )}
           </div>
           <div className="mt-4 space-y-3">
-            {!source.text[page - 1]?.trim() && (
+            {remote && tools.data?.pages[page - 1] && (
+              <details className="rounded-xl border bg-card px-4 text-sm">
+                <summary className="min-h-11 cursor-pointer py-3 font-semibold">
+                  Text Axo can read on this page
+                </summary>
+                <p className="whitespace-pre-wrap wrap-anywhere pb-4">
+                  {tools.data.pages[page - 1]}
+                </p>
+              </details>
+            )}
+            {!remote && !source.text[page - 1]?.trim() && (
               <p className="text-sm">
                 This page has no selectable text. Add notes to include it in
                 practice and flashcards.
@@ -441,25 +603,51 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
         </>
       ) : (
         <section className="rounded-3xl border bg-card p-5 sm:p-8">
-          <Revision
-            key={mode}
-            bank={bank}
-            flash={mode === "flashcards"}
-            review={review}
-            save={save}
-            read={(n) => {
-              switchTo("read");
-              if (n) changePage(n);
-              else {
-                changeDraft(review.notes[page] || "");
-                setNotes(true);
-              }
-            }}
-          />
+          {remote && !local ? (
+            <DocumentTools
+              tools={tools}
+              mode={mode}
+              key={mode}
+              read={(n) => {
+                switchTo("read");
+                changePage(n);
+              }}
+            />
+          ) : (
+            <Revision
+              key={mode}
+              bank={bank}
+              flash={mode === "flashcards"}
+              review={review}
+              save={save}
+              read={(n) => {
+                switchTo("read");
+                if (n) changePage(n);
+                else {
+                  changeDraft(review.notes[page] || "");
+                  setNotes(true);
+                }
+              }}
+            />
+          )}
+          {remote &&
+            (mode === "quiz" || mode === "flashcards") &&
+            !!bank.length && (
+              <button
+                className="mt-3 min-h-11 text-sm font-semibold text-primary underline"
+                onClick={() => setLocal(!local)}
+              >
+                {local
+                  ? "Back to AI study sets"
+                  : "Use free fill-in-the-blank practice with my notes"}
+              </button>
+            )}
         </section>
       )}
       <p className="mt-4 text-xs text-muted-foreground">
-        Notes and review history stay in this browser.
+        {remote
+          ? "Notes stay on this device. AI study sets are saved to your account."
+          : "Notes and review history stay in this browser."}
       </p>
     </>
   );
@@ -469,19 +657,26 @@ export function PersonalReader({ id, initial }: { id: string; initial: Mode }) {
   const [error, setError] = useState(false);
   const [message, progress] = useState("Opening your document…");
   useEffect(() => {
+    setData(undefined);
+    setError(false);
     let live = true,
       loaded: Parsed | undefined;
     async function open() {
       const lib = await personalLibrary();
       const file = (await lib.list()).find((f) => f.id === id);
       if (!file) throw Error();
-      const [blob, review, { parse }] = await Promise.all([
-        lib.original(id),
-        lib.review(id),
-        import("@/lib/personal/parse"),
-      ]);
+      const remote = lib.study && !deviceOnly(id);
+      const review = await lib.review(id);
       if (!live) return;
-      loaded = await parse(blob, file.file_type, progress);
+      if (remote && file.file_type !== "pdf") loaded = { text: [""] };
+      else {
+        const [blob, { parse }] = await Promise.all([
+          lib.original(id),
+          import("@/lib/personal/parse"),
+        ]);
+        if (!live) return;
+        loaded = await parse(blob, file.file_type, progress);
+      }
       if (!live) {
         await loaded.pdf?.destroy();
         return;
@@ -506,8 +701,8 @@ export function PersonalReader({ id, initial }: { id: string; initial: Mode }) {
           This document isn’t available here. Check your account or use the
           browser where you added it.
         </p>
-      ) : data ? (
-        <Study data={data} initial={initial} />
+      ) : data?.file.id === id ? (
+        <Study key={data.file.id} data={data} initial={initial} />
       ) : (
         <p role="status">{message}</p>
       )}

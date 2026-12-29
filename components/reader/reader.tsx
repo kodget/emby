@@ -515,6 +515,9 @@ export function Reader({
                   tab === "videos" ||
                   tab === "flashcards") && (
                   <ResourcePanel
+                    awaitingText={["partial", "failed"].includes(
+                      slideContent?.text_extraction?.status ?? "",
+                    )}
                     onDemandAI={
                       slideContent?.ai_generation_mode === "on_demand"
                     }

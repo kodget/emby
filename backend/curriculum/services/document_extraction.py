@@ -81,10 +81,20 @@ def extract_page(page, *, ocr=True):
     result = {'page_number': page.number + 1, 'text': '',
               'extraction_status': 'failed', 'extraction_method': 'native', 'error_code': ''}
     try:
-        result['text'] = page.get_text(sort=True).strip()
+        # Coordinate re-sorting can merge OCR words and drop narrow glyphs
+        # (such as the i in PowerPoint ligatures). Keep the source text order.
+        result['text'] = page.get_text().strip()
         # Only images actually painted on this page count, not unused PDF resources.
-        has_images = bool(page.get_image_info())
-        needs_ocr = has_images or (not result['text'] and bool(page.get_drawings()))
+        images = page.get_image_info()
+        drawings = page.get_drawings()
+        # A readable title or a handful of OCR labels do not describe a figure.
+        # Ignore tiny decorative logos and simple borders on otherwise native pages.
+        area = max(1, page.rect.width * page.rect.height)
+        image_area = sum(abs((x1-x0)*(y1-y0)) for x0, y0, x1, y1 in
+                         (image['bbox'] for image in images))
+        result['visual'] = (image_area >= area * 0.06 or len(drawings) >= 6 or
+                            (bool(images or drawings) and not result['text']))
+        needs_ocr = bool(images) or result['visual']
         if not needs_ocr:
             result['extraction_status'] = 'complete' if result['text'] else 'blank'
             return result
@@ -94,7 +104,7 @@ def extract_page(page, *, ocr=True):
             return result
         options = ocr_options()
         textpage = page.get_textpage_ocr(full=not result['text'], **options)
-        recognized = page.get_text(textpage=textpage, sort=True).strip()
+        recognized = page.get_text(textpage=textpage).strip()
         if recognized:
             result.update(text=recognized, extraction_status='complete')
         else:

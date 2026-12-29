@@ -186,6 +186,7 @@ api.interceptors.response.use(
 // Auth Types - CORRECTED to match backend serializer
 export type UserProfile = Partial<StudyPath> & {
   personal_documents?: boolean;
+  personal_study?: boolean;
   id: number;
   user_id: number;
   username: string;
@@ -373,6 +374,7 @@ export type SlideDeck = {
   text_extraction?: {
     status?: string;
     missing_pages?: number[];
+    text_only_pages?: number[];
     processed_pages?: number;
     total_pages?: number;
     error_counts?: Record<string, number>;
@@ -1121,6 +1123,7 @@ export const curriculumApi = {
     text_extraction?: {
       status?: string;
       missing_pages?: number[];
+    text_only_pages?: number[];
       processed_pages?: number;
       total_pages?: number;
       error_counts?: Record<string, number>;

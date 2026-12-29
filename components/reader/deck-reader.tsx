@@ -20,8 +20,11 @@ import {
 } from "lucide-react";
 import type { SlideDeck, SlidePage } from "@/lib/api";
 import { api, deckApi } from "@/lib/api";
+import { getStoredProfile } from "@/lib/guards";
 import { cn } from "@/lib/utils";
 import { usePrivateMediaRefresh } from "@/hooks/use-private-media-refresh";
+import { DeckStudy } from "./document-tools";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DeckQuestionBank } from "./deck-question-bank";
 import { DeckAiChat } from "./deck-ai-chat";
 import { useDeckReading } from "@/hooks/use-deck-reading";
@@ -77,9 +80,10 @@ export function DeckReader({
   const [imageError, setImageError] = useState(false);
   const [focused, setFocused] = useState(false);
   const [practiceSlide, setPracticeSlide] = useState<string | null>(null);
+  const [studyOpen,setStudyOpen]=useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const askAxo = useCallback(() => setChatOpen(true), []);
-  useReaderAxo(askAxo, chatOpen || loading || processing || !!error || !deck || !pages.length);
+  useReaderAxo(askAxo, studyOpen || chatOpen || loading || processing || !!error || !deck || !pages.length);
   const [loadedPage, setLoadedPage] = useState<number | null>(null);
   const requestVersion = useRef(0);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -341,6 +345,13 @@ export function DeckReader({
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            {!focused && getStoredProfile()?.personal_study && <Dialog open={studyOpen} onOpenChange={setStudyOpen}>
+              <DialogTrigger className="min-h-11 rounded-xl bg-lilac px-3 text-sm font-bold text-primary">Study</DialogTrigger>
+              <DialogContent className="max-h-[85dvh] overflow-y-auto bg-card text-foreground">
+                <DialogTitle>Study this document</DialogTitle>
+                <DeckStudy key={deckId} id={deckId} read={page=>{setStudyOpen(false);reading.changePage(page)}}/>
+              </DialogContent>
+            </Dialog>}
             <button className="grid size-11 place-items-center rounded-full hover:bg-secondary" aria-pressed={focused} aria-label={focused?"Restore document":"Maximise document"} onClick={()=>setFocused(!focused)}>{focused?<Minimize2/>:<Maximize2/>}</button>
             <div className="hidden sm:block text-xs text-muted-foreground">
               Page {currentPage} of {pages.length}
