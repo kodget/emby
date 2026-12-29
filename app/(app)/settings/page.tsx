@@ -390,7 +390,7 @@ export default function SettingsPage() {
                     ].map((item) => (
                       <div
                         key={item.key}
-                        className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
+                        className="flex items-center justify-between gap-3 p-4 bg-muted/50 rounded-xl"
                       >
                         <div>
                           <h3 className="font-semibold text-foreground">
@@ -400,8 +400,9 @@ export default function SettingsPage() {
                             {item.desc}
                           </p>
                         </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
+                        <label className="relative inline-flex min-h-11 shrink-0 items-center cursor-pointer">
                           <input
+                            aria-label={item.label}
                             type="checkbox"
                             checked={
                               notifications[
@@ -447,7 +448,7 @@ export default function SettingsPage() {
                             }}
                             className="sr-only peer"
                           />
-                          <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                          <div className="relative w-11 h-6 bg-muted-foreground/30 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                         </label>
                       </div>
                     ))}

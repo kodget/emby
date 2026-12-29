@@ -954,7 +954,7 @@ export const paymentApi = {
     authorization_url: string;
     reference: string;
     access_code?: string;
-    plan?: any;
+    plan?: { code: string; amount_naira: number };
   }> => {
     const plan =
       typeof planOrMonths === "number"
@@ -975,7 +975,7 @@ export const paymentApi = {
   // Verify payment
   verifyPayment: async (
     reference: string,
-  ): Promise<{ message: string; user: UserProfile; success?: boolean }> => {
+  ): Promise<{ message: string; success: boolean }> => {
     const response = await api.get(
       `/api/payments/verify/?reference=${encodeURIComponent(reference)}`,
     );
@@ -1925,9 +1925,9 @@ export interface Flashcard {
   subject_name: string | null;
   block: string | null;
   block_name: string | null;
-  sub_block: number | null;
+  sub_block: string | null;
   sub_block_name: string | null;
-  topic: number | null;
+  topic: string | null;
   topic_name: string | null;
   source_question: number | null;
   source_question_text: string | null;
@@ -1975,8 +1975,8 @@ export const flashcardApi = {
   getAll: async (params?: {
     subject?: string;
     block?: string;
-    sub_block?: number;
-    topic?: number;
+    sub_block?: string;
+    topic?: string;
     source?: string;
     search?: string;
     slide_id?: string;
@@ -1994,8 +1994,8 @@ export const flashcardApi = {
   list: async (params?: {
     subject?: string;
     block?: string;
-    sub_block?: number;
-    topic?: number;
+    sub_block?: string;
+    topic?: string;
     source?: string;
     search?: string;
     slide_id?: string;
@@ -2013,8 +2013,8 @@ export const flashcardApi = {
   getDue: async (params?: {
     subject?: string;
     block?: string;
-    sub_block?: number;
-    topic?: number;
+    sub_block?: string;
+    topic?: string;
     slide_id?: string;
   }): Promise<{ count: number; results: Flashcard[] }> => {
     const response = await api.get("/api/flashcards/due/", { params });
@@ -2038,8 +2038,8 @@ export const flashcardApi = {
     explanation?: string;
     subject?: string;
     block?: string;
-    sub_block?: number;
-    topic?: number;
+    sub_block?: string;
+    topic?: string;
   }): Promise<Flashcard> => {
     const response = await api.post("/api/flashcards/", {
       ...data,

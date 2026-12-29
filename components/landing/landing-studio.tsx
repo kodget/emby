@@ -417,10 +417,10 @@ export function LandingPricing() {
             <h2 className="studio-heading">
               Study for free or get
               <br />
-              <span className="font-editorial font-normal italic">Pro for about ₦100 a day.</span>
+              <span className="font-editorial font-normal italic">Premium for about ₦100 a day.</span>
             </h2>
             <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
-              With Pro, you can take longer quizzes and get feedback on written answers. The daily cost is based on a 30-day month, with monthly or yearly billing.
+              With Premium, you can take longer quizzes and get feedback on written answers. The daily cost is based on the monthly price divided by 30. You can pay monthly or yearly.
             </p>
           </div>
           <div
@@ -471,12 +471,12 @@ export function LandingPricing() {
           </article>
           <article className="relative flex flex-col overflow-hidden rounded-[24px] bg-primary p-7 text-white sm:p-9">
             <div className="relative flex items-center justify-between">
-              <p className="text-sm font-semibold">Pro</p>
+              <p className="text-sm font-semibold">Premium</p>
               <span className="rounded-full bg-highlight px-3 py-1.5 text-[10px] font-semibold text-foreground">
                 Exam prep
               </span>
             </div>
-            <p className="relative mt-6 font-display font-bold text-5xl sm:text-6xl">
+            <p className="relative mt-6 flex flex-wrap items-baseline font-display font-bold text-4xl min-[390px]:text-5xl sm:text-6xl">
               {yearly ? YEARLY_PRICE_LABEL : MONTHLY_PRICE_LABEL}
               <span className="ml-2 font-sans text-xs text-white">/ {yearly ? 'year' : 'month'}</span>
             </p>
@@ -520,8 +520,8 @@ const faqs = [
     'Yes. Add your own PDF, PowerPoint or Word file in Documents. Only approved class heads and authorised uploaders can add files to your class library.',
   ],
   [
-    'Do I need Pro to get started?',
-    'No. You can start with a free account and the included study features. Pro and additional AI credits are optional. The pricing above explains the main differences.',
+    'Do I need Premium to get started?',
+    'No. You can start with a free account and the included study features. Premium and additional AI credits are optional. The pricing above explains the main differences.',
   ],
   [
     'Does the AI replace my course material?',

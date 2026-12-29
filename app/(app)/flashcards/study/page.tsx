@@ -10,16 +10,22 @@ function StudyPageContent() {
   const params = useSearchParams();
   const subject = params.get("subject") ?? undefined;
   const block = params.get("block") ?? undefined;
-  const subBlockParam = params.get("sub_block");
-  const subBlock = subBlockParam ? parseInt(subBlockParam, 10) : undefined;
-  const topicParam = params.get("topic");
-  const topic = topicParam ? parseInt(topicParam, 10) : undefined;
+  const subBlock = params.get("sub_block") || undefined;
+  const topic = params.get("topic") || undefined;
+  const deck = params.get("deck");
   const isSession = params.get("session") === "true";
 
   return (
     <div className="flex flex-col">
       <div className="flex-1">
-        <FlashcardStudy subjectId={subject} blockId={block} subBlockId={subBlock} topicId={topic} />
+        <FlashcardStudy
+          key={params.toString()}
+          deck={deck}
+          subjectId={subject}
+          blockId={block}
+          subBlockId={subBlock}
+          topicId={topic}
+        />
       </div>
       {isSession && <SessionFooter currentStep={2} />}
     </div>
@@ -28,7 +34,13 @@ function StudyPageContent() {
 
 export default function FlashcardStudyPage() {
   return (
-    <Suspense fallback={<div className="flex h-[50vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+    <Suspense
+      fallback={
+        <div className="flex h-[50vh] items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      }
+    >
       <StudyPageContent />
     </Suspense>
   );

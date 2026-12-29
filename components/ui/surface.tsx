@@ -73,7 +73,7 @@ export function SurfaceHeader({
 }) {
   return (
     <div className={cn("flex items-start gap-3", className)}>
-      {icon && <span className="shrink-0">{icon}</span>}
+      {icon && <span aria-hidden="true" className="hidden shrink-0 @min-[145px]:inline-flex">{icon}</span>}
       <div className="min-w-0 flex-1">
         <h2 className="font-display text-base font-semibold leading-tight tracking-tight">
           {title}
@@ -119,17 +119,17 @@ export function StatTile({
   }[tone];
 
   return (
-    <div className={cn("card-3d flex items-center gap-2 p-3 sm:gap-3 sm:p-3.5", className)}>
-      {icon && <span className="shrink-0">{icon}</span>}
+    <div className={cn("card-3d @container flex min-w-0 items-center gap-2 p-3 sm:gap-3 sm:p-3.5", className)}>
+      {icon && <span aria-hidden="true" className="hidden shrink-0 @min-[145px]:inline-flex">{icon}</span>}
       <div className="min-w-0">
-        <p className="text-balance text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+        <p className="text-balance text-[10px] font-medium uppercase tracking-wide @min-[140px]:tracking-widest text-muted-foreground">
           {label}
         </p>
         <p className={cn("font-display break-words text-xl font-bold leading-tight tabular", accent)}>
           {value}
         </p>
         {hint && (
-          <p className="truncate text-[11px] leading-tight text-muted-foreground">{hint}</p>
+          <p className="break-words text-[11px] leading-tight text-muted-foreground">{hint}</p>
         )}
       </div>
     </div>

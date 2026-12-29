@@ -122,7 +122,7 @@ function ClassFlashcards(){
             </section>
           )}
 
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             <StatTile
               label="Due now"
               value={due}
@@ -156,7 +156,7 @@ function ClassFlashcards(){
           {stats.decks?.length > 1 && (
             <section className="card-3d p-4">
               <div className="flex items-baseline justify-between">
-                <h2 className="font-display text-[15px]">Flashcards by subject</h2>
+                <h2 className="font-display text-[15px]">Flashcards by deck</h2>
                 <span className="text-[11px] text-muted-foreground tabular">
                   {total} total
                 </span>

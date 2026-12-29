@@ -19,7 +19,8 @@ export function FlashcardCard({
   className,
 }: FlashcardCardProps) {
   const [internalFlipped, setInternalFlipped] = useState(false);
-  const flipped = externalFlipped !== undefined ? externalFlipped : internalFlipped;
+  const flipped =
+    externalFlipped !== undefined ? externalFlipped : internalFlipped;
 
   const handleFlip = () => {
     if (onFlip) {
@@ -30,7 +31,8 @@ export function FlashcardCard({
   };
 
   // Both faces size the grid so that longer explanations stay above the rating controls.
-  const face = "col-start-1 row-start-1 flex min-h-[260px] flex-col justify-center gap-4 rounded-2xl border border-border p-6 sm:p-8 backface-hidden [overflow-wrap:anywhere]";
+  const face =
+    "col-start-1 row-start-1 flex min-h-[185px] sm:min-h-[260px] flex-col justify-center gap-4 rounded-2xl border border-border p-4 sm:p-8 backface-hidden [overflow-wrap:anywhere]";
   return (
     <button
       type="button"
@@ -41,10 +43,13 @@ export function FlashcardCard({
       <span
         className={cn(
           "grid grid-cols-1 [transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-300",
-          flipped && "rotate-y-180"
+          flipped && "rotate-y-180",
         )}
       >
-        <span className={cn(face, "items-center bg-card text-center")} aria-hidden={flipped}>
+        <span
+          className={cn(face, "items-center bg-card text-center")}
+          aria-hidden={flipped}
+        >
           <span className="studio-eyebrow flex items-center gap-2 text-primary">
             <StudyIcon name="flashcards" size={20} /> Question
           </span>
@@ -57,14 +62,19 @@ export function FlashcardCard({
           )}
           <span className="sr-only">Reveal answer</span>
         </span>
-        <span className={cn(face, "rotate-y-180 items-start bg-lilac text-left")} aria-hidden={!flipped}>
+        <span
+          className={cn(face, "rotate-y-180 items-start bg-lilac text-left")}
+          aria-hidden={!flipped}
+        >
           <span className="studio-eyebrow flex items-center gap-2 text-primary">
             <StudyIcon name="recall" size={20} /> Answer
           </span>
           <span className="text-xl font-bold leading-snug">{card.back}</span>
           {card.explanation && (
             <span className="w-full border-t border-border pt-4">
-              <span className="studio-eyebrow mb-2 block text-muted-foreground">Explanation</span>
+              <span className="studio-eyebrow mb-2 block text-muted-foreground">
+                Explanation
+              </span>
               <span className="leading-6">{card.explanation}</span>
             </span>
           )}

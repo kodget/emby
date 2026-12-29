@@ -1,124 +1,88 @@
 "use client";
 
 import { AxoLoader } from "@/components/brand/axo";
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import {
+  WorkspaceHeader,
+  WorkspaceEmpty,
+} from "@/components/ui/workspace-header";
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { flashcardApi, type Flashcard } from "@/lib/api";
-import { loadCurriculum, type SubjectId, type BlockId, type Subject } from "@/lib/curriculum";
+import { deckKey, deckFilter } from "@/lib/flashcard-deck";
 import { CreateFlashcardModal } from "@/components/flashcards/create-flashcard-modal";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import Link from "next/link";
 
 import { Suspense } from "react";
 
 function ManageFlashcardsContent() {
   const params = useSearchParams();
   const [cards, setCards] = useState<Flashcard[]>([]);
-  const [count, setCount] = useState(0);
+  const deck = params.get("deck");
+  const cardId = params.get("card");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(params.get("create") === "1");
   const [editCard, setEditCard] = useState<Flashcard | null>(null);
-  const [editFront, setEditFront] = useState("");
-  const [editBack, setEditBack] = useState("");
-  const [editExplanation, setEditExplanation] = useState("");
-  const [editLoading, setEditLoading] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
-
-  const [curriculum, setCurriculum] = useState<Subject[]>([]);
-  const [selectedSubject, setSelectedSubject] = useState<SubjectId | null>(null);
-  const [selectedBlock, setSelectedBlock] = useState<BlockId | null>(null);
-  // These two mirror the API fields they are submitted as. They were previously named
-  // "topic"/"section", one level off from the curriculum, which is how a Topic id ended
-  // up being written into the sub_block foreign key.
-  const [selectedSubBlock, setSelectedSubBlock] = useState<string | null>(null);
-  const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
-
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setError("");
+      try {
+        const results = cardId
+          ? [await flashcardApi.getOne(Number(cardId))]
+          : (await flashcardApi.getAll(deckFilter(deck))).results;
+        if (!signal?.aborted)
+          setCards(deck ? results.filter((c) => deckKey(c) === deck) : results);
+      } catch {
+        if (!signal?.aborted) setError("Couldn’t load your flashcards.");
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [cardId, deck],
+  );
   useEffect(() => {
-    loadCurriculum().then(setCurriculum).catch(console.error);
-  }, []);
-
-  const subject = selectedSubject ? curriculum.find((s) => s.id === selectedSubject) : null;
-  const blocks = subject?.blocks || [];
-  const block = selectedBlock ? blocks.find((b) => b.id === selectedBlock) : null;
-  const subBlocks = block?.subBlocks || [];
-  const subBlockObj = selectedSubBlock
-    ? subBlocks.find((sb) => String(sb.id) === selectedSubBlock)
-    : null;
-  // Topics hang off the chosen sub-block; a block can also own topics directly, which
-  // are the right list when no sub-block is picked.
-  const topics = subBlockObj ? subBlockObj.topics : block?.topics || [];
-
-  const load = useCallback(async (q?: string) => {
-    setLoading(true);
-    setError("");
-    try {
-      const cardId = params.get('card');
-      const data = cardId && !q
-        ? { results: [await flashcardApi.getOne(Number(cardId))], count: 1 }
-        : await flashcardApi.getAll({ search: q || undefined });
-      setCards(data.results);
-      setCount(data.count);
-    } catch (e: any) {
-      setError(e?.response?.data?.detail || "Failed to load flashcards.");
-    } finally {
-      setLoading(false);
-    }
-  }, [params]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const handleSearch = (v: string) => {
-    setSearch(v);
-    load(v);
-  };
+    const c = new AbortController();
+    setSearch("");
+    void load(c.signal);
+    return () => c.abort();
+  }, [load]);
+  // The library endpoint returns all accessible cards and ignores the search parameter.
+  const query = search.trim().toLowerCase();
+  const matches = cards.filter(
+    (c) =>
+      !query ||
+      [
+        c.front,
+        c.back,
+        c.explanation,
+        c.topic_name,
+        c.subject_name,
+        c.block_name,
+        c.sub_block_name,
+      ].some((v) => v?.toLowerCase().includes(query)),
+  );
+  const count = matches.length;
 
   const handleDelete = async (id: number) => {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError("");
     try {
       await flashcardApi.delete(id);
       setCards((prev) => prev.filter((c) => c.id !== id));
-      setCount((n) => n - 1);
     } catch {
-      alert("Failed to delete flashcard.");
+      setDeleteError("Couldn’t delete the flashcard. Try again.");
     } finally {
+      setDeleting(false);
       setDeleteConfirmId(null);
-    }
-  };
-
-  const openEdit = (card: Flashcard) => {
-    setEditCard(card);
-    setEditFront(card.front);
-    setEditBack(card.back);
-    setEditExplanation(card.explanation);
-    setSelectedSubject(card.subject || null);
-    setSelectedBlock(card.block || null);
-    setSelectedSubBlock(card.sub_block?.toString() || null);
-    setSelectedTopic(card.topic?.toString() || null);
-  };
-
-  const saveEdit = async () => {
-    if (!editCard) return;
-    setEditLoading(true);
-    try {
-      const updated = await flashcardApi.update(editCard.id, {
-        front: editFront,
-        back: editBack,
-        explanation: editExplanation,
-        subject: selectedSubject || null,
-        block: selectedBlock || null,
-        sub_block: selectedSubBlock ? Number(selectedSubBlock) : null,
-        topic: selectedTopic ? Number(selectedTopic) : null,
-      });
-      setCards((prev) => prev.map((c) => c.id === updated.id ? updated : c));
-      setEditCard(null);
-    } catch {
-      alert("Failed to save.");
-    } finally {
-      setEditLoading(false);
     }
   };
 
@@ -132,29 +96,45 @@ function ManageFlashcardsContent() {
 
   return (
     <div className="workspace-page space-y-5">
-      <WorkspaceHeader symbol="flashcards" back={{href:"/flashcards", label:"Back to flashcards"}}
-        title="Manage flashcards" description={`${count} flashcard${count === 1 ? "" : "s"} total`}
+      <WorkspaceHeader
+        symbol="flashcards"
+        back={{ href: "/flashcards", label: "Back to flashcards" }}
+        title="Manage flashcards"
+        description={`${count} flashcard${count === 1 ? "" : "s"} total`}
         action={
-          <CreateFlashcardModal
-            open={createOpen}
-            onOpenChange={setCreateOpen}
-            onCreated={(card) => {
-              setCards((prev) => [card, ...prev]);
-              setCount((n) => n + 1);
-              setCreateOpen(false);
-            }}
-          />
+          !(deck || cardId) && (
+            <CreateFlashcardModal
+              open={createOpen}
+              onOpenChange={setCreateOpen}
+              onCreated={(card) => {
+                setCards((prev) => [card, ...prev]);
+                setSearch("");
+                setCreateOpen(false);
+              }}
+            />
+          )
         }
       />
       <div className="space-y-5">
+        {(deck || cardId) && (
+          <Link href="/flashcards/manage" className="workspace-back">
+            View all flashcards
+          </Link>
+        )}
+        {deleteError && (
+          <p role="alert" className="text-sm text-destructive">
+            {deleteError}
+          </p>
+        )}
         {/* Search */}
         <div className="relative">
           <studyIcons.search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             id="flashcard-search"
+            aria-label="Search flashcards"
             placeholder="Search flashcards..."
             value={search}
-            onChange={(e) => handleSearch(e.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
             className="pl-10 bg-card border-border text-foreground placeholder:text-muted-foreground"
           />
         </div>
@@ -169,57 +149,91 @@ function ManageFlashcardsContent() {
               Retry
             </button>
           </div>
-        ) : cards.length === 0 ? (
+        ) : matches.length === 0 ? (
           <WorkspaceEmpty
             icon={studyIcons.flashcards}
             title={search ? "No matching flashcards" : "No flashcards yet"}
-            description={search ? "Try another word or clear your search." : "Write a question and its answer to create your first flashcard."}
+            description={
+              search
+                ? "Try another word or clear your search."
+                : deck || cardId
+                  ? "This selection has no cards. View all flashcards to choose another."
+                  : "Write a question and its answer to create your first flashcard."
+            }
           >
             {search ? (
-              <button className="workspace-action" onClick={() => handleSearch("")}>Clear search</button>
-            ) : (
-              <button className="workspace-action" onClick={() => setCreateOpen(true)}>Create a flashcard</button>
+              <button
+                className="workspace-action"
+                onClick={() => setSearch("")}
+              >
+                Clear search
+              </button>
+            ) : deck || cardId ? null : (
+              <button
+                className="workspace-action"
+                onClick={() => setCreateOpen(true)}
+              >
+                Create a flashcard
+              </button>
             )}
           </WorkspaceEmpty>
         ) : (
           <div className="flex flex-col gap-3">
-            {cards.map((card) => (
+            {matches.map((card) => (
               <div
                 key={card.id}
                 id={`card-item-${card.id}`}
                 className="rounded-2xl border border-border bg-card p-5 flex flex-col sm:flex-row sm:items-start gap-4"
               >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border
-                      ${card.source === "quiz_mistake"
-                        ? "bg-review/10 border-review/30 text-review"
-                        : "bg-primary/10 border-primary/30 text-primary"}`}>
+                <div className="flex-1 min-w-0 wrap-anywhere">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border
+                      ${
+                        card.source === "quiz_mistake"
+                          ? "bg-review/10 border-review/30 text-review"
+                          : "bg-primary/10 border-primary/30 text-primary"
+                      }`}
+                    >
                       {sourceLabel[card.source] ?? card.source}
                     </span>
                     {card.subject_name && (
-                      <span className="text-[10px] text-muted-foreground">{card.subject_name}</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {card.subject_name}
+                      </span>
                     )}
                     {card.sub_block_name && (
-                      <span className="text-[10px] text-muted-foreground"> / {card.sub_block_name}</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {" "}
+                        / {card.sub_block_name}
+                      </span>
                     )}
                     {card.topic_name && (
-                      <span className="text-[10px] text-muted-foreground"> / {card.topic_name}</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {" "}
+                        / {card.topic_name}
+                      </span>
                     )}
                   </div>
-                  <p className="text-foreground text-sm font-medium leading-snug line-clamp-2">{card.front}</p>
-                  <p className="text-muted-foreground text-sm mt-1 line-clamp-1">{card.back}</p>
+                  <p className="text-foreground text-sm font-medium leading-snug line-clamp-2">
+                    {card.front}
+                  </p>
+                  <p className="text-muted-foreground text-sm mt-1 line-clamp-1">
+                    {card.back}
+                  </p>
                   {card.progress && (
                     <p className="text-[10px] text-muted-foreground/70 mt-1">
-                      Due: {new Date(card.progress.due_date).toLocaleDateString()}
-                      {" · "}{card.progress.repetitions} reviews
+                      Due:{" "}
+                      {new Date(card.progress.due_date).toLocaleDateString()}
+                      {" · "}
+                      {card.progress.repetitions} reviews
                     </p>
                   )}
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex flex-wrap items-center gap-2 flex-shrink-0 [&_button]:min-h-11 [&_button]:min-w-11">
                   <button
                     id={`edit-card-${card.id}`}
-                    onClick={() => openEdit(card)}
+                    onClick={() => setEditCard(card)}
                     className="p-2 rounded-xl bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                     aria-label="Edit flashcard"
                   >
@@ -228,8 +242,9 @@ function ManageFlashcardsContent() {
                   {deleteConfirmId === card.id ? (
                     <div className="flex items-center gap-1">
                       <button
+                        disabled={deleting}
                         onClick={() => handleDelete(card.id)}
-                        className="px-3 py-1.5 text-xs rounded-lg bg-destructive text-foreground transition-colors"
+                        className="px-3 py-1.5 text-xs rounded-lg bg-destructive text-white transition-colors"
                       >
                         Confirm
                       </button>
@@ -257,168 +272,22 @@ function ManageFlashcardsContent() {
         )}
       </div>
 
-      {/* Edit Modal (inline slide-over style) */}
       {editCard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setEditCard(null)} />
-          <div className="relative bg-card border border-border rounded-2xl p-6 w-full max-w-lg mx-4 shadow-2xl">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Edit Flashcard</h2>
-            <div className="flex flex-col gap-4">
-              <div className="space-y-3">
-                <div>
-                  <Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">Subject</Label>
-                  <div className="mt-1.5 grid grid-cols-3 gap-2">
-                    {curriculum.map((subj) => (
-                      <button
-                        key={subj.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedSubject(subj.id);
-                          setSelectedBlock(null);
-                          setSelectedSubBlock(null);
-                          setSelectedTopic(null);
-                        }}
-                        className={`rounded-lg border px-2 py-1.5 text-xs transition-colors ${
-                          selectedSubject === subj.id
-                            ? "border-primary bg-primary/12 text-primary"
-                            : "border-border bg-card hover:border-primary/45"
-                        }`}
-                      >
-                        {subj.title}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {selectedSubject && blocks.length > 0 && (
-                  <div>
-                    <Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">Block</Label>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2">
-                      {blocks.map((blk) => (
-                        <button
-                          key={blk.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedBlock(blk.id);
-                            setSelectedSubBlock(null);
-                            setSelectedTopic(null);
-                          }}
-                          className={`rounded-lg border px-2 py-1.5 text-xs transition-colors ${
-                            selectedBlock === blk.id
-                              ? "border-primary bg-primary/12 text-primary"
-                              : "border-border bg-card hover:border-primary/45"
-                          }`}
-                        >
-                          {blk.title}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {selectedBlock && subBlocks.length > 0 && (
-                  <div>
-                    <Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-                      Sub-block <span className="text-[9px] opacity-60">(Optional)</span>
-                    </Label>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2">
-                      {subBlocks.map((sb) => (
-                        <button
-                          key={sb.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedSubBlock(
-                              selectedSubBlock === String(sb.id) ? null : String(sb.id),
-                            );
-                            setSelectedTopic(null);
-                          }}
-                          className={`rounded-lg border px-2 py-1.5 text-xs transition-colors ${
-                            selectedSubBlock === String(sb.id)
-                              ? "border-primary bg-primary/12 text-primary"
-                              : "border-border bg-card hover:border-primary/45"
-                          }`}
-                        >
-                          {sb.title}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {selectedBlock && topics.length > 0 && (
-                  <div>
-                    <Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-                      Topic <span className="text-[9px] opacity-60">(Optional)</span>
-                    </Label>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2">
-                      {topics.map((topicItem) => (
-                        <button
-                          key={topicItem.id}
-                          type="button"
-                          onClick={() =>
-                            setSelectedTopic(
-                              selectedTopic === String(topicItem.id)
-                                ? null
-                                : String(topicItem.id),
-                            )
-                          }
-                          className={`rounded-lg border px-2 py-1.5 text-xs transition-colors ${
-                            selectedTopic === String(topicItem.id)
-                              ? "border-primary bg-primary/12 text-primary"
-                              : "border-border bg-card hover:border-primary/45"
-                          }`}
-                        >
-                          {topicItem.title}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="text-muted-foreground text-sm block mb-1">Front</label>
-                <textarea
-                  value={editFront}
-                  onChange={(e) => setEditFront(e.target.value)}
-                  className="w-full min-h-[70px] bg-card border border-border rounded-xl text-foreground text-sm p-3 resize-none outline-none focus:border-primary/50"
-                />
-              </div>
-              <div>
-                <label className="text-muted-foreground text-sm block mb-1">Back</label>
-                <textarea
-                  value={editBack}
-                  onChange={(e) => setEditBack(e.target.value)}
-                  className="w-full min-h-[70px] bg-card border border-border rounded-xl text-foreground text-sm p-3 resize-none outline-none focus:border-primary/50"
-                />
-              </div>
-              <div>
-                <label className="text-muted-foreground text-sm block mb-1">Explanation</label>
-                <textarea
-                  value={editExplanation}
-                  onChange={(e) => setEditExplanation(e.target.value)}
-                  className="w-full min-h-[50px] bg-card border border-border rounded-xl text-foreground text-sm p-3 resize-none outline-none focus:border-primary/50"
-                />
-              </div>
-              <div className="flex gap-3 justify-end pt-1">
-                <button
-                  onClick={() => setEditCard(null)}
-                  className="px-4 py-2 rounded-xl bg-muted hover:bg-muted text-foreground text-sm transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  id="save-edit-card"
-                  disabled={editLoading}
-                  onClick={saveEdit}
-                  className="px-5 py-2 rounded-xl bg-primary text-primary-foreground text-foreground text-sm font-medium transition-all disabled:opacity-50"
-                >
-                  {editLoading ? "Saving..." : "Save Changes"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <CreateFlashcardModal
+          key={editCard.id}
+          editing={editCard}
+          open
+          onOpenChange={(v) => {
+            if (!v) setEditCard(null);
+          }}
+          onCreated={(updated) =>
+            setCards((list) =>
+              list
+                .map((c) => (c.id === updated.id ? updated : c))
+                .filter((c) => !deck || deckKey(c) === deck),
+            )
+          }
+        />
       )}
     </div>
   );
@@ -426,7 +295,13 @@ function ManageFlashcardsContent() {
 
 export default function ManageFlashcardsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" /></div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+        </div>
+      }
+    >
       <ManageFlashcardsContent />
     </Suspense>
   );

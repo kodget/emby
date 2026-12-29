@@ -7,16 +7,53 @@ interface ReviewRatingButtonsProps {
   isLoading?: boolean;
 }
 
-const ratings: { value: FlashcardRating; label: string; hint: string; shortcut: string; color: string }[] = [
-  { value: "again", label: "Again", hint: "<10 min", shortcut: "1", color: "border-weakness/40 bg-weakness/5" },
-  { value: "hard",  label: "Hard",  hint: "1 day",  shortcut: "2", color: "border-review/40 bg-review/10" },
-  { value: "good",  label: "Good",  hint: "3+ days", shortcut: "3", color: "border-mastery/40 bg-mastery/10" },
-  { value: "easy",  label: "Easy",  hint: "7+ days", shortcut: "4", color: "border-primary/40 bg-lilac" },
+const ratings: {
+  value: FlashcardRating;
+  label: string;
+  hint: string;
+  shortcut: string;
+  color: string;
+}[] = [
+  {
+    value: "again",
+    label: "Again",
+    hint: "Forgot it",
+    shortcut: "1",
+    color: "border-weakness/40 bg-weakness/5",
+  },
+  {
+    value: "hard",
+    label: "Hard",
+    hint: "With effort",
+    shortcut: "2",
+    color: "border-review/40 bg-review/10",
+  },
+  {
+    value: "good",
+    label: "Good",
+    hint: "Got it",
+    shortcut: "3",
+    color: "border-mastery/40 bg-mastery/10",
+  },
+  {
+    value: "easy",
+    label: "Easy",
+    hint: "Straight away",
+    shortcut: "4",
+    color: "border-primary/40 bg-lilac",
+  },
 ];
 
-export function ReviewRatingButtons({ onRate, isLoading }: ReviewRatingButtonsProps) {
+export function ReviewRatingButtons({
+  onRate,
+  isLoading,
+}: ReviewRatingButtonsProps) {
   return (
-    <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Rate this flashcard">
+    <div
+      className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4"
+      role="group"
+      aria-label="Rate this flashcard"
+    >
       {ratings.map((r) => (
         <button
           key={r.value}
@@ -29,7 +66,9 @@ export function ReviewRatingButtons({ onRate, isLoading }: ReviewRatingButtonsPr
             min-w-[80px]`}
         >
           <span>{r.label}</span>
-          <span className="text-xs font-normal text-muted-foreground">{r.hint}</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            {r.hint}
+          </span>
           <span className="absolute -top-2 -right-2 w-5 h-5 bg-card border border-border rounded-full text-[9px] flex items-center justify-center font-bold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
             {r.shortcut}
           </span>

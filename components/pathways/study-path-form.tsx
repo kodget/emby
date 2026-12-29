@@ -19,13 +19,13 @@ export function StudyPathForm({
     return (
       <fieldset>
         <legend className="mb-3 font-semibold">{label}</legend>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2">
           {options.map((option) => (
             <label
               key={String(option.id)}
               className={
                 "flex min-h-12 cursor-pointer items-start gap-2.5 rounded-2xl border px-3 py-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-primary " +
-                (option.description ? "col-span-2 " : "") +
+                (option.description ? "col-span-full " : "") +
                 (value[name] === option.id
                   ? "border-primary bg-primary/5"
                   : "border-border bg-card hover:border-primary/50")

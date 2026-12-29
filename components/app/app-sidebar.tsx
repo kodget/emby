@@ -1,16 +1,6 @@
 "use client";
 
-/**
- * Desktop sidebar.
- *
- * Two things changed here beyond the visual pass:
- *
- *  1. It collapses to an icon rail and the choice persists across navigation and
- *     refreshes, read synchronously on first paint so the rail never flashes wide.
- *  2. Mobile no longer uses this at all — the bottom tab bar owns small screens — so the
- *     old hamburger and slide-over sheet are gone and the two behaviours no longer fight.
- */
-
+// Restore the saved sidebar width after hydration so the server and first render agree.
 import { useStudyTools } from "@/components/pathways/tools";
 import { EmbyLogo } from "@/components/brand/emby-logo";
 import Link from "next/link";
@@ -71,12 +61,15 @@ function readCollapsed(): boolean {
 export function AppSidebar() {
   const pathname = usePathname();
   const { tools } = useStudyTools();
-  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [collapsed, setCollapsed] = useState(false);
   const isClassHead = useAppSelector((s) => s.user.isVerifiedClassHead);
   const streak = useAppSelector((s) => s.user.streak) || 0;
   const [hydrated, setHydrated] = useState(false);
 
-  useEffect(() => setHydrated(true), []);
+  useEffect(() => {
+    setCollapsed(readCollapsed());
+    setHydrated(true);
+  }, []);
 
   const toggle = useCallback(() => {
     setCollapsed((prev) => {
