@@ -97,21 +97,18 @@ export default function DecksPage() {
         </div>
         <div className={`grid gap-8 ${canUpload ? "lg:grid-cols-3" : ""}`}>
           {/* Upload Section */}
-          {canUpload && <div className="lg:col-span-1">
+          {canUpload && <div className="min-w-0 lg:col-span-1">
             <div className="sticky top-8">
               <h2 className="mb-4 text-lg font-semibold text-gray-900">
                 Upload to class
               </h2>
               <p className="mb-3 text-sm">This shares the file with your class. Use Add personal file above to keep a copy private.</p>
-              <DeckUpload
-                onSuccess={handleUploadSuccess}
-                onError={(err) => setError(err)}
-              />
+              <DeckUpload key={sessionKey} onSuccess={handleUploadSuccess} />
             </div>
           </div>}
 
           {/* Decks List */}
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
 
 
             {error && (
@@ -131,7 +128,7 @@ export default function DecksPage() {
               <div className="flex items-center justify-center py-12">
                 <AxoLoader label="Opening your documents…" pose="books" />
               </div>
-            ) : error ? null : decks.length === 0 ? (
+            ) : error && decks.length === 0 ? null : decks.length === 0 ? (
               <div className="rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 py-12 text-center">
                 <FileText className="mx-auto h-12 w-12 text-gray-400" />
                 <h3 className="mt-2 text-sm font-medium text-gray-900">

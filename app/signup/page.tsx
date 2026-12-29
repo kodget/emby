@@ -230,7 +230,7 @@ export default function SignUpPage() {
               Already have an account?{" "}
               <Link
                 href="/signin"
-                className="text-primary hover:underline font-medium"
+                className="inline-flex min-h-11 items-center text-primary hover:underline font-medium"
               >
                 Sign in
               </Link>

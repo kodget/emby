@@ -374,3 +374,51 @@ test("saved desktop navigation and phone notification controls work after reload
   await fits(page);
   expect(errors).toEqual([]);
 });
+
+test("clearing or rejecting a file clears its title and keeps the class list visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await isolated(page, async (route, url) => {
+    if (url.pathname === "/api/decks/") {
+      await route.fulfill({
+        json: [
+          {
+            id: "existing",
+            title: "Existing class notes",
+            file_type: "pdf",
+            file_size: 100,
+            page_count: 2,
+            processing_status: "completed",
+          },
+        ],
+      });
+      return true;
+    }
+  });
+  await page.goto("/decks");
+  const file = page.locator("#deck-file");
+  const title = page.getByLabel("Document Title");
+  const setFile = (name: string, size: number) =>
+    file.setInputFiles({
+      name,
+      mimeType: "application/pdf",
+      buffer: Buffer.alloc(size),
+    });
+  await setFile("A".repeat(220) + ".pdf", 32);
+  await expect(title).toHaveValue("A".repeat(200));
+  await fits(page);
+  await page.getByRole("button", { name: "Clear selection" }).click();
+  await expect(title).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Upload Document" }),
+  ).toBeDisabled();
+  await setFile("empty.pdf", 0);
+  await expect(page.getByText("The file is empty.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Existing class notes" }),
+  ).toBeVisible();
+  await setFile("empty.pdf", 32);
+  await expect(page.getByText("The file is empty.")).toHaveCount(0);
+  await expect(title).toHaveValue("empty");
+});

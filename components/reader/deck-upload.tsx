@@ -1,17 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileUp, Loader2, X } from "lucide-react";
+import { FileUp, Loader2 } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { deckApi } from "@/lib/api";
 import { uploadIntent, uploadOwner, type UploadIntent } from "@/lib/upload-intent";
 
 interface DeckUploadProps {
   onSuccess?: (deckId: string) => void;
-  onError?: (error: string) => void;
 }
 
-export function DeckUpload({ onSuccess, onError }: DeckUploadProps) {
+export function DeckUpload({ onSuccess }: DeckUploadProps) {
+  const [error, setError] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -21,40 +21,48 @@ export function DeckUpload({ onSuccess, onError }: DeckUploadProps) {
 
   const SUPPORTED_FORMATS = [".pdf", ".pptx", ".ppt", ".docx"];
 
+  const clearSelection = () => {
+    intentRef.current = null;
+    setFile(null);
+    setTitle("");
+    setError("");
+    if (inputRef.current) inputRef.current.value = "";
+  };
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
-    setFile(null);
-    intentRef.current = null;
+    clearSelection();
 
     const fileExtension =
       "." + selectedFile.name.split(".").pop()?.toLowerCase();
 
     if (!SUPPORTED_FORMATS.includes(fileExtension)) {
-      onError?.(
+      setError(
         `Unsupported file format. Supported: ${SUPPORTED_FORMATS.join(", ")}`,
       );
       return;
     }
 
     if (selectedFile.size === 0 || selectedFile.size > 100 * 1024 * 1024) {
-      onError?.(selectedFile.size === 0 ? "The file is empty." : "Maximum file size is 100 MB.");
+      setError(selectedFile.size === 0 ? "The file is empty." : "Maximum file size is 100 MB.");
       return;
     }
 
     setFile(selectedFile);
     // Use filename as default title
-    setTitle(selectedFile.name.replace(/\.[^/.]+$/, ""));
+    setTitle(selectedFile.name.replace(/\.[^/.]+$/, "").slice(0, 200));
   };
 
   const handleUpload = async () => {
     if (uploading) return;
     if (!file || !title.trim()) {
-      onError?.("Please select a file and enter a title");
+      setError("Please select a file and enter a title");
       return;
     }
 
     try {
+      setError("");
       setUploading(true);
       setProgress(0);
 
@@ -62,21 +70,14 @@ export function DeckUpload({ onSuccess, onError }: DeckUploadProps) {
       const deck = await deckApi.uploadDeck(file, title.trim(), intentRef.current.requestId);
       setProgress(100);
 
-      // Reset form
-      intentRef.current = null;
-      setFile(null);
-      setTitle("");
-      if (inputRef.current) {
-        inputRef.current.value = "";
-      }
-
+      clearSelection();
       onSuccess?.(deck.id);
     } catch (error: any) {
       const details = error.response?.data;
       const message = typeof details?.detail === "string" ? details.detail
         : typeof details?.error === "string" ? details.error
         : "Upload failed. Please try again.";
-      onError?.(message);
+      setError(message);
     } finally {
       setUploading(false);
       setProgress(0);
@@ -95,7 +96,8 @@ export function DeckUpload({ onSuccess, onError }: DeckUploadProps) {
           </label>
           <div className="relative">
             <input
-              id="deck-file" ref={inputRef}
+              id="deck-file"
+              ref={inputRef}
               type="file"
               accept={SUPPORTED_FORMATS.join(",")}
               onChange={handleFileSelect}
@@ -122,13 +124,7 @@ export function DeckUpload({ onSuccess, onError }: DeckUploadProps) {
           {file && (
             <button
               disabled={uploading}
-              onClick={() => {
-                intentRef.current = null;
-                setFile(null);
-                if (inputRef.current) {
-                  inputRef.current.value = "";
-                }
-              }}
+              onClick={clearSelection}
               className="min-h-11 text-sm text-destructive hover:underline"
             >
               Clear selection
@@ -142,7 +138,8 @@ export function DeckUpload({ onSuccess, onError }: DeckUploadProps) {
             Document Title
           </label>
           <input
-            id="deck-title" type="text"
+            id="deck-title"
+            type="text"
             value={title}
             maxLength={200}
             onChange={(e) => setTitle(e.target.value)}
@@ -168,6 +165,7 @@ export function DeckUpload({ onSuccess, onError }: DeckUploadProps) {
           </div>
         )}
 
+        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
         {/* Upload Button */}
         <button
           onClick={handleUpload}

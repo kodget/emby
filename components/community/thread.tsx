@@ -375,7 +375,7 @@ export function Thread({
               className="inline-block text-sm font-bold text-primary"
               href="/premium"
             >
-              See Pro to join the discussion
+              Explore Premium to join the discussion
             </Link>
           )}
         </div>

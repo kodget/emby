@@ -96,7 +96,7 @@ export async function globalFeed(
     "Class materials can’t be posted here.",
   );
   if (method === "POST" && route.length === 0) {
-    check(pro, 403, "Posting in Global requires Pro.");
+    check(pro, 403, "Posting in Global requires Premium.");
     const content = safeText(input.content, 4000);
     const kind = input.post_type as CommunityPost["post_type"];
     check(["question", "discussion", "achievement", "resource"].includes(kind));
@@ -156,7 +156,7 @@ export async function globalFeed(
         check(
           pro || action === "unlike",
           403,
-          "Replying in Global requires Pro.",
+          "Replying in Global requires Premium.",
         );
         if (action === "comment") {
           const comment = {

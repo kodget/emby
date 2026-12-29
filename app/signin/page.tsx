@@ -178,7 +178,7 @@ export default function SignInPage() {
                   <Label htmlFor="password">Password</Label>
                   <Link
                     href="/forgot-password"
-                    className="text-xs text-primary hover:underline"
+                    className="inline-flex min-h-11 items-center text-xs text-primary hover:underline"
                   >
                     Forgot password?
                   </Link>
@@ -213,7 +213,7 @@ export default function SignInPage() {
               Don't have an account?{" "}
               <Link
                 href="/signup"
-                className="text-primary hover:underline font-medium"
+                className="inline-flex min-h-11 items-center text-primary hover:underline font-medium"
               >
                 Create account
               </Link>

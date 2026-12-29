@@ -501,14 +501,14 @@ function Board({
                         id={user.user_id}
                       />
                       <p className="min-w-36 flex-1 text-sm">
-                        You can read and save posts for free. Pro lets you ask
+                        You can read and save posts for free. Premium lets you ask
                         questions, reply and share resources.
                       </p>
                       <Link
                         href="/premium"
                         className="rounded-full bg-primary px-4 py-3 text-xs font-bold text-primary-foreground"
                       >
-                        Explore Pro
+                        Explore Premium
                       </Link>
                     </div>
                   )}
