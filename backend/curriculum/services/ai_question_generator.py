@@ -152,6 +152,7 @@ class AIQuestionGenerator:
         *,
         on_batch: Callable[[list[dict[str, Any]]], None] | None = None,
         on_request: Callable[[], None] | None = None,
+        on_usage: Callable[[int], None] | None = None,
         exclude_questions: list[str] | None = None,
         retry_feedback: str = '',
     ) -> List[Dict[str, Any]]:
@@ -240,7 +241,11 @@ Format:
             try:
                 if on_request:
                     on_request()
-                raw = _generate([prompt])
+                if on_usage:
+                    raw, tokens = _generate([prompt], return_usage=True)
+                    on_usage(tokens)
+                else:
+                    raw = _generate([prompt])
                 data = llm.parse_json(raw, default=[])
                 if not isinstance(data, list):
                     if isinstance(data, dict) and "mcqs" in data:

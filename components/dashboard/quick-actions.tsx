@@ -1,5 +1,6 @@
 "use client";
 
+import { useSoloStudy } from "@/components/personal/entry";
 import { useStudyTools } from "@/components/pathways/tools";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -15,7 +16,8 @@ const actions = [
 
 export function QuickActions({ className }: { className?: string }) {
   const { tools } = useStudyTools();
-  const shortcuts = [...actions, ...tools.map(t => ({ ...t, icon: studyIcons[t.symbol], tone: "primary" }))];
+  const solo = useSoloStudy();
+  const shortcuts = [...actions.filter(action=>!solo || action.href!=="/battles"), ...tools.map(t => ({ ...t, icon: studyIcons[t.symbol], tone: "primary" }))];
   return <section className={className} aria-label="Study tools">
     <WorkspaceSectionTitle title="How would you like to study?" />
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">

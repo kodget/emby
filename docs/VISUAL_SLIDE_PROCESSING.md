@@ -28,9 +28,40 @@ before indexing finishes. Whole-library search still needs the background page
 index; repeatedly sending every image in a large library on each question would
 be expensive, slow and exceed model input limits.
 
+## Personal study and image reading
+
+Students can upload a PDF, PPT, PPTX or DOCX from Home. My curriculum in Courses
+lets them create subjects, blocks, optional sub-blocks and topics. Uploading
+from a section files the document there. Existing account files can move between
+sections. Deleting a section keeps its documents in All documents.
+
+Personal documents, previews, study sets and page conversations belong to the
+student. Joining a class leaves them private. To use AI with a device-only
+document, the owner can save an account copy in the reader. Local notes stay on
+the device. Whole-library questions in solo mode use the owner's prepared
+documents and keep no class chat history.
+
+The worker renders a personal file in isolation and stores its page text.
+Office previews remain private to the owner. The worker deletes staged PDF
+images once reading succeeds, keeping only pages that need another vision pass.
+Axo can answer a question from an available page while other pages are pending.
+Books, videos, flashcards and practice wait for a complete index. Each generated
+card or practice item must include a matching source quote and page number.
+The server refunds reservations when no supported item survives validation.
+A standalone class deck has a Study menu for the same tools. Each student has
+their own saved sets and review marks. Course assessments keep their existing
+class workflow.
+
+New scans and substantial diagrams get a vision pass even when OCR recovered
+labels. Reopening older OCR-only pages with registered images requests this pass
+as well. When only diagram descriptions fail, the reader identifies the limited
+result and offers another attempt. When text is missing too, the job keeps the
+page pending and respects the provider cooldown. A student can keep reading the
+rendered pages.
+
 ## Deployment
 
-Apply migration `curriculum.0029_documentindexjob` and run web, Celery worker and
+Apply migrations through `curriculum.0035_personal_study` and run web, Celery worker and
 one Celery beat scheduler from the same revision. The existing `recover-document-indexes`
 schedule runs every five minutes. No new storage service or Python dependency is
 required. LibreOffice is still required for Office documents; storage permissions,
@@ -57,6 +88,17 @@ from rendering. Existing incomplete course documents can retry with
 upload. Existing original files and page assets are retained.
 Standalone document uploaders can use the reader's Retry AI preparation button
 (`POST /api/decks/<id>/prepare-ai/`).
+
+For an isolated test of both study modes, run the following from `backend`.
+
+```sh
+python -m django test curriculum.tests.test_personal_study curriculum.tests.test_visual_index accounts.tests.test_personal_documents --settings=tests.integration_settings --noinput
+```
+
+These tests use real local rendering and OCR. Provider and private storage
+responses use fixtures. Before rollout, check an authenticated upload, one
+mixed text and diagram page, a page question, both resource tabs, one card
+and one practice question against the configured services.
 
 ## Local verification — 25 October 2026
 

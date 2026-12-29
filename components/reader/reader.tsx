@@ -514,6 +514,8 @@ export function Reader({
                 (tab === "textbook" ||
                   tab === "videos" ||
                   tab === "flashcards") && (
+                  (["partial","failed"].includes(slideContent?.text_extraction?.status ?? "") ?
+                    <p role="status" className="p-5 text-sm">Axo needs to finish reading the slides before you can generate study materials. Check the page status above.</p> :
                   <ResourcePanel
                     onDemandAI={
                       slideContent?.ai_generation_mode === "on_demand"
@@ -523,7 +525,7 @@ export function Reader({
                     activeTab={tab}
                     onTabChange={(t) => setTab(t as Tab)}
                     selection={selection?.text ?? null}
-                  />
+                  />)
                 )}
             </div>
           </aside>

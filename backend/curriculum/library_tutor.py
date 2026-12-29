@@ -5,7 +5,7 @@ from .class_access import visible
 from .models import SlideContent, SlideDeck, SlidePage
 
 
-def library_context(user, query, *, slide_filters=None, matching_only=False, source_limit=4):
+def library_context(user, query, *, slide_filters=None, matching_only=False, source_limit=4, personal=False):
     terms = set(re.findall(r"[a-z0-9]{3,}", query.lower())) - {
         'the', 'and', 'for', 'that', 'this', 'with', 'what', 'how', 'explain', 'please',
     }
@@ -45,31 +45,41 @@ def library_context(user, query, *, slide_filters=None, matching_only=False, sou
             elif entry[:2] > candidates[0][:2]:
                 heapq.heapreplace(candidates, entry)
 
-    contents = visible(SlideContent, user).select_related('slide').order_by('slide_id')
-    if matching_only:
-        contents = contents.filter(is_extracted=True)
-    if slide_filters:
-        contents = contents.filter(**{'slide__' + key: value for key, value in slide_filters.items()})
-    for content in contents.iterator():
-        data = content.content_data if isinstance(content.content_data, dict) else {}
-        pages = data.get('pages', [])
-        readable = [(i, p) for i, p in enumerate(pages, 1)
-                    if isinstance(p, dict) and (p.get('text') or p.get('extracted_text'))] if isinstance(pages, list) else []
-        if readable:
-            for index, page in readable:
-                consider('slide', content.slide_id, content.slide.title,
-                         page.get('page_number', page.get('slide_number', index)),
-                         page.get('text') or page.get('extracted_text'))
-        else:
-            consider('slide', content.slide_id, content.slide.title, None, data.get('text', ''))
-    pages = SlidePage.objects.filter(deck__in=visible(SlideDeck, user).filter(
-        processing_status='completed')).select_related('deck').order_by('deck_id', 'slide_number')
-    if slide_filters:
-        # Assigned documents are already represented by their curriculum SlideContent.
-        pages = pages.none()
-    for page in pages.iterator():
-        consider('deck', page.deck_id, page.deck.title, page.slide_number, page.extracted_text,
-                 assigned_slide=page.deck.curriculum_slide_id)
+    if personal:
+        # Personal and class candidates never share the same search.
+        from .models import PersonalDocument
+        from .services.document_extraction import is_complete
+        own = PersonalDocument.objects.filter(owner=user).only('id', 'title', 'content_data')
+        for doc in own.iterator(chunk_size=10):
+            if is_complete(doc.content_data):
+                for page in doc.content_data['pages']:
+                    consider('personal', doc.pk, doc.title, page['page_number'], page.get('text'))
+    else:
+        contents = visible(SlideContent, user).select_related('slide').order_by('slide_id')
+        if matching_only:
+            contents = contents.filter(is_extracted=True)
+        if slide_filters:
+            contents = contents.filter(**{'slide__' + key: value for key, value in slide_filters.items()})
+        for content in contents.iterator():
+            data = content.content_data if isinstance(content.content_data, dict) else {}
+            pages = data.get('pages', [])
+            readable = [(i, p) for i, p in enumerate(pages, 1)
+                        if isinstance(p, dict) and (p.get('text') or p.get('extracted_text'))] if isinstance(pages, list) else []
+            if readable:
+                for index, page in readable:
+                    consider('slide', content.slide_id, content.slide.title,
+                             page.get('page_number', page.get('slide_number', index)),
+                             page.get('text') or page.get('extracted_text'))
+            else:
+                consider('slide', content.slide_id, content.slide.title, None, data.get('text', ''))
+        pages = SlidePage.objects.filter(deck__in=visible(SlideDeck, user).filter(
+            processing_status='completed')).select_related('deck').order_by('deck_id', 'slide_number')
+        if slide_filters:
+            # Assigned documents are already represented by their curriculum SlideContent.
+            pages = pages.none()
+        for page in pages.iterator():
+            consider('deck', page.deck_id, page.deck.title, page.slide_number, page.extracted_text,
+                     assigned_slide=page.deck.curriculum_slide_id)
     sources, excerpts = [], []
     for index, (_, _, row) in enumerate(sorted(candidates, reverse=True), 1):
         excerpts.append(f"[{index}] {row['title']}" + (f" — Page {row['page']}" if row['page'] else '') + '\n' + row.pop('text'))

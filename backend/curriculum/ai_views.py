@@ -215,6 +215,11 @@ def _get_or_generate_resources(slide, user, slide_image_base64=None, force_refre
     """
     sc, _ = SlideContent.objects.get_or_create(slide=slide)
     cached = (sc.content_data or {}).get('resources') if isinstance(sc.content_data, dict) else None
+    report = (sc.content_data or {}).get('text_extraction', {})
+    if report.get('status') in ('partial', 'failed'):
+        from .document_index import request_index
+        request_index(slide, requested=True)
+        raise StudyResourceError('Axo is still reading the pages. Try again when preparation finishes.', 409)
     if cached and not force_refresh:
         return cached
 
@@ -238,6 +243,8 @@ def _get_or_generate_resources(slide, user, slide_image_base64=None, force_refre
             raise StudyResourceError('The AI provider could not generate study resources. Please retry.')
         with transaction.atomic():
             sc = SlideContent.objects.select_for_update().get(pk=sc.pk)
+            if _slide_text(slide) != text:
+                raise StudyResourceError('Slide text changed while preparing resources.', 409)
             CreditManager.commit_usage(user, reservation, resources.get('total_tokens', 0))
             data = sc.content_data if isinstance(sc.content_data, dict) else {}
             data['resources'] = resources
@@ -569,7 +576,8 @@ def chat_with_slide(request):
         page_number = request.data.get('page_number')
         if page_number is not None and (type(page_number) is not int or page_number < 1):
             return Response({'error': 'page_number must be a positive integer.'}, status=400)
-        library = request.data.get('scope') == 'library'
+        personal = request.data.get('scope') == 'personal'
+        library = personal or request.data.get('scope') == 'library'
 
         if (library and (slide_id or deck_id)) or (not library and bool(slide_id) == bool(deck_id)):
             return Response(
@@ -588,7 +596,20 @@ def chat_with_slide(request):
         slide = None
         deck = None
         library_sources = []
-        if library:
+        if personal:
+            from .library_tutor import library_context
+            profile = getattr(request.user, 'profile', None)
+            if not profile or not profile.onboarding_completed or not request.user.is_active:
+                return Response({'error': 'Finish setting up your account first.'}, status=403)
+            # No cross-document personal history is saved in class chat.
+            conversation_history = []
+            context_text, library_sources, document_count = library_context(
+                request.user, message, personal=True, matching_only=True, source_limit=3)
+            if not context_text:
+                return Response({'error': 'I couldn’t find that topic in your prepared personal slides. '
+                                 'Try a term from the lecture or open the document.'}, status=409)
+            slide_context = {'context_scope': 'library', 'title': 'Your personal slides', 'text': context_text}
+        elif library:
             from .library_tutor import library_context
             from .class_access import member_class
             history_scope = {'slide__isnull': True, 'deck__isnull': True,
@@ -658,7 +679,7 @@ def chat_with_slide(request):
             return Response({'error': 'AI is preparing this document. Please try again shortly.'}, status=409)
 
         # Deck chat always restores server-persisted history; it does not trust client-supplied context.
-        if library or deck or not conversation_history:
+        if not personal and (library or deck or not conversation_history):
             history_qs = SlideChatMessage.objects.filter(
                 user=request.user, **history_scope
             ).order_by('-created_at')[:MAX_HISTORY_MESSAGES]
@@ -707,15 +728,16 @@ def chat_with_slide(request):
             )
             
         try:
-            save_scope = {'library_class': history_scope['library_class']} if library else history_scope
             with transaction.atomic():
-                SlideChatMessage.objects.create(
-                    user=request.user, **save_scope, role='user', content=str(message)
-                )
-                SlideChatMessage.objects.create(
-                    user=request.user, **save_scope, role='assistant',
-                    content=result.get('response', ''), sources=library_sources
-                )
+                if not personal:
+                    save_scope = {'library_class': history_scope['library_class']} if library else history_scope
+                    SlideChatMessage.objects.create(
+                        user=request.user, **save_scope, role='user', content=str(message)
+                    )
+                    SlideChatMessage.objects.create(
+                        user=request.user, **save_scope, role='assistant',
+                        content=result.get('response', ''), sources=library_sources
+                    )
                 CreditManager.commit_usage(request.user, reservation, result.get('total_tokens', 0))
         except Exception:
             logger.exception("Failed to persist chat for %s %s", 'deck' if deck else 'slide', deck_id or slide_id)
@@ -925,6 +947,10 @@ def generate_flashcards(request):
         return Response({'error': 'count must be an integer from 1 to 20'}, status=status.HTTP_400_BAD_REQUEST)
 
     slide = visible(Slide, request.user).get(pk=slide_id)
+    from .document_index import request_index, source_data
+    if source_data(slide).get('text_extraction', {}).get('status') in ('partial', 'failed'):
+        request_index(slide, requested=True)
+        return Response({'error': 'Wait for Axo to finish reading the pages before making flashcards.'}, status=409)
     active_job = FlashcardGenerationJob.objects.filter(
         user=request.user,
         slide=slide,

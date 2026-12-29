@@ -519,7 +519,7 @@ def parse_json(raw: str, default: Any = None) -> Any:
             except (ValueError, TypeError):
                 continue
 
-    logger.warning("Could not parse LLM JSON reply: %s", text[:200])
+    logger.warning("Could not parse LLM JSON reply (%d characters)", len(text))
     return default
 
 

@@ -6,14 +6,15 @@ import cloudinary.uploader
 import cloudinary.utils
 import requests
 from django.db import transaction
-from django.http import StreamingHttpResponse
+from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import PersonalDocument
+from .models import PersonalDocument, PersonalSection
 from .private_media import PrivateMediaResponseMixin
 from .slide_uploads import validate_slide_file
 
@@ -23,8 +24,57 @@ logger = logging.getLogger(__name__)
 class PersonalFile(serializers.ModelSerializer):
     class Meta:
         model = PersonalDocument
-        fields = ('id', 'title', 'file_type', 'size', 'pages', 'page', 'updated')
+        fields = ('id', 'title', 'file_type', 'size', 'pages', 'page', 'updated', 'section')
         read_only_fields = fields
+
+
+class SectionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PersonalSection
+        fields = ('id', 'kind', 'name', 'parent')
+
+    def get_fields(self):
+        fields = super().get_fields()
+        fields['parent'].queryset = PersonalSection.objects.filter(owner=self.context['request'].user)
+        return fields
+
+    def validate(self, attrs):
+        if self.instance and set(attrs) != {'name'}:
+            raise ValidationError('Only the name can change.')
+        parent = attrs.get('parent') if not self.instance else self.instance.parent
+        kind = attrs.get('kind') if not self.instance else self.instance.kind
+        allowed = {None: ('subject',), 'subject': ('block',), 'block': ('sub-block', 'topic'),
+                   'sub-block': ('topic',)}
+        if kind not in allowed.get(parent.kind if parent else None, ()):
+            raise ValidationError('Choose a valid curriculum level.')
+        existing = PersonalSection.objects.filter(owner=self.context['request'].user, parent=parent,
+                                                   name__iexact=attrs['name'], kind=kind)
+        if self.instance:
+            existing = existing.exclude(pk=self.instance.pk)
+        if existing.exists():
+            raise ValidationError('That name is already in this section.')
+        return attrs
+
+
+def owner(request):
+    user = request.user
+    if not user.is_active or not getattr(getattr(user, 'profile', None), 'onboarding_completed', False):
+        raise PermissionDenied()
+    return user
+
+
+class PersonalCurriculum(PrivateMediaResponseMixin, viewsets.ModelViewSet):
+    permission_classes = [IsAuthenticated]
+    serializer_class = SectionSerializer
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    pagination_class = None
+    lookup_value_regex = '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'
+
+    def get_queryset(self):
+        return PersonalSection.objects.filter(owner=owner(self.request))
+
+    def perform_create(self, serializer):
+        serializer.save(owner=owner(self.request))
 
 
 class StorageError(APIException):
@@ -37,13 +87,27 @@ class PersonalDocuments(PrivateMediaResponseMixin, viewsets.ViewSet):
     lookup_value_regex = '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 
     def owned(self):
-        user = self.request.user
-        if not user.is_active or not getattr(getattr(user, 'profile', None), 'onboarding_completed', False):
-            raise PermissionDenied()
-        return PersonalDocument.objects.filter(owner=user)
+        return PersonalDocument.objects.filter(owner=owner(self.request))
+
+    def section(self, value):
+        if value is None or value == '':
+            return None
+        key = serializers.UUIDField().run_validation(value)
+        return get_object_or_404(PersonalSection, pk=key, owner=owner(self.request))
+
+    @action(detail=True, methods=['get', 'post'])
+    def study(self, request, pk=None):
+        from .document_study import study_response
+        return study_response(request, get_object_or_404(self.owned(), pk=pk))
+
+    @action(detail=True, methods=['get'], url_path=r'preview/(?P<number>[0-9]{1,4})')
+    def preview(self, request, pk=None, number=None):
+        document = get_object_or_404(self.owned().exclude(file_type='pdf'), pk=pk)
+        image = get_object_or_404(document.images, number=int(number))
+        return HttpResponse(bytes(image.jpeg), content_type='image/jpeg')
 
     def list(self, request):
-        return Response(PersonalFile(self.owned(), many=True).data)
+        return Response(PersonalFile(self.owned().defer('content_data', 'study'), many=True).data)
 
     def create(self, request):
         self.owned()
@@ -52,15 +116,14 @@ class PersonalDocuments(PrivateMediaResponseMixin, viewsets.ViewSet):
             title = serializers.CharField(max_length=200)
             pages = serializers.IntegerField(min_value=1, max_value=2000)
 
-        if set(request.data) - {'file', 'title', 'pages'}:
+        if set(request.data) - {'file', 'title', 'pages', 'section'}:
             raise ValidationError('A personal document cannot be assigned to a class or another owner.')
         form = Upload(data=request.data)
         form.is_valid(raise_exception=True)
         data = dict(form.validated_data)
+        data['section'] = self.section(request.data.get('section'))
         file = data.pop('file')
         kind = validate_slide_file(file)
-        if kind not in ('pdf', 'pptx', 'docx'):
-            raise ValidationError('Use a PDF, PPTX or DOCX file.')
         identity = f'emby/personal/{uuid.uuid4().hex}.{kind}'
         try:
             result = cloudinary.uploader.upload(file, public_id=identity, resource_type='raw',
@@ -71,8 +134,11 @@ class PersonalDocuments(PrivateMediaResponseMixin, viewsets.ViewSet):
         except Exception:
             raise StorageError() from None
         try:
-            row = PersonalDocument.objects.create(owner=request.user, file_type=kind,
-                                                  size=file.size, public_id=identity, **data)
+            from .document_index import request_index
+            with transaction.atomic():
+                row = PersonalDocument.objects.create(owner=request.user, file_type=kind,
+                                                      size=file.size, public_id=identity, **data)
+                request_index(row, requested=True)
         except Exception:
             self.remove_original(identity)
             raise
@@ -102,6 +168,10 @@ class PersonalDocuments(PrivateMediaResponseMixin, viewsets.ViewSet):
 
     def partial_update(self, request, pk=None):
         row = get_object_or_404(self.owned(), pk=pk)
+        if set(request.data) == {'section'}:
+            row.section = self.section(request.data['section'])
+            row.save(update_fields=['section'])
+            return Response(PersonalFile(row).data)
         page = request.data.get('page')
         if set(request.data) != {'page'} or type(page) is not int or not 1 <= page <= row.pages:
             raise ValidationError('Choose a page in this document.')

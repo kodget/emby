@@ -1,31 +1,33 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Curriculum, SectionOptions, sectionPath } from "./curriculum";
+import { PersonalUpload } from "./upload";
 import { LockKeyhole, Trash2, ArrowRight, FileText } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { StudyIcon } from "@/components/brand/study-icon";
+
 import {
   personalLibrary,
   privateLink,
   deviceOnly,
   type PersonalFile,
+  type Section,
   type Library,
   type Mode,
 } from "@/lib/personal/library";
 
 export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
-  const router = useRouter();
+  const [sections, setSections] = useState<Section[]>([]);
+  const [selected, select] = useState("");
+  const [failedSections, flag] = useState(false);
   const [library, setLibrary] = useState<Library>();
   const [files, setFiles] = useState<PersonalFile[]>([]);
   const [busy, setBusy] = useState("Opening your documents…");
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
-  const live = useRef(false);
+
   useEffect(() => {
     let active = true;
-    live.current = true;
+    flag(false);
     setError("");
     setBusy("Opening your documents…");
     personalLibrary()
@@ -34,6 +36,14 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
         if (active) {
           setLibrary(lib);
           setFiles(rows);
+          if (lib.study) {
+            try {
+              const result = await lib.sections();
+              if (active) setSections(result);
+            } catch {
+              if (active) flag(true);
+            }
+          }
         }
       })
       .catch(() => {
@@ -47,41 +57,22 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
       });
     return () => {
       active = false;
-      live.current = false;
     };
   }, [attempt]);
-  async function add(file: File) {
+  const visible = selected
+    ? files.filter((f) =>
+        sectionPath(sections, f.section).some((s) => s.id === selected),
+      )
+    : files;
+  async function move(row: PersonalFile, section: string) {
     if (!library || busy) return;
-    setBusy("Opening your file…");
+    setBusy("Moving document…");
     setError("");
     try {
-      const { kind, parse } = await import("@/lib/personal/parse");
-      const type = kind(file);
-      const source = await parse(file, type, setBusy);
-      await source.pdf?.destroy();
-      if (!live.current) return;
-      setBusy("Saving your document…");
-      const title =
-        file.name
-          .replace(/\.[^.]+$/, "")
-          .trim()
-          .slice(0, 200) || "Untitled";
-      const row = await library.add(file, title, source.text.length, type);
-      if (live.current) {
-        setFiles((old) => [row, ...old]);
-        router.push(privateLink(row.id, mode));
-      }
-    } catch (e) {
-      setError(
-        e instanceof DOMException && e.name === "QuotaExceededError"
-          ? "There isn’t enough space on this device. Free up some storage and try again."
-          : e instanceof Error &&
-              /^(Choose |Please |Try saving|This presentation|Split this)/.test(
-                e.message,
-              )
-            ? e.message
-            : "Emby couldn’t save this file. Check that it opens without a password or try a PDF export.",
-      );
+      const next = await library.move(row.id, section || null);
+      setFiles((rows) => rows.map((f) => (f.id === row.id ? next : f)));
+    } catch {
+      setError("Couldn’t move this document. Try again.");
     } finally {
       setBusy("");
     }
@@ -110,34 +101,51 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {reading
-              ? "These files stay out of your class library, even after you join."
+              ? "Only you can see these files."
               : "Choose a document to generate " +
                 (mode === "quiz" ? "questions" : "flashcards") +
-                " from its text."}
+                " from your slides."}
           </p>
         </div>
-        <input
-          ref={input}
-          type="file"
-          aria-label="Personal document"
-          hidden
-          accept=".pdf,.pptx,.docx"
+        <PersonalUpload
+          library={library}
+          section={selected}
+          mode={mode}
           disabled={!library || !!busy}
-          onChange={(e) => {
-            const file = e.currentTarget.files?.[0];
-            e.currentTarget.value = "";
-            if (file) void add(file);
+        />
+      </div>
+      {library?.study && !failedSections && (
+        <Curriculum
+          library={library}
+          rows={sections}
+          selected={selected}
+          select={select}
+          update={(row) =>
+            setSections((old) => [...old.filter((s) => s.id !== row.id), row])
+          }
+          remove={(row) => {
+            const remaining = sections.filter(
+              (s) => !sectionPath(sections, s.id).some((p) => p.id === row.id),
+            );
+            setSections(remaining);
+            setFiles((old) =>
+              old.map((file) =>
+                file.section && !remaining.some((s) => s.id === file.section)
+                  ? { ...file, section: null }
+                  : file,
+              ),
+            );
           }}
         />
-        <Button
-          className="min-h-11"
-          disabled={!library || !!busy}
-          onClick={() => input.current?.click()}
-        >
-          <StudyIcon name="upload" size={19} />
-          Add personal file
-        </Button>
-      </div>
+      )}
+      {failedSections && (
+        <p role="alert" className="text-sm">
+          Couldn’t load your curriculum.{" "}
+          <button className="underline" onClick={() => retry((n) => n + 1)}>
+            Retry
+          </button>
+        </p>
+      )}
       {library && (
         <div className="rounded-2xl bg-lilac px-4 py-3 text-sm">
           <strong>
@@ -149,8 +157,9 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
             ? "Device-only files remain on their original device."
             : "Return with the same account on this device. Avoid shared devices. Clearing site data removes these files."}
           <span className="mt-1 block text-xs text-muted-foreground">
-            PDF, PPTX or DOCX up to 100 MB. For diagrams and slide layouts,
-            choose PDF. PowerPoint and Word open in text view.
+            {library.study
+              ? "PDF, PPT, PPTX or DOCX up to 100 MB. Axo can process text and slide images. Leave out patient details."
+              : "PDF, PPTX or DOCX up to 100 MB. For diagrams, choose PDF."}
           </span>
         </div>
       )}
@@ -170,61 +179,84 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
         </p>
       )}
       <ul className="divide-y">
-        {files.map((row) => (
-          <li key={row.id} className="flex items-center gap-2">
-            <Link
-              href={privateLink(row.id, mode)}
-              className="flex min-w-0 flex-1 items-center gap-3 py-4 hover:text-primary"
-            >
-              <FileText className="hidden shrink-0 text-primary sm:block" />
-              <span className="min-w-0 flex-1">
-                <strong className="block wrap-anywhere text-sm">
-                  {row.title}
-                </strong>
-                <span className="text-xs text-muted-foreground">
-                  {row.file_type.toUpperCase()} · {row.page} of {row.pages}
-                  {deviceOnly(row.id) ? " · This browser" : ""}
-                </span>
-              </span>
-              <span className="hidden text-sm font-semibold text-primary sm:block">
-                {action}
-              </span>
-              <ArrowRight className="shrink-0 text-primary" size={18} />
-            </Link>
-            {reading && (
-              <button
-                type="button"
-                aria-label={"Delete " + row.title}
-                disabled={!!busy}
-                className="grid size-11 place-items-center rounded-full hover:bg-lilac"
-                onClick={async () => {
-                  if (
-                    !library ||
-                    !confirm(
-                      "Delete “" +
-                        row.title +
-                        "” and its personal study history?",
-                    )
-                  )
-                    return;
-                  setError("");
-                  setBusy("Deleting…");
-                  try {
-                    await library.remove(row.id);
-                    setFiles((rows) => rows.filter((f) => f.id !== row.id));
-                  } catch {
-                    setError("Couldn’t delete this file. Please try again.");
-                  } finally {
-                    setBusy("");
-                  }
-                }}
+        {visible.map((row) => (
+          <li key={row.id} className="py-2">
+            <div className="flex items-center gap-2">
+              <Link
+                href={privateLink(row.id, mode)}
+                className="flex min-w-0 flex-1 items-center gap-3 py-2 hover:text-primary"
               >
-                <Trash2 size={17} />
-              </button>
-            )}
+                <FileText className="hidden shrink-0 text-primary sm:block" />
+                <span className="min-w-0 flex-1">
+                  <strong className="block wrap-anywhere text-sm">
+                    {row.title}
+                  </strong>
+                  <span className="text-xs text-muted-foreground">
+                    {row.file_type.toUpperCase()} · {row.page} of {row.pages}
+                    {deviceOnly(row.id) ? " · This browser" : ""}
+                  </span>
+                </span>
+                <span className="hidden text-sm font-semibold text-primary sm:block">
+                  {action}
+                </span>
+                <ArrowRight className="shrink-0 text-primary" size={18} />
+              </Link>
+              {reading && (
+                <button
+                  type="button"
+                  aria-label={"Delete " + row.title}
+                  disabled={!!busy}
+                  className="grid size-11 place-items-center rounded-full hover:bg-lilac"
+                  onClick={async () => {
+                    if (
+                      !library ||
+                      !confirm(
+                        "Delete “" +
+                          row.title +
+                          "” and its personal study history?",
+                      )
+                    )
+                      return;
+                    setError("");
+                    setBusy("Deleting…");
+                    try {
+                      await library.remove(row.id);
+                      setFiles((rows) => rows.filter((f) => f.id !== row.id));
+                    } catch {
+                      setError("Couldn’t delete this file. Please try again.");
+                    } finally {
+                      setBusy("");
+                    }
+                  }}
+                >
+                  <Trash2 size={17} />
+                </button>
+              )}
+            </div>
+            {reading &&
+              library?.study &&
+              !deviceOnly(row.id) &&
+              !!sections.length && (
+                <select
+                  disabled={!!busy}
+                  aria-label={"Move " + row.title + " to"}
+                  value={row.section ?? ""}
+                  onChange={(e) => void move(row, e.target.value)}
+                  className="min-h-11 max-w-full truncate rounded-xl border bg-background px-3 text-sm sm:ml-9"
+                >
+                  <option value="">Unfiled</option>
+                  <SectionOptions rows={sections} />
+                </select>
+              )}
           </li>
         ))}
       </ul>
+      {!visible.length && !busy && !error && selected && (
+        <p className="text-sm text-muted-foreground">
+          No documents here yet. Upload slides or move a file from All
+          documents.
+        </p>
+      )}
     </section>
   );
 }

@@ -45,7 +45,7 @@ def save(user, deck, data):
     progress.current_page = page
     progress.total_seconds += seconds
     progress.completed = page == deck.page_count
-    progress.save()
+    progress.save(update_fields=['current_page', 'total_seconds', 'completed', 'updated_at'])
     if seconds:
         events.record(user, ActivityType.RESOURCE_STUDIED, duration_seconds=seconds,
             resource_type='standalone_deck', resource_id=str(deck.pk),

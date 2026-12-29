@@ -876,6 +876,8 @@ class DocumentIndexJob(models.Model):
     """Resumable AI reading, independent of render success and student credit requests."""
     slide = models.OneToOneField(Slide, null=True, blank=True, on_delete=models.CASCADE, related_name='index_job')
     deck = models.OneToOneField(SlideDeck, null=True, blank=True, on_delete=models.CASCADE, related_name='index_job')
+    personal = models.OneToOneField('PersonalDocument', null=True, blank=True, on_delete=models.CASCADE,
+                                    related_name='index_job')
     status = models.CharField(max_length=16, default='pending')
     source_key = models.CharField(max_length=64)
     attempts = models.PositiveSmallIntegerField(default=0)
@@ -888,12 +890,15 @@ class DocumentIndexJob(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(
-            condition=(models.Q(slide__isnull=False, deck__isnull=True) |
-                       models.Q(slide__isnull=True, deck__isnull=False)), name='document_index_one_source')]
+            condition=(models.Q(slide__isnull=False, deck__isnull=True, personal__isnull=True) |
+                       models.Q(slide__isnull=True, deck__isnull=False, personal__isnull=True) |
+                       models.Q(slide__isnull=True, deck__isnull=True, personal__isnull=False)),
+            name='document_index_one_source')]
         indexes = [models.Index(fields=['status', 'next_attempt_at'], name='document_index_due')]
 
 
 class DeckReadingProgress(models.Model):
+    study = models.JSONField(default=dict, blank=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='deck_reading_progress')
     deck = models.ForeignKey(SlideDeck, on_delete=models.CASCADE, related_name='reading_progress')
     current_page = models.PositiveIntegerField(default=1)
@@ -1631,17 +1636,42 @@ class BattleAnswer(models.Model):
         return f"{self.participant.user.username} Q{self.question_index} ({self.points} pts)"
 
 
+class PersonalSection(models.Model):
+    """One student's subject → block → optional sub-block → topic tree."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    parent = models.ForeignKey('self', null=True, blank=True, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=12)
+    name = models.CharField(max_length=160)
+
+    class Meta:
+        ordering = ['name', 'pk']
+
+
 class PersonalDocument(models.Model):
-    """Private original, deliberately outside every class, topic and search index."""
+    """Private original with an owner-only curriculum, page index and study sets."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='personal_documents')
     title = models.CharField(max_length=200)
     file_type = models.CharField(max_length=4)
     size = models.PositiveIntegerField()
     public_id = models.CharField(max_length=512, unique=True)
+    section = models.ForeignKey(PersonalSection, null=True, blank=True, on_delete=models.SET_NULL)
+    content_data = models.JSONField(default=dict, blank=True)
+    study = models.JSONField(default=dict, blank=True)
     pages = models.PositiveIntegerField()
     page = models.PositiveIntegerField(default=1)
     updated = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-updated']
+
+
+class PersonalPageImage(models.Model):
+    """Private Office previews and temporary inputs for PDF image recognition."""
+    document = models.ForeignKey(PersonalDocument, on_delete=models.CASCADE, related_name='images')
+    number = models.PositiveIntegerField()
+    jpeg = models.BinaryField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['document', 'number'], name='personal_page_number')]

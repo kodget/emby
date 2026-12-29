@@ -636,7 +636,8 @@ def get_slide_content(request, slide_id):
     # This endpoint is the reader's open/poll action, after class authorization.
     # Indexing is idempotent; opening a manual import opts into preparation,
     # while its flashcards and question bank remain explicitly requested work.
-    request_index(slide, requested=True)
+    if request_index(slide, requested=True):
+        slide_content.refresh_from_db()
     extraction_info = {
         'ai_index': status_for(slide),
         'text_extraction': (slide_content.content_data or {}).get('text_extraction', {'status': 'unverified'}),
@@ -983,6 +984,19 @@ class SlideDeckViewSet(PrivateMediaResponseMixin, viewsets.ModelViewSet):
     serializer_class = SlideDeckSerializer
     permission_classes = [CanWriteUploadedContent, ClassContentReferences]
     lookup_field = 'id'
+
+    def retrieve(self, request, *args, **kwargs):
+        # The reader often gets nested pages here and never calls /pages/.
+        from .document_index import request_index
+        deck = self.get_object()
+        if deck.processing_status == 'completed' and request_index(deck, requested=True):
+            deck.refresh_from_db()
+        return Response(self.get_serializer(deck).data)
+
+    @action(detail=True, methods=['get', 'post'], permission_classes=[IsAuthenticated])
+    def study(self, request, id=None):
+        from .document_study import study_response
+        return study_response(request, self.get_object())
 
     @action(detail=True, methods=['get', 'post'], url_path='reading-progress', permission_classes=[IsAuthenticated])
     def reading_progress(self, request, id=None):
