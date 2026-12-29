@@ -6,6 +6,7 @@ import { ArrowLeft, RotateCcw } from "lucide-react";
 
 import { Axo, AxoError, AxoLoader } from "@/components/brand/axo";
 import { flashcardApi, type Flashcard, type FlashcardRating } from "@/lib/api";
+import { deckFilter, deckKey } from "@/lib/flashcard-deck";
 import { FlashcardCard } from "./flashcard-card";
 import { ReviewRatingButtons } from "./review-rating-buttons";
 import { FlashcardEmptyState } from "./flashcard-empty-state";
@@ -13,18 +14,27 @@ import { FlashcardEmptyState } from "./flashcard-empty-state";
 interface FlashcardStudyProps {
   subjectId?: string;
   blockId?: string;
-  subBlockId?: number;
-  topicId?: number;
+  deck?: string | null;
+  subBlockId?: string;
+  topicId?: string;
   onComplete?: () => void;
 }
 
-export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComplete }: FlashcardStudyProps) {
+export function FlashcardStudy({
+  deck = null,
+  subjectId,
+  blockId,
+  subBlockId,
+  topicId,
+  onComplete,
+}: FlashcardStudyProps) {
   const router = useRouter();
 
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [ratingError, setRatingError] = useState(false);
   const [isRating, setIsRating] = useState(false);
   const [sessionComplete, setSessionComplete] = useState(false);
   const [reviewed, setReviewed] = useState(0);
@@ -39,8 +49,14 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
         block: blockId,
         sub_block: subBlockId,
         topic: topicId,
+        ...deckFilter(deck),
       });
-      setCards(data.results);
+      setCards(
+        deck
+          ? data.results.filter((card) => deckKey(card) === deck)
+          : data.results,
+      );
+      setRatingError(false);
       setCurrentIndex(0);
       setIsFlipped(false);
       setSessionComplete(false);
@@ -50,7 +66,7 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
     } finally {
       setIsLoading(false);
     }
-  }, [subjectId, blockId, subBlockId, topicId]);
+  }, [deck, subjectId, blockId, subBlockId, topicId]);
 
   useEffect(() => {
     loadCards();
@@ -59,11 +75,32 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
   // Keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isRating || sessionComplete) return;
-      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      if (
+        e.repeat ||
+        isLoading ||
+        error ||
+        !cards.length ||
+        document.querySelector('[role="dialog"][data-state="open"]') ||
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        isRating ||
+        sessionComplete
+      )
+        return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest("input, textarea, select, [contenteditable]")
+      )
+        return;
       if (e.key === " " || e.key === "Enter") {
         // A focused control already handles Space and Enter, including the card itself.
-        if (e.target instanceof Element && e.target.closest("button, a, [role=button]")) return;
+        if (
+          e.target instanceof Element &&
+          e.target.closest("button, a, [role=button]")
+        )
+          return;
         e.preventDefault();
         setIsFlipped((f) => !f);
       }
@@ -77,10 +114,19 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFlipped, isRating, sessionComplete, currentIndex, cards]);
+  }, [
+    isLoading,
+    error,
+    isFlipped,
+    isRating,
+    sessionComplete,
+    currentIndex,
+    cards,
+  ]);
 
   const handleRate = async (rating: FlashcardRating) => {
-    if (isRating || cards.length === 0) return;
+    if (!isFlipped || isRating || !cards.length || sessionComplete) return;
+    setRatingError(false);
     const card = cards[currentIndex];
     setIsRating(true);
     try {
@@ -93,15 +139,16 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
         setCurrentIndex(nextIndex);
         setIsFlipped(false);
       }
-    } catch (e: any) {
-      setError(e?.response?.data?.detail || "Failed to submit rating.");
+    } catch {
+      setRatingError(true);
     } finally {
       setIsRating(false);
     }
   };
 
   const currentCard = cards[currentIndex];
-  const progress = cards.length > 0 ? Math.round((currentIndex / cards.length) * 100) : 0;
+  const progress =
+    cards.length > 0 ? Math.round((reviewed / cards.length) * 100) : 0;
   return (
     <div className="flex min-h-[calc(100dvh-9rem)] flex-col md:min-h-[calc(100dvh-4.5rem)]">
       {/* Top bar */}
@@ -114,9 +161,11 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
           <ArrowLeft className="size-4" />
           Back to flashcards
         </button>
-        <span className="text-sm text-muted-foreground tabular">
-          {currentIndex + 1} / {cards.length}
-        </span>
+        {!isLoading && !error && !!cards.length && (
+          <span className="text-sm text-muted-foreground tabular">
+            {currentIndex + 1} / {cards.length}
+          </span>
+        )}
       </div>
 
       {/* Progress */}
@@ -136,7 +185,7 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
         </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-7 px-4 py-8 sm:px-6">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-4 px-4 py-4 sm:gap-7 sm:px-6 sm:py-8">
         {isLoading ? (
           <AxoLoader label="Shuffling your deck…" pose="flashcards" />
         ) : error ? (
@@ -148,22 +197,22 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
               <h2 className="font-display text-2xl">Session complete</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 You reviewed{" "}
-                <span className="font-medium text-foreground tabular">{reviewed}</span>{" "}
+                <span className="font-medium text-foreground tabular">
+                  {reviewed}
+                </span>{" "}
                 flashcard{reviewed === 1 ? "" : "s"}.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               {onComplete ? (
-                <button
-                  onClick={onComplete}
-                  className="press workspace-action"
-                >
+                <button onClick={onComplete} className="press workspace-action">
                   Next activity
                 </button>
               ) : (
                 <button
                   onClick={() => router.push("/flashcards")}
-                  className="press workspace-action border" data-secondary
+                  className="press workspace-action border"
+                  data-secondary
                 >
                   Back to flashcards
                 </button>
@@ -171,10 +220,11 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
               <button
                 id="restart-session-btn"
                 onClick={loadCards}
-                className="press workspace-action border" data-secondary
+                className="press workspace-action border"
+                data-secondary
               >
                 <RotateCcw className="size-4" />
-                Review again
+                Check for more cards
               </button>
             </div>
           </div>
@@ -185,7 +235,7 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
             <FlashcardCard
               card={currentCard}
               isFlipped={isFlipped}
-              onFlip={() => setIsFlipped((f) => !f)}
+              onFlip={() => !isRating && setIsFlipped((f) => !f)}
               className="w-full"
             />
 
@@ -199,7 +249,15 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
               </button>
             ) : (
               <div className="flex w-full flex-col items-center gap-3">
-                <p className="text-sm text-muted-foreground">How well did you know this?</p>
+                <p className="text-sm text-muted-foreground">
+                  How well did you know this?
+                </p>
+                {ratingError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    Couldn’t save your rating. Check your connection and try
+                    again.
+                  </p>
+                )}
                 <ReviewRatingButtons onRate={handleRate} isLoading={isRating} />
               </div>
             )}

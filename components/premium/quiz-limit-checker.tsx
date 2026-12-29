@@ -136,10 +136,10 @@ export function QuizLimitChecker({ children }: { children: React.ReactNode }) {
                   <Crown className="w-6 h-6 text-green-600 flex-shrink-0 mt-0.5" />
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-1">
-                      Unlimited AI Usage
+                      More AI credits
                     </h3>
                     <p className="text-sm text-gray-600">
-                      Use AI study assistant without time restrictions
+                      Use your daily credits for explanations and revision
                     </p>
                   </div>
                 </div>

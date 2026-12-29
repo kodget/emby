@@ -1,6 +1,7 @@
 "use client";
 
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { checkoutUrl, creditReceiptKey } from "@/lib/paystack";
 import { creditsApi } from "@/lib/api";
 import { Coins, History, CreditCard, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +10,7 @@ import { useCredits } from "@/hooks/use-credits";
 import type { CreditPackage, CreditHistoryItem } from "@/lib/api";
 
 export default function CreditsPage() {
-  const { balance } = useCredits();
+  const { balance, error, isLoading, refetch } = useCredits();
   const [isPurchasing, setIsPurchasing] = useState<number | null>(null);
 
   const [packagesData, setPackagesData] = useState<{ packages: CreditPackage[] } | null>(null);
@@ -19,22 +20,22 @@ export default function CreditsPage() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
 
   useEffect(() => {
+    function resume(event: PageTransitionEvent) {
+      if (event.persisted) setIsPurchasing(null);
+    }
+    window.addEventListener("pageshow", resume);
     creditsApi.getPackages().then(setPackagesData).catch(() => setPackagesData(null)).finally(() => setIsLoadingPackages(false));
     creditsApi.getHistory(20).then(setHistoryData).catch(() => setHistoryData(null)).finally(() => setIsLoadingHistory(false));
+    return () => window.removeEventListener("pageshow", resume);
   }, []);
 
   const handlePurchase = async (packageId: number) => {
     try {
       setIsPurchasing(packageId);
-      // Init purchase
-      const { authorization_url } = await creditsApi.initPurchase(packageId);
-      
-      // Normally, we redirect to authorization_url.
-      // But in this implementation, we will simulate the redirect for now 
-      // or open it in a popup if it's Paystack. 
-      // We will just navigate to authorization_url
-      window.location.href = authorization_url;
-      
+      const { authorization_url, reference } = await creditsApi.initPurchase(packageId);
+      const url = checkoutUrl(authorization_url);
+      sessionStorage.setItem(creditReceiptKey, reference);
+      window.location.assign(url);
     } catch (err: any) {
       toast.error(err.response?.data?.error || "Failed to initialize purchase");
       setIsPurchasing(null);
@@ -45,7 +46,7 @@ export default function CreditsPage() {
     <div className="workspace-page space-y-5">
       <WorkspaceHeader symbol={Coins} title="AI credits" description="Check your balance, top up or see how you’ve used your credits." />
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         {/* Balance Card */}
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm relative overflow-hidden">
           <div className="absolute top-0 right-0 p-6 opacity-10">
@@ -54,15 +55,18 @@ export default function CreditsPage() {
           <div className="relative z-10">
             <h2 className="text-lg font-medium">Available Balance</h2>
             <div className="mt-4 flex flex-wrap items-baseline gap-2">
+              {error ? <button className="min-h-11 text-sm text-primary underline" onClick={refetch}>Balance unavailable. Try again</button> :
+                isLoading ? <span role="status">Loading balance…</span> : <>
               <span className="text-5xl font-bold text-foreground wrap-anywhere">
                 {balance.toLocaleString()}
               </span>
               <span className="text-lg font-medium text-muted-foreground">
                 credits
               </span>
+              </>}
             </div>
             <p className="mt-4 text-sm text-muted-foreground max-w-xs">
-              Credits reset daily based on your subscription tier. Purchased credits never expire.
+              Your daily allowance and monthly limit depend on your plan and class role.
             </p>
           </div>
         </div>
@@ -85,7 +89,7 @@ export default function CreditsPage() {
               {packagesData?.packages.map((pkg) => (
                 <div
                   key={pkg.id}
-                  className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-sm"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-sm"
                 >
                   <div>
                     <div className="font-semibold text-lg flex items-center gap-1.5">
@@ -96,7 +100,7 @@ export default function CreditsPage() {
                   <button
                     onClick={() => handlePurchase(pkg.id)}
                     disabled={isPurchasing !== null}
-                    className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                    className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                   >
                     {isPurchasing === pkg.id ? (
                       <Loader2 className="size-4 animate-spin" />

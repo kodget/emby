@@ -1,6 +1,5 @@
 "use client";
 
-import { studyFields } from "@/lib/study-path";
 import { AuthStudio } from "@/components/auth/auth-studio";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -19,12 +18,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AccountLinks } from "@/components/auth/account-links";
 import { GoogleLoginButton } from "@/components/auth/google-login-button";
 import { authApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { isAuthenticated, getRedirectPath } from "@/lib/guards";
 import { useAppDispatch } from "@/store/hooks";
-import { updateUserProfile } from "@/store/user-slice";
+import { profileLoaded } from "@/hooks/use-user-init";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -60,31 +60,13 @@ export default function SignInPage() {
       sessionStorage.setItem("refreshToken", response.tokens.refresh);
       sessionStorage.setItem("user", JSON.stringify(response.user));
 
-      const isVerifiedClassHead = response.user.class_role === "class_head" && response.user.class_head_verified === true;
-      dispatch(
-        updateUserProfile({
-          id: response.user.id?.toString() || "",
-          name: response.user.full_name,
-          username: response.user.username,
-          email: response.user.email,
-          photoUrl: response.user.photo_url,
-          school: response.user.school_name,
-          setName: response.user.set_name,
-          ...studyFields(response.user),
-          backendRole: response.user.class_role,
-          isVerifiedClassHead,
-          isSignedIn: true,
-          isOnboarded: response.user.onboarding_completed,
-          streak: response.user.streak,
-        })
-      );
+      dispatch(profileLoaded(response.user));
 
       toast({
         title: "Welcome back!",
         description: response.message,
       });
 
-      // Redirect will trigger useUserInit hook to load data into Redux
       if (!response.user.onboarding_completed) {
         router.push("/onboarding");
       } else if (
@@ -123,24 +105,7 @@ export default function SignInPage() {
     sessionStorage.setItem("refreshToken", tokens.refresh);
     sessionStorage.setItem("user", JSON.stringify(user));
 
-    const isVerifiedClassHead = user.class_role === "class_head" && user.class_head_verified === true;
-    dispatch(
-      updateUserProfile({
-        id: user.id?.toString() || "",
-        name: user.full_name,
-        username: user.username,
-        email: user.email,
-        photoUrl: user.photo_url,
-        school: user.school_name,
-        setName: user.set_name,
-        ...studyFields(user),
-        backendRole: user.class_role,
-        isVerifiedClassHead,
-        isSignedIn: true,
-        isOnboarded: user.onboarding_completed,
-        streak: user.streak,
-      })
-    );
+    dispatch(profileLoaded(user));
 
     toast({
       title: isNewUser ? "Account created!" : "Welcome back!",
@@ -241,17 +206,6 @@ export default function SignInPage() {
               </Button>
             </form>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
-                  Or continue with
-                </span>
-              </div>
-            </div>
-
             <GoogleLoginButton onSuccess={handleGoogleSuccess} />
           </CardContent>
           <CardFooter className="flex flex-col space-y-2">
@@ -267,16 +221,7 @@ export default function SignInPage() {
           </CardFooter>
         </Card>
 
-        <p className="text-center text-xs text-muted-foreground mt-4">
-          By signing in, you agree to our{" "}
-          <Link href="/terms" className="underline hover:text-foreground">
-            Terms of Service
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" className="underline hover:text-foreground">
-            Privacy Policy
-          </Link>
-        </p>
+        <AccountLinks />
       </div>
     </AuthStudio>
   );

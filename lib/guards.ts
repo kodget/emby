@@ -43,9 +43,10 @@ export const isPremium = (): boolean => {
   const profile = getStoredProfile();
   if (!profile) return false;
   // Verified class heads get premium for free
-  if (profile.class_role === "class_head" && profile.class_head_verified) return true;
-  // Paid premium subscription
-  return profile.subscription_tier === "premium";
+  if (profile.class_role === "class_head" && profile.class_head_verified === true) return true;
+  const expires = profile.subscription_expires_at;
+  if (expires && Date.parse(expires) <= Date.now()) return false;
+  return profile.is_premium ?? (profile.subscription_tier === "premium" && !!expires);
 };
 
 export const isClassHead = (): boolean => {

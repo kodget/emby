@@ -1,5 +1,7 @@
 "use client";
 
+import { useAppDispatch } from "@/store/hooks";
+import { profileLoaded } from "@/hooks/use-user-init";
 import { AuthStudio } from "@/components/auth/auth-studio";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -18,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AccountLinks } from "@/components/auth/account-links";
 import { GoogleLoginButton } from "@/components/auth/google-login-button";
 import { authApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -25,6 +28,7 @@ import { isAuthenticated, getRedirectPath } from "@/lib/guards";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -57,6 +61,7 @@ export default function SignUpPage() {
       sessionStorage.setItem("token", response.tokens.access);
       sessionStorage.setItem("refreshToken", response.tokens.refresh);
       sessionStorage.setItem("user", JSON.stringify(response.user));
+      dispatch(profileLoaded(response.user));
 
       toast({
         title: "Account created!",
@@ -90,6 +95,7 @@ export default function SignUpPage() {
     sessionStorage.setItem("token", tokens.access);
     sessionStorage.setItem("refreshToken", tokens.refresh);
     sessionStorage.setItem("user", JSON.stringify(user));
+    dispatch(profileLoaded(user));
 
     toast({
       title: isNewUser ? "Account created!" : "Welcome back!",
@@ -217,17 +223,6 @@ export default function SignUpPage() {
               </Button>
             </form>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
-                  Or continue with
-                </span>
-              </div>
-            </div>
-
             <GoogleLoginButton onSuccess={handleGoogleSuccess} />
           </CardContent>
           <CardFooter className="flex flex-col space-y-2">
@@ -243,16 +238,7 @@ export default function SignUpPage() {
           </CardFooter>
         </Card>
 
-        <p className="text-center text-xs text-muted-foreground mt-4">
-          By creating an account, you agree to our{" "}
-          <Link href="/terms" className="underline hover:text-foreground">
-            Terms of Service
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" className="underline hover:text-foreground">
-            Privacy Policy
-          </Link>
-        </p>
+        <AccountLinks />
       </div>
     </AuthStudio>
   );

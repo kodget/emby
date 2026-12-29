@@ -4,7 +4,8 @@ import { UserRound } from "lucide-react";
 import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { usePreferences } from "@/components/student/preferences";
 import Link from "next/link";
-import { studyFields, stages } from "@/lib/study-path";
+import { profileLoaded } from "@/hooks/use-user-init";
+import { stages } from "@/lib/study-path";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi, statsApi, gamificationApi } from "@/lib/api";
@@ -87,35 +88,11 @@ export default function ProfilePage() {
       setStats(statsData);
       setGamification(gamificationData);
 
-      // Update Redux store
-      dispatch(
-        updateUserProfile({
-          name: profileData.full_name,
-          email: profileData.email,
-          photoUrl: profileData.photo_url,
-          school: profileData.school_name,
-          setName: profileData.set_name,
-          ...studyFields(profileData),
-          streak: profileData.streak,
-          points: statsData?.points || 0,
-          rank: statsData?.rank || 0,
-          // Map backend role to frontend role
-          role:
-            profileData.class_role === "class_head"
-              ? "class-rep"
-              : profileData.class_role === "material_uploader"
-                ? "uploader"
-                : "student",
-          isVerifiedClassHead: profileData.class_head_verified,
-          subscription: {
-            status:
-              profileData.subscription_tier === "premium" ? "active" : "free",
-            tier:
-              profileData.subscription_tier === "premium" ? "premium" : "free",
-            expiresAt: profileData.subscription_expires_at,
-          },
-        }),
-      );
+      dispatch(profileLoaded(profileData));
+      dispatch(updateUserProfile({
+        points: statsData?.points || 0,
+        rank: statsData?.rank || 0,
+      }));
 
       // Initialize edit form
       const nameParts = profileData.full_name.split(" ");
@@ -268,12 +245,7 @@ export default function ProfilePage() {
       color: "bg-gradient-to-r from-purple-500 to-blue-500 text-white",
       icon: Crown,
     },
-    class_head: {
-      label: "Class Head",
-      color: "bg-highlight text-foreground",
-      icon: Shield,
-    },
-  }[profile.subscription_tier];
+  }[profile.is_premium ? "premium" : "free"];
 
   const ROLE_BADGES = {
     student: { label: "Student", icon: studyIcons.class },
@@ -431,7 +403,7 @@ export default function ProfilePage() {
           {/* Stats. These were three stacked full-width cards on a phone, each a 4xl
               number on its own screen — three screens of scrolling for three integers.
               A dense row keeps them all above the fold. */}
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 min-[450px]:grid-cols-3 max-[450px]:[&>*:last-child]:col-span-full">
             <StatTile
               label="Streak"
               value={profile.streak ?? 0}
@@ -611,7 +583,7 @@ export default function ProfilePage() {
                     </span>
                   </div>
                 )}
-                {profile.subscription_tier === "free" && (
+                {!profile.is_premium && (
                   <Button
                     onClick={() => router.push("/premium")}
                     className="w-full"

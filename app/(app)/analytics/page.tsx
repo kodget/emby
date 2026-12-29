@@ -122,7 +122,7 @@ function Report({ report }: { report: AnalyticsReport }) {
         </p>}
       </div>}
       {/* Headline */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <StatTile
           label="Accuracy"
           value={pct(overview.accuracy)}

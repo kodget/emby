@@ -1,21 +1,6 @@
 "use client";
 
-/**
- * Create a flashcard by hand.
- *
- * The categorisation here used to be wrong in a way that quietly corrupted data. The
- * curriculum is Subject -> Block -> SubBlock -> Topic, and `loadCurriculum()` builds
- * `block.subBlocks[]` (each carrying its own `topics[]`) alongside `block.topics[]` for
- * topics that hang directly off a block. The old form ignored `subBlocks` entirely: it
- * listed `block.topics`, labelled them "Topic", and then submitted the chosen id as
- * `sub_block` — a Topic primary key written into a SubBlock foreign key. It then offered
- * a "Section" picker reading `topic.sections`, a field that does not exist on any type or
- * any API response, so it never rendered and the real `topic` field could never be set.
- *
- * This walks the actual hierarchy. Sub-block and topic are both optional, because a card
- * filed at block level is better than one filed under the wrong parent.
- */
-
+// Topics can belong directly to a block or to an optional sub-block.
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 
@@ -39,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 
 interface CreateFlashcardModalProps {
+  editing?: Flashcard;
   onCreated?: (card: Flashcard) => void;
   trigger?: React.ReactNode;
   open?: boolean;
@@ -46,6 +32,7 @@ interface CreateFlashcardModalProps {
 }
 
 export function CreateFlashcardModal({
+  editing,
   onCreated,
   trigger,
   open: externalOpen,
@@ -55,17 +42,25 @@ export function CreateFlashcardModal({
   const open = externalOpen !== undefined ? externalOpen : internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
 
-  const [front, setFront] = useState("");
-  const [back, setBack] = useState("");
-  const [explanation, setExplanation] = useState("");
+  const [front, setFront] = useState(editing?.front ?? "");
+  const [back, setBack] = useState(editing?.back ?? "");
+  const [explanation, setExplanation] = useState(editing?.explanation ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const [curriculum, setCurriculum] = useState<Subject[]>([]);
-  const [selectedSubject, setSelectedSubject] = useState<SubjectId | null>(null);
-  const [selectedBlock, setSelectedBlock] = useState<BlockId | null>(null);
-  const [selectedSubBlock, setSelectedSubBlock] = useState<string | null>(null);
-  const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
+  const [selectedSubject, setSelectedSubject] = useState<SubjectId | null>(
+    editing?.subject ?? null,
+  );
+  const [selectedBlock, setSelectedBlock] = useState<BlockId | null>(
+    editing?.block ?? null,
+  );
+  const [selectedSubBlock, setSelectedSubBlock] = useState<string | null>(
+    editing?.sub_block ?? null,
+  );
+  const [selectedTopic, setSelectedTopic] = useState<string | null>(
+    editing?.topic ?? null,
+  );
 
   useEffect(() => {
     if (open) loadCurriculum().then(setCurriculum).catch(console.error);
@@ -75,7 +70,9 @@ export function CreateFlashcardModal({
     ? curriculum.find((s) => s.id === selectedSubject)
     : null;
   const blocks = subject?.blocks ?? [];
-  const block = selectedBlock ? blocks.find((b) => b.id === selectedBlock) : null;
+  const block = selectedBlock
+    ? blocks.find((b) => b.id === selectedBlock)
+    : null;
   const subBlocks = block?.subBlocks ?? [];
   const subBlock = selectedSubBlock
     ? subBlocks.find((sb) => String(sb.id) === selectedSubBlock)
@@ -97,6 +94,7 @@ export function CreateFlashcardModal({
   };
 
   const handleCreate = async () => {
+    if (loading) return;
     if (!front.trim() || !back.trim()) {
       setError("Front and back are required.");
       return;
@@ -104,20 +102,34 @@ export function CreateFlashcardModal({
     setLoading(true);
     setError("");
     try {
-      const card = await flashcardApi.create({
+      const fields = {
         front: front.trim(),
         back: back.trim(),
         explanation: explanation.trim(),
-        subject: selectedSubject || undefined,
-        block: selectedBlock || undefined,
-        sub_block: selectedSubBlock ? Number(selectedSubBlock) : undefined,
-        topic: selectedTopic ? Number(selectedTopic) : undefined,
-      });
+      };
+      const card = editing
+        ? await flashcardApi.update(editing.id, {
+            ...fields,
+            subject: selectedSubject,
+            block: selectedBlock,
+            sub_block: selectedSubBlock,
+            topic: selectedTopic,
+          })
+        : await flashcardApi.create({
+            ...fields,
+            subject: selectedSubject || undefined,
+            block: selectedBlock || undefined,
+            sub_block: selectedSubBlock || undefined,
+            topic: selectedTopic || undefined,
+          });
       onCreated?.(card);
       reset();
       setOpen(false);
     } catch (e: any) {
-      setError(e?.response?.data?.detail || "Could not create the flashcard.");
+      setError(
+        e?.response?.data?.detail ||
+          "Could not save the flashcard. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -127,41 +139,53 @@ export function CreateFlashcardModal({
     <Dialog
       open={open}
       onOpenChange={(v) => {
+        if (loading) return;
         setOpen(v);
         if (!v) reset();
       }}
     >
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button id="create-flashcard-btn" className="press gap-2">
-            <Plus className="size-4" />
-            New flashcard
-          </Button>
-        )}
-      </DialogTrigger>
+      {!editing && (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <Button id="create-flashcard-btn" className="press gap-2">
+              <Plus className="size-4" />
+              New flashcard
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
 
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[90dvh] overflow-y-auto"
+      >
         <DialogHeader>
-          <DialogTitle className="font-display text-lg">Create a flashcard</DialogTitle>
+          <DialogTitle className="font-display text-lg">
+            {editing ? "Edit flashcard" : "Create a flashcard"}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="mt-1 flex flex-col gap-4">
-          <ChipGroup label="Subject">
-            {curriculum.map((subj) => (
-              <Chip
-                key={subj.id}
-                selected={selectedSubject === subj.id}
-                onClick={() => {
-                  setSelectedSubject(subj.id);
-                  setSelectedBlock(null);
-                  setSelectedSubBlock(null);
-                  setSelectedTopic(null);
-                }}
-              >
-                {subj.title}
-              </Chip>
-            ))}
-          </ChipGroup>
+          {curriculum.length > 0 && (
+            <ChipGroup label="Subject" optional>
+              {curriculum.map((subj) => (
+                <Chip
+                  key={subj.id}
+                  selected={selectedSubject === subj.id}
+                  onClick={() => {
+                    setSelectedSubject(
+                      selectedSubject === subj.id ? null : subj.id,
+                    );
+                    setSelectedBlock(null);
+                    setSelectedSubBlock(null);
+                    setSelectedTopic(null);
+                  }}
+                >
+                  {subj.title}
+                </Chip>
+              ))}
+            </ChipGroup>
+          )}
 
           {selectedSubject && blocks.length > 0 && (
             <ChipGroup label="Block">
@@ -170,7 +194,7 @@ export function CreateFlashcardModal({
                   key={blk.id}
                   selected={selectedBlock === blk.id}
                   onClick={() => {
-                    setSelectedBlock(blk.id);
+                    setSelectedBlock(selectedBlock === blk.id ? null : blk.id);
                     setSelectedSubBlock(null);
                     setSelectedTopic(null);
                   }}
@@ -208,7 +232,9 @@ export function CreateFlashcardModal({
                   selected={selectedTopic === String(topic.id)}
                   onClick={() =>
                     setSelectedTopic(
-                      selectedTopic === String(topic.id) ? null : String(topic.id),
+                      selectedTopic === String(topic.id)
+                        ? null
+                        : String(topic.id),
                     )
                   }
                 >
@@ -243,19 +269,35 @@ export function CreateFlashcardModal({
             minHeight={60}
           />
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
 
-          <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" onClick={() => setOpen(false)} className="rounded-xl">
+          <div className="flex flex-wrap justify-end gap-2 pt-1 [&_button]:min-h-11">
+            <Button
+              variant="ghost"
+              disabled={loading}
+              onClick={() => {
+                reset();
+                setOpen(false);
+              }}
+              className="rounded-xl"
+            >
               Cancel
             </Button>
             <Button
-              id="create-flashcard-submit"
+              id={editing ? "save-edit-card" : "create-flashcard-submit"}
               disabled={loading}
               onClick={handleCreate}
               className="press"
             >
-              {loading ? "Creating…" : "Create flashcard"}
+              {loading
+                ? "Saving…"
+                : editing
+                  ? "Save changes"
+                  : "Create flashcard"}
             </Button>
           </div>
         </div>
@@ -299,7 +341,7 @@ function Chip({
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        "press rounded-full border px-3 py-1.5 text-xs transition-colors",
+        "press min-h-11 max-w-full wrap-anywhere rounded-full border px-3 py-1.5 text-xs transition-colors",
         selected
           ? "border-primary bg-primary/12 text-primary"
           : "border-border bg-card text-foreground hover:border-primary/45",
@@ -327,13 +369,18 @@ function Field({
 }) {
   return (
     <div>
-      <Label className="mb-1.5 block text-sm text-muted-foreground">{label}</Label>
+      <Label
+        htmlFor={id}
+        className="mb-1.5 block text-sm text-muted-foreground"
+      >
+        {label}
+      </Label>
       <Textarea
         id={id}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="resize-none"
+        className="resize-none text-base md:text-sm"
         style={{ minHeight }}
       />
     </div>

@@ -34,11 +34,11 @@ const lockedFeatures: Record<string, { locked: string[]; unlocked: string[] }> =
     },
     ai: {
       locked: [
-        "Unlimited AI tutor queries",
+        "More daily AI credits",
         "AI explanations while reading",
         "Ask AI about any slide",
       ],
-      unlocked: ["3 AI queries per day"],
+      unlocked: ["Daily AI credits"],
     },
     community: {
       locked: [

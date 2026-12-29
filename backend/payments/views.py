@@ -7,6 +7,7 @@ source of truth for activating/renewing premium server-side.
 """
 
 import json
+import re
 import hmac
 import hashlib
 import logging
@@ -14,7 +15,8 @@ from datetime import timedelta
 
 import requests
 from django.conf import settings
-from django.http import JsonResponse, HttpResponse
+from django.db import transaction as db_transaction
+from django.http import HttpResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -28,29 +30,29 @@ from .pricing import DEFAULT_PLAN, all_plans, get_plan
 
 logger = logging.getLogger(__name__)
 
-PAYSTACK_SECRET = settings.PAYSTACK_SECRET_KEY
 PAYSTACK_BASE = "https://api.paystack.co"
 
 
+@db_transaction.atomic
 def _activate_premium(transaction):
-    """Mark a transaction successful and extend the user's premium window."""
-    from accounts.models import Profile, SubscriptionTier
+    """Serialize callbacks and webhooks, including two payments for one account."""
+    from accounts.models import PaymentTransaction, Profile, SubscriptionTier
 
-    if transaction.status == "success":
-        return  # idempotent — already processed
-
-    transaction.status = "success"
-    transaction.verified_at = timezone.now()
-    transaction.save(update_fields=["status", "verified_at"])
-
-    profile = Profile.objects.filter(user=transaction.user).first()
-    if profile:
-        base = profile.subscription_expires_at
-        if not base or base < timezone.now():
-            base = timezone.now()
-        profile.subscription_tier = SubscriptionTier.PREMIUM
-        profile.subscription_expires_at = base + timedelta(days=30 * transaction.subscription_months)
-        profile.save(update_fields=["subscription_tier", "subscription_expires_at"])
+    locked = PaymentTransaction.objects.select_for_update().get(pk=transaction.pk)
+    if locked.status == "success":
+        return True
+    profile = Profile.objects.select_for_update().filter(user_id=locked.user_id).first()
+    if profile is None:
+        return False
+    now = timezone.now()
+    base = max(now, profile.subscription_expires_at or now)
+    profile.subscription_tier = SubscriptionTier.PREMIUM
+    profile.subscription_expires_at = base + timedelta(days=30 * locked.subscription_months)
+    profile.save(update_fields=["subscription_tier", "subscription_expires_at"])
+    locked.status = "success"
+    locked.verified_at = now
+    locked.save(update_fields=["status", "verified_at"])
+    return True
 
 
 @api_view(["GET"])
@@ -81,23 +83,29 @@ def checkout(request):
     if not email:
         return Response({"error": "Your account has no email address"}, status=status.HTTP_400_BAD_REQUEST)
 
-    resp = requests.post(
-        f"{PAYSTACK_BASE}/transaction/initialize",
-        headers={"Authorization": f"Bearer {PAYSTACK_SECRET}", "Content-Type": "application/json"},
-        json={
-            "email": email,
-            "amount": plan.amount_kobo,
-            "plan": plan.paystack_plan_code,
-            "callback_url": settings.PAYSTACK_CALLBACK_URL,
-            "metadata": {
-                "user_id": request.user.id,
-                "plan": plan.code,
-                "months": plan.months,
+    secret = getattr(settings, "PAYSTACK_SECRET_KEY", "")
+    if not secret:
+        return Response({"error": "Checkout is unavailable"}, status=503)
+    try:
+        resp = requests.post(
+            f"{PAYSTACK_BASE}/transaction/initialize",
+            headers={"Authorization": f"Bearer {secret}", "Content-Type": "application/json"},
+            json={
+                "email": email,
+                "amount": plan.amount_kobo,
+                "plan": plan.paystack_plan_code,
+                "callback_url": settings.PAYSTACK_CALLBACK_URL,
+                "metadata": {
+                    "user_id": request.user.id,
+                    "plan": plan.code,
+                    "months": plan.months,
+                },
             },
-        },
-        timeout=20,
-    )
-    result = resp.json()
+            timeout=20,
+        )
+        result = resp.json()
+    except (requests.RequestException, ValueError):
+        return Response({"error": "Checkout is unavailable"}, status=502)
     if not result.get("status"):
         return Response({"error": result.get("message", "Paystack init failed")}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -128,69 +136,49 @@ def checkout(request):
 def verify(request):
     """Verify a payment by reference and activate premium on success."""
     from accounts.models import PaymentTransaction
-    from accounts.serializers import ProfileSerializer
 
     reference = request.query_params.get("reference")
-    if not reference and hasattr(request, "data") and isinstance(request.data, dict):
+    if not reference and isinstance(request.data, dict):
         reference = request.data.get("reference")
-
-    if not reference:
-        return Response({"error": "No reference"}, status=status.HTTP_400_BAD_REQUEST)
-
-    resp = requests.get(
-        f"{PAYSTACK_BASE}/transaction/verify/{reference}",
-        headers={"Authorization": f"Bearer {PAYSTACK_SECRET}"},
-        timeout=20,
-    )
-    result = resp.json()
-    if not result.get("status"):
-        return Response({"success": False, "error": result.get("message")}, status=status.HTTP_400_BAD_REQUEST)
-
-    paystack_data = result["data"]
-    if paystack_data.get("status") != "success":
-        return Response({"success": False, "error": "Payment was not successful"}, status=status.HTTP_400_BAD_REQUEST)
+    if (not isinstance(reference, str) or not re.fullmatch(r"[A-Za-z0-9.=-]{1,100}", reference)
+            or reference in (".", "..")):
+        return Response({"success": False, "error": "Invalid reference"}, status=400)
 
     transaction = PaymentTransaction.objects.filter(reference=reference).first()
     if transaction is None:
-        # A reference we never issued: never grant access off an unknown transaction.
-        logger.warning("Verify called for unknown reference %s", reference)
-        return Response({"success": False, "error": "Unknown transaction"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"success": False, "error": "Unknown transaction"}, status=404)
 
-    if not _amount_matches(transaction, paystack_data):
-        return Response(
-            {"success": False, "error": "Paid amount does not match the plan"}, status=status.HTTP_400_BAD_REQUEST
-        )
+    if transaction.status != "success":
+        secret = getattr(settings, "PAYSTACK_SECRET_KEY", "")
+        if not secret:
+            return Response({"success": False, "error": "Verification unavailable"}, status=503)
+        try:
+            result = requests.get(
+                f"{PAYSTACK_BASE}/transaction/verify/{reference}",
+                headers={"Authorization": f"Bearer {secret}"},
+                timeout=20,
+            ).json()
+        except (requests.RequestException, ValueError):
+            return Response({"success": False, "error": "Verification unavailable"}, status=502)
+        data = result.get("data") if isinstance(result, dict) and result.get("status") is True else None
+        if not _payment_matches(transaction, data):
+            return Response({"success": False, "error": "Payment unconfirmed"}, status=400)
+        if not _activate_premium(transaction):
+            return Response({"success": False, "error": "Activation pending"}, status=503)
 
-    _activate_premium(transaction)
-    profile = getattr(transaction.user, "profile", None)
-    return Response({
-        "success": True,
-        "status": "success",
-        "message": "Premium activated",
-        "user": ProfileSerializer(profile).data if profile else None,
-    }, status=status.HTTP_200_OK)
+    # This endpoint is public. The signed-in client must load its own profile.
+    return Response({"success": True, "status": "success", "message": "Payment confirmed"})
 
 
-def _amount_matches(transaction, paystack_data) -> bool:
-    """Confirm Paystack actually collected what the plan costs.
-
-    Verification previously trusted only the `status` field, so a transaction created
-    for one amount could be settled for another. Comparing against the amount we
-    recorded at checkout closes that gap.
-    """
-    try:
-        paid_kobo = int(paystack_data.get("amount", 0))
-    except (TypeError, ValueError):
-        return False
-
-    expected_kobo = int(transaction.amount) * 100
-    if paid_kobo < expected_kobo:
-        logger.warning(
-            "Amount mismatch on %s: paid %s kobo, expected %s kobo",
-            transaction.reference, paid_kobo, expected_kobo,
-        )
-        return False
-    return True
+def _payment_matches(transaction, data):
+    return (
+        isinstance(data, dict)
+        and data.get("status") == "success"
+        and data.get("reference") == transaction.reference
+        and data.get("currency") == transaction.currency
+        and type(data.get("amount")) is int
+        and data["amount"] == transaction.amount * 100
+    )
 
 
 @csrf_exempt
@@ -202,7 +190,10 @@ def webhook(request):
     payload = request.body
     sig_header = request.META.get("HTTP_X_PAYSTACK_SIGNATURE", "")
 
-    expected = hmac.new(PAYSTACK_SECRET.encode(), payload, hashlib.sha512).hexdigest()
+    secret = getattr(settings, "PAYSTACK_SECRET_KEY", "")
+    if not secret:
+        return HttpResponse(status=503)
+    expected = hmac.new(secret.encode(), payload, hashlib.sha512).hexdigest()
     if not hmac.compare_digest(expected, sig_header):
         logger.warning("Rejected Paystack webhook with bad signature")
         return HttpResponse(status=401)
@@ -212,14 +203,19 @@ def webhook(request):
     except (ValueError, UnicodeDecodeError):
         return HttpResponse(status=400)
 
+    if not isinstance(event, dict):
+        return HttpResponse(status=400)
     if event.get("event") == "charge.success":
         payload_data = event.get("data", {})
+        if not isinstance(payload_data, dict) or not isinstance(payload_data.get("reference"), str):
+            return HttpResponse(status=400)
         reference = payload_data.get("reference")
         transaction = PaymentTransaction.objects.filter(reference=reference).first()
-        if transaction and _amount_matches(transaction, payload_data):
-            _activate_premium(transaction)
+        if transaction and _payment_matches(transaction, payload_data):
+            if not _activate_premium(transaction):
+                return HttpResponse(status=503)
             logger.info("Premium activated via webhook for %s", reference)
         elif transaction:
-            logger.warning("Webhook amount mismatch for %s; not activating", reference)
+            logger.warning("Webhook payment mismatch for %s; not activating", reference)
 
     return HttpResponse(status=200)

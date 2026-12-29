@@ -25,12 +25,13 @@ export function usePushNotifications() {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator && "PushManager" in window) {
-      setIsSupported(true);
+    if ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window) {
       setPermission(Notification.permission);
       
       navigator.serviceWorker.register("/sw.js")
         .then((registration) => {
+          if (!registration?.pushManager) return null;
+          setIsSupported(true);
           return registration.pushManager.getSubscription();
         })
         .then((sub) => {

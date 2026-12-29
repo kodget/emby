@@ -3,7 +3,7 @@
 import {PreferenceForm,savePreferences} from "@/components/student/preferences";
 import {defaults, studyAnswers, hasPlan} from "@/lib/student/preferences";
 import { StudyPathForm } from "@/components/pathways/study-path-form";
-import { studyFields, blankPath, hasPath, hasStudyApi, saveDevicePath } from "@/lib/study-path";
+import { blankPath, hasPath, hasStudyApi, saveDevicePath } from "@/lib/study-path";
 import { AccountFrame } from "@/components/auth/account-frame";
 import { MONTHLY_PRICE_LABEL } from "@/lib/pricing";
 import { useState, useEffect } from "react";
@@ -21,7 +21,7 @@ import { onboardingApi } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import type { OnboardingQuestion } from "@/lib/api";
 import { useAppDispatch } from "@/store/hooks";
-import { updateUserProfile } from "@/store/user-slice";
+import { profileLoaded } from "@/hooks/use-user-init";
 import EmailVerificationBanner from "@/components/auth/email-verification-banner";
 import { getStoredProfile } from "@/lib/guards";
 const roles = [
@@ -49,7 +49,7 @@ const subscriptionTiers = [
     price: "₦0",
     features: [
       "Access to basic course materials",
-      "Limited AI tutor queries",
+      "Daily AI credits",
       "Basic progress tracking",
       "Community access",
     ],
@@ -59,12 +59,9 @@ const subscriptionTiers = [
     title: "Premium",
     price: `${MONTHLY_PRICE_LABEL}/month`,
     features: [
-      "Unlimited course materials",
-      "Unlimited AI tutor",
-      "Advanced analytics",
-      "Priority support",
-      "Offline access",
-      "Custom study plans",
+      "More daily AI credits for students",
+      "Longer practice quizzes",
+      "More histology and steeplechase practice",
     ],
   },
 ];
@@ -212,24 +209,7 @@ export default function OnboardingPage() {
       sessionStorage.setItem("user", JSON.stringify(updatedUser));
       const saved = habits !== defaults || hasPlan(personal) ? await savePreferences(personal) : "skipped";
       
-      const isVerifiedClassHead = updatedUser.class_role === "class_head" && updatedUser.class_head_verified === true;
-      dispatch(
-        updateUserProfile({
-          id: updatedUser.id?.toString() || "",
-          name: updatedUser.full_name,
-          username: updatedUser.username,
-          email: updatedUser.email,
-          photoUrl: updatedUser.photo_url,
-          school: updatedUser.school_name,
-          setName: updatedUser.set_name,
-          ...studyFields(updatedUser),
-          backendRole: updatedUser.class_role,
-          isVerifiedClassHead,
-          isSignedIn: true,
-          isOnboarded: updatedUser.onboarding_completed,
-          streak: updatedUser.streak,
-        })
-      );
+      dispatch(profileLoaded(updatedUser));
 
       toast({
         title: "Onboarding complete!",
@@ -332,7 +312,7 @@ export default function OnboardingPage() {
                     <button
                       key={roleOption.value}
                       onClick={() => { setRole(roleOption.value); if (roleOption.value === "class_head") setClassCode(""); }}
-                      className={`relative p-6 rounded-lg border-2 text-left transition-all ${
+                      className={`relative p-4 sm:p-6 rounded-lg border-2 text-left transition-all ${
                         role === roleOption.value
                           ? "border-primary bg-primary/5"
                           : "border-border hover:border-primary/50"
@@ -529,9 +509,8 @@ export default function OnboardingPage() {
                       Premium access included
                     </p>
                     <p className="text-sm">
-                      As a class head, you automatically get full access to
-                      all premium features at no cost. This includes unlimited
-                      AI tutor, advanced analytics, and all course materials.
+                      Once your class head role is verified, you get Premium
+                      access at no cost. AI credit limits still apply.
                     </p>
                   </AlertDescription>
                 </Alert>
@@ -540,8 +519,9 @@ export default function OnboardingPage() {
                   {subscriptionTiers.map((tier) => (
                     <button
                       key={tier.value}
+                      aria-pressed={subscriptionTier === tier.value}
                       onClick={() => setSubscriptionTier(tier.value)}
-                      className={`relative p-6 rounded-lg border-2 text-left transition-all ${
+                      className={`relative p-4 sm:p-6 rounded-lg border-2 text-left transition-all ${
                         subscriptionTier === tier.value
                           ? "border-primary bg-primary/5"
                           : "border-border hover:border-primary/50"

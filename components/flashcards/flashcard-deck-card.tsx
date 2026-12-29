@@ -10,25 +10,33 @@ interface FlashcardDeckCardProps {
 }
 
 export function FlashcardDeckCard({ deck }: FlashcardDeckCardProps) {
-  const percentage = deck.total_cards > 0 ? Math.round((deck.due_today / deck.total_cards) * 100) : 0;
+  const percentage =
+    deck.total_cards > 0
+      ? Math.round((deck.due_today / deck.total_cards) * 100)
+      : 0;
 
   return (
     <Link
-      href={`/flashcards/study?subject=${deck.subject_id}`}
+      href={`/flashcards/${deck.due_today ? "study" : "manage"}?deck=${encodeURIComponent(deck.subject_id)}`}
       id={`deck-${deck.subject_id}`}
       className="group relative flex flex-col gap-4 p-5 rounded-2xl border border-border bg-card shadow-sm hover:border-primary/40 hover:bg-muted/50 transition-all duration-300"
     >
       <div className="flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+        <div className="flex min-w-0 items-center gap-3 wrap-anywhere">
+          <div className="shrink-0 w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
             <studyIcons.flashcards className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h3 className="font-semibold text-foreground text-sm leading-tight">{deck.subject_name}</h3>
-            <p className="text-xs text-muted-foreground">{deck.total_cards} flashcards</p>
+            <h3 className="font-semibold text-foreground text-sm leading-tight">
+              {deck.subject_name}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {deck.total_cards}{" "}
+              {deck.total_cards === 1 ? "flashcard" : "flashcards"}
+            </p>
           </div>
         </div>
-        <ChevronRight className="w-4 h-4 text-muted-foreground/50 group-hover:text-primary transition-colors mt-1" />
+        <ChevronRight className="shrink-0 w-4 h-4 text-muted-foreground/50 group-hover:text-primary transition-colors mt-1" />
       </div>
 
       {/* Progress bar */}
@@ -44,14 +52,6 @@ export function FlashcardDeckCard({ deck }: FlashcardDeckCardProps) {
           />
         </div>
       </div>
-
-      {deck.due_today > 0 && (
-        <div className="absolute top-3 right-3">
-          <span className="bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-full">
-            {deck.due_today}
-          </span>
-        </div>
-      )}
     </Link>
   );
 }
