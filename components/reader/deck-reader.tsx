@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { SlideDeck, SlidePage } from "@/lib/api";
 import { api, deckApi } from "@/lib/api";
+import { getStoredProfile } from "@/lib/guards";
 import { cn } from "@/lib/utils";
 import { usePrivateMediaRefresh } from "@/hooks/use-private-media-refresh";
 import { DeckStudy } from "./document-tools";
@@ -344,7 +345,7 @@ export function DeckReader({
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            {!focused && <Dialog open={studyOpen} onOpenChange={setStudyOpen}>
+            {!focused && getStoredProfile()?.personal_study && <Dialog open={studyOpen} onOpenChange={setStudyOpen}>
               <DialogTrigger className="min-h-11 rounded-xl bg-lilac px-3 text-sm font-bold text-primary">Study</DialogTrigger>
               <DialogContent className="max-h-[85dvh] overflow-y-auto bg-card text-foreground">
                 <DialogTitle>Study this document</DialogTitle>

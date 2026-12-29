@@ -91,7 +91,9 @@ export function useStudyActivity() {
 }
 function StudyNow({ due, activity }: { due?: number | null; activity: StudyActivity }) {
   const { reading, busy, missed } = activity;
-  const solo = !getStoredProfile()?.class_group;
+  const profile = getStoredProfile();
+  const solo = !profile?.class_group;
+  const hasCurriculum = profile?.personal_study === true;
   const personal = reading && reading.href.startsWith("/decks/personal/");
   const finished =
     reading && reading.page === reading.total && reading.practice;
@@ -140,7 +142,9 @@ function StudyNow({ due, activity }: { due?: number | null; activity: StudyActiv
               </h2>
               <p className="mt-2 max-w-md text-sm">
                 {solo
-                  ? "Upload a lecture to ask Axo questions, practise and make flashcards. Your slides stay private."
+                  ? hasCurriculum
+                    ? "Upload a lecture to ask Axo questions, practise and make flashcards. Your slides stay private."
+                    : "Upload a lecture to read, practise and make flashcards from the text on your slides."
                   : "Choose a lecture from your class library or add a personal file in Documents."}
               </p>
             </div>
@@ -193,11 +197,11 @@ function StudyNow({ due, activity }: { due?: number | null; activity: StudyActiv
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
             <PersonalUpload welcome />
             <Link
-              href="/courses#curriculum"
+              href={hasCurriculum ? "/courses#curriculum" : "/decks"}
               className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline focus-visible:outline-primary-foreground"
             >
               <StudyIcon name="library" size={17} />
-              My curriculum
+              {hasCurriculum ? "My curriculum" : "My documents"}
             </Link>
           </div>
         )}

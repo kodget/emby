@@ -81,6 +81,16 @@ export async function personalLibrary() {
       throw new Error(changed);
   }
   check();
+  // Refresh capability flags for an existing session during a rolling release.
+  // Never overwrite class or account fields with an older profile response.
+  const current = getStoredProfile();
+  if (current && current.personal_study !== profile.personal_study) {
+    sessionStorage.setItem("user", JSON.stringify({
+      ...current,
+      personal_study: profile.personal_study,
+      personal_documents: profile.personal_documents,
+    }));
+  }
   return {
     cloud,
     study: cloud && profile.personal_study === true,

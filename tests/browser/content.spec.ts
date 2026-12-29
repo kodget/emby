@@ -2236,16 +2236,20 @@ test("opening manual imports indexes automatically while generated content waits
   await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
   await page.getByRole("button", { name: "Flashcards", exact: true }).click();
   await expect.poll(() => cardReads).toBeGreaterThan(0);
+  await expect(page.getByRole("button", { name: "Generate Flashcards", exact: true })).toBeDisabled();
   expect(resourceRequests).toBe(0);
   await page.getByRole("button", { name: "Videos", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Generate now", exact: true })).toBeVisible();
+  const generate = page.getByRole("button", { name: "Generate now", exact: true });
+  await expect(generate).toBeDisabled();
   expect(resourceRequests).toBe(0);
-  await page.getByRole("button", { name: "Generate now", exact: true }).click();
+  textReady = true;
+  await expect(notice).toHaveCount(0);
+  await expect(generate).toBeEnabled();
+  expect(resourceRequests).toBe(0);
+  await generate.click();
   await expect.poll(() => resourceRequests).toBe(1);
   await expect(page.getByRole("button", { name: "Find video suggestions", exact: true })).toBeVisible();
   expect(videoRequests).toBe(0);
-  textReady = true;
-  await expect(notice).toHaveCount(0);
   await expect(page.getByRole("status", { name: "Study tools ready" })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("reader-ready.png"), fullPage: true });
   expect(indexRequests).toBe(0);
@@ -3217,6 +3221,7 @@ test("standalone reader recovers from load failure and clamps page controls on m
   fail = false;
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByAltText("Page 1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Study", exact: true })).toHaveCount(0);
   await page.getByLabel("Page number").fill("99");
   await expect(page.getByAltText("Page 2", { exact: true })).toBeVisible();
   await expect(page.getByTitle("Next page", { exact: true })).toBeDisabled();
@@ -6369,7 +6374,7 @@ test("students can study an unassigned class deck and return to its evidence pag
       }
       return true;
     }
-  });
+  }, { ...profile, class_role: "student", personal_study: true, personal_documents: true } as typeof profile);
   await page.goto("/decks/shared");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
