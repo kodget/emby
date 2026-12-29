@@ -7,7 +7,6 @@ import { Axo, AxoLoader } from "@/components/brand/axo";
 import { StudyIcon, studyIcons } from "@/components/brand/study-icon";
 import {
   useAppSelector,
-  useContentSessionKey,
   useHydrated,
 } from "@/store/hooks";
 import { mostRecentReading, type ReadingTarget } from "@/lib/continue-reading";
@@ -20,13 +19,14 @@ function greeting() {
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 export function DashboardHeader({
+  activity,
   snapshot,
   loading,
 }: {
+  activity: StudyActivity;
   snapshot?: Partial<Snapshot>;
   loading?: boolean;
 }) {
-  const key = useContentSessionKey();
   const hydrated = useHydrated();
   const name = useAppSelector((s) => s.user.name)
     ?.trim()
@@ -55,16 +55,19 @@ export function DashboardHeader({
         </Link>
       </div>
       {hydrated && (
-        <StudyNow key={key} due={loading ? null : snapshot?.cardsDue} />
+        <StudyNow activity={activity} due={loading ? null : snapshot?.cardsDue} />
       )}
     </section>
   );
 }
-function StudyNow({ due }: { due?: number | null }) {
+export type StudyActivity = ReturnType<typeof useStudyActivity>;
+export function useStudyActivity() {
+  const ready = useHydrated();
   const [reading, setReading] = useState<ReadingTarget>();
   const [busy, setBusy] = useState(true);
   const [missed, setMissed] = useState(0);
   useEffect(() => {
+    if (!ready) return;
     let live = true;
     mostRecentReading().then((r) => {
       if (live) {
@@ -82,7 +85,11 @@ function StudyNow({ due }: { due?: number | null }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [ready]);
+  return { reading, busy, missed };
+}
+function StudyNow({ due, activity }: { due?: number | null; activity: StudyActivity }) {
+  const { reading, busy, missed } = activity;
   const solo = !getStoredProfile()?.class_group;
   const personal = reading && reading.href.startsWith("/decks/personal/");
   const finished =

@@ -1,5 +1,6 @@
 // components/dashboard/schedule-modal.tsx
 "use client";
+import { focusMinutes, studyChallenge } from "@/lib/student/preferences";
 
 import {currentPreferences} from "@/components/student/preferences";
 import { useStudyTools } from "@/components/pathways/tools";
@@ -80,8 +81,10 @@ export function ScheduleModal({
       const today = defaultDate || new Date().toLocaleDateString("sv-SE");
       setDate(today);
       const prefs=currentPreferences();
+      const challenge=studyChallenge(prefs);
+      setType(challenge === "practice" ? "quiz" : challenge === "retaining" ? "flashcards" : "read");
       setTime(prefs.reminders==="yes"?prefs.time:"09:00");
-      setMinutes(prefs.minutes||30);
+      setMinutes(prefs.minutes || prefs.daily ? focusMinutes(prefs) : 30);
     }
   }, [editingItem, isModalOpen, defaultDate]);
 

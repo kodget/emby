@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const ts = require("typescript");
 const path = require("node:path");
 const root = path.join(__dirname, "..");
-function harness(profiles, modelReply = "Unknown source [2].") {
+function harness(profiles, options = {}) {
   const cache = new Map(),
     files = new Map(),
     calls = [];
@@ -47,30 +47,35 @@ function harness(profiles, modelReply = "Unknown source [2].") {
       });
     }
     calls.push([url, opts]);
+    if (options.offline) throw new Error("Simulated service outage");
+    if (url.startsWith("https://wsearch.nlm.nih.gov/"))
+      return new Response(options.xml || "<nlmSearchResult></nlmSearchResult>");
     if (url.startsWith("https://www.ebi.ac.uk/"))
       return Response.json({
         resultList: {
-          result: [
+          result: options.papers ?? [
             {
               id: "111",
-              title: "Test title",
+              title: "A test review about appendicitis",
+              pubYear: String(new Date().getUTCFullYear()),
               source: "MED",
-              abstractText: "Text used only in an isolated test. ".repeat(8),
+              abstractText:
+                "Appendicitis is the selected topic in this isolated test. ".repeat(
+                  8,
+                ),
             },
             {
               id: "222",
-              title: "Another paper",
+              title: "Appendicitis review",
               source: "MED",
               isRetracted: "Y",
-              abstractText: "Retracted. ".repeat(50),
+              abstractText:
+                "Appendicitis is the topic of a retracted test. ".repeat(4),
             },
           ],
         },
       });
-    assert.equal(url, "https://ai-gateway.vercel.sh/v1/chat/completions");
-    return Response.json({
-      choices: [{ finish_reason: "stop", message: { content: modelReply } }],
-    });
+    throw new Error("Unexpected external request");
   }
   function load(name) {
     if (name === "@vercel/blob") return blob;
@@ -93,7 +98,6 @@ function harness(profiles, modelReply = "Unknown source [2].") {
       {
         env: {
           NEXT_PUBLIC_API_URL: "https://test.invalid",
-          VERCEL_OIDC_TOKEN: "test-only",
         },
       },
     );

@@ -2,9 +2,13 @@
 // article titles and PubMed links shown to the student.
 type Paper = { id: string; title: string; year: string; abstract: string };
 type Source = Omit<Paper, "abstract"> & { passages: string[] };
-const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
+const sentences =
+  typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter("en", { granularity: "sentence" })
+    : null;
 
 export function indexEvidence(papers: Paper[]) {
+  if (!sentences) return [];
   let n = 0;
   return papers
     .map(({ abstract, ...paper }) => {
@@ -26,8 +30,10 @@ export function indexEvidence(papers: Paper[]) {
 export function citedAnswer(
   raw: unknown,
   papers: ReturnType<typeof indexEvidence>,
+  claims?: { claim: string; passages: string[] }[],
 ) {
   if (
+    !sentences ||
     typeof raw !== "string" ||
     !raw.trim() ||
     raw.length > 2300 ||
@@ -81,6 +87,7 @@ export function citedAnswer(
       s.replace(/\s+%/g, "%").match(/\d+(?:[.,]\d+)*%?/g) || [];
     const seen = new Set(numbers(evidence.join(" ")));
     if (numbers(claim).some((n) => !seen.has(n))) return null;
+    claims?.push({ claim, passages: evidence });
     statements.push(
       claim.replace(/[.?!]$/, "") +
         " " +
