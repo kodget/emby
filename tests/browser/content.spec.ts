@@ -6014,17 +6014,21 @@ test("study, class and account screens keep the same page margins on phones, tab
       await route.fulfill({ json: { posts: [], page: 0 } });
       return true;
     }
-  });
+  }, { ...profile, class_role: "class_head", class_head_verified: true });
   for (const path of [
     "/courses", "/quiz", "/flashcards", "/decks", "/community?feed=global",
-    "/settings", "/class/announcements", "/quiz/history",
+    "/settings", "/class/announcements", "/class/exams", "/quiz/mock", "/quiz/history",
   ]) {
     await test.step(path, async () => {
       await page.goto(path);
       const header = page.locator("#main-content .workspace-header");
       await expect(header.getByRole("heading", { level: 1 })).toBeVisible();
-      for (const width of [320, 768, 1366]) {
+      if (path === "/quiz/mock") await expect(page.getByLabel("Exam scope")).toBeVisible();
+      for (const width of [1366, 768, 320]) {
         await page.setViewportSize({ width, height: 850 });
+        if (path === "/class/exams") {
+          await expect(page.locator('nav[aria-label="Class sections"] [aria-current="page"]')).toBeInViewport({ ratio: 1 });
+        }
         const inset = width === 320 ? 16 : 24;
         await expect.poll(() => header.evaluate((element) => {
           const main = document.getElementById("main-content")!;

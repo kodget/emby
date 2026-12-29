@@ -13,9 +13,14 @@ export default function ClassLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     const row = sections.current;
     const active = row?.querySelector<HTMLElement>('[aria-current=page]');
-    if (active && row) {
+    if (!row || !active) return;
+    const showActive = () => {
       row.scrollLeft = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
-    }
+    };
+    showActive();
+    const observer = new ResizeObserver(showActive);
+    observer.observe(row);
+    return () => observer.disconnect();
   }, [pathname, canManage]);
   const links = [
     ['Overview', '/class'],

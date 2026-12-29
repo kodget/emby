@@ -107,8 +107,8 @@ export default function MockExamPage() {
       setStarting(false);
     }
   };
-  const selectClass = "block min-h-11 w-full rounded-xl border border-input bg-card px-3 py-2 mt-2";
-  if (!hydrated) return <div className="mx-auto max-w-2xl p-6" role="status">Loading mock exams…</div>;
+  const selectClass = "block min-h-11 min-w-0 w-full rounded-xl border border-input bg-card px-3 py-2 mt-2";
+  if (!hydrated) return <div className="workspace-page" role="status">Loading mock exams…</div>;
   if (!isPremium) return <div className="workspace-page space-y-5">
     <WorkspaceHeader back={{href:"/quiz", label:"Back to practice"}} symbol="written" title="Mock exams" />
     <p>Mock exams are included with Premium. Single-deck practice and your class assessments remain available.</p>
@@ -118,7 +118,7 @@ export default function MockExamPage() {
 
     <WorkspaceHeader back={{href:"/quiz", label:"Back to practice"}} symbol="written" title="Create a mock exam" description="Choose a course, module or topic and set the difficulty." />
     {(catalogError || error) && <p role="alert" className="text-destructive">{catalogError || error}</p>}
-    <fieldset disabled={starting} className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <fieldset disabled={starting} className="min-w-0 space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
       <label className="block">Exam scope<select aria-label="Exam scope" className={selectClass} value={scope} onChange={e => setScope(e.target.value as Scope)}>
         <option value="course">Course</option><option value="module">Module</option><option value="submodule">Submodule</option>
       </select></label>
@@ -135,7 +135,7 @@ export default function MockExamPage() {
         <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
       </select></label>
       <p role="status">{checking ? "Checking saved questions…" : count ? `${count.mcq} MCQs and ${count.theory} written questions available at ${difficulty} difficulty.` : "Choose a scope to see available questions."}</p>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 items-end gap-4 [&>label]:min-w-0">
         <label>MCQs<input aria-label="MCQs" className={selectClass} type="number" min={0} max={100} value={mcq} onChange={e => setMcq(Number(e.target.value))} /></label>
         <label>Written questions<input aria-label="Written questions" className={selectClass} type="number" min={0} max={10} value={theory} onChange={e => setTheory(Number(e.target.value))} /></label>
       </div>
@@ -144,7 +144,7 @@ export default function MockExamPage() {
       <label className="flex gap-2"><input type="checkbox" checked={timed} onChange={e => setTimed(e.target.checked)} />Timed exam</label>
       {timed && <label className="block">Minutes<input aria-label="Minutes" className={selectClass} type="number" min={1} max={180} value={minutes} onChange={e => setMinutes(Number(e.target.value))} /></label>}
       {!valid && <p>Choose at least one question, up to 100 MCQs and 10 written questions. Timed exams allow 1–180 whole minutes.</p>}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3 [&>button]:max-sm:w-full">
         <Button onClick={start} disabled={!valid || shortage || !count || checking || !!catalogError}>Start mock exam</Button>
         <Button variant="outline" onClick={() => setReload(value => value + 1)}>Refresh availability</Button>
       </div>

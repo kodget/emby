@@ -25,6 +25,10 @@ export default function CurriculumAdminPage() {
     const fetchData = async () => {
       try {
         const curriculumData = await adminApi.getCurriculum();
+        if (!Array.isArray(curriculumData?.schools) || !Array.isArray(curriculumData?.classes) || !Array.isArray(curriculumData?.subjects)) {
+          setError("We couldn’t load schools and classes. Refresh this page to try again.");
+          return;
+        }
         setData(curriculumData);
       } catch (err: any) {
         setError(err.message || "Failed to load curriculum data");
@@ -45,9 +49,9 @@ export default function CurriculumAdminPage() {
 
   if (error || !data) {
     return (
-      <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative" role="alert">
-        <strong className="font-bold">Error! </strong>
-        <span className="block sm:inline">{error}</span>
+      <div className="space-y-5">
+        <WorkspaceHeader title="Curriculum Management" symbol="library" />
+        <p role="alert" className="workspace-empty">{error}</p>
       </div>
     );
   }

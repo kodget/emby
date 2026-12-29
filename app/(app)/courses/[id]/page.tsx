@@ -1,6 +1,7 @@
 "use client"
 
-import { WorkspaceHeader } from "@/components/ui/workspace-header";
+import { AxoLoader } from "@/components/brand/axo";
+import { WorkspaceHeader, WorkspaceBack } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -90,33 +91,24 @@ function CourseDetail({ id }: { id: string }) {
     return () => { active = false }
   }, [id, revision])
 
-  if (loading) {
-    return (
-      <div className="workspace-page">
-        <div className="flex items-center justify-center py-20">
-          <div className="text-center">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent"></div>
-            <p className="mt-4 text-sm text-muted-foreground">Loading course...</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-  
+  if (loading) return <AxoLoader label="Loading course…" />
+
   if (!courseData) {
-    return <div role="alert" className="mx-auto max-w-3xl space-y-3 p-6">
-      <p>Could not open this course for your class.</p>
-      <button className="mr-4 min-h-11 underline" onClick={() => retry((n) => n + 1)}>Try again</button>
-      <Link className="text-primary underline" href="/courses">All courses</Link>
+    return <div className="workspace-page space-y-5">
+      <WorkspaceBack href="/courses" label="Back to courses" />
+      <div className="workspace-empty" role="alert">
+        <p>Could not open this course for your class.</p>
+        <button className="workspace-action mt-4" onClick={() => retry((n) => n + 1)}>Try again</button>
+      </div>
     </div>
   }
-  
+
   const totalSlides = slides.reduce((sum, s) => sum + s.page_count, 0)
 
   return (
     <div className="workspace-page">
       <WorkspaceHeader
-        back={{href:"/courses", label:"All courses"}}
+        back={{href:"/courses", label:"Back to courses"}}
         symbol="slides"
         title={courseData.name}
         description={courseData.breadcrumb}

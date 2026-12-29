@@ -74,7 +74,7 @@ function Launcher({
   }
   // Leave space for reply and form buttons until the student moves Axo.
   const resting =
-    !position && ["/community", "/settings", "/widgets", "/study-plan", "/profile", "/achievements"].includes(path);
+    !position && ["/community", "/settings", "/widgets", "/study-plan", "/profile", "/achievements", "/quiz/mock", "/quiz/assessments"].includes(path);
   const point = position ?? { x: 1, y: reader ? 0.63 : 1 };
   return (
     <div

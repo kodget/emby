@@ -5,7 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { isAxiosError } from "axios";
 import Link from "next/link";
-import { WorkspaceHeader } from "@/components/ui/workspace-header";
+import { AxoLoader } from "@/components/brand/axo";
+import { WorkspaceHeader, WorkspaceBack } from "@/components/ui/workspace-header";
 import { studyIcons } from "@/components/brand/study-icon";
 import { MaterialFileLink } from "@/components/app/material-file-link";
 import { useCourseCatalogue } from "@/hooks/use-course-catalogue";
@@ -13,7 +14,7 @@ import { curriculumApi, type Slide, type Material } from "@/lib/api";
 import { resolveSection, sectionFileFilter, sectionFilters, sectionNames, type CourseSection } from "@/lib/course-library";
 import type { Catalogue } from "@/lib/practice-catalogue";
 
-const pending = <p role="status" className="p-6 text-sm">Loading class materials…</p>;
+const pending = <AxoLoader label="Loading class materials…" />;
 
 export default function CourseMaterialsPage() {
   return <Suspense fallback={pending}><CourseRoute /></Suspense>;
@@ -31,10 +32,12 @@ function CourseRoute() {
   }, [catalogue, path, direct]);
   if (catalogue === undefined) return pending;
   if (!catalogue?.group || !row) return (
-    <div className="mx-auto max-w-3xl space-y-3 p-6">
-      <p role="alert">{catalogue ? "This section is unavailable in your class." : "Could not load these materials."}</p>
-      {!catalogue && <button className="mr-4 min-h-11 underline" onClick={retry}>Try again</button>}
-      <Link href="/courses" className="inline-flex min-h-11 items-center text-primary underline">Back to courses</Link>
+    <div className="workspace-page space-y-5">
+      <WorkspaceBack href="/courses" label="Back to courses" />
+      <div className="workspace-empty">
+        <p role="alert">{catalogue ? "This section is unavailable in your class." : "Could not load these materials."}</p>
+        {!catalogue && <button className="workspace-action mt-4" onClick={retry}>Try again</button>}
+      </div>
     </div>
   );
   return <Materials key={JSON.stringify([catalogue.group.id, path, direct])} row={row} catalogue={catalogue} />;

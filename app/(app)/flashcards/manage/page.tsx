@@ -1,6 +1,7 @@
 "use client";
 
-import { WorkspaceHeader } from "@/components/ui/workspace-header";
+import { AxoLoader } from "@/components/brand/axo";
+import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
@@ -160,23 +161,26 @@ function ManageFlashcardsContent() {
 
         {/* Cards list */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-          </div>
+          <AxoLoader label="Loading your flashcards…" pose="flashcards" />
         ) : error ? (
-          <div className="text-center py-12">
-            <p className="text-destructive">{error}</p>
-            <button onClick={() => load()} className="mt-3 text-sm text-muted-foreground hover:text-foreground underline">
+          <div role="alert" className="workspace-empty">
+            <p>{error}</p>
+            <button onClick={() => load()} className="workspace-action mt-4">
               Retry
             </button>
           </div>
         ) : cards.length === 0 ? (
-          <div className="text-center py-16 text-muted-foreground">
-            No flashcards found.{" "}
-            <button onClick={() => setCreateOpen(true)} className="text-primary underline">
-              Create one
-            </button>
-          </div>
+          <WorkspaceEmpty
+            icon={studyIcons.flashcards}
+            title={search ? "No matching flashcards" : "No flashcards yet"}
+            description={search ? "Try another word or clear your search." : "Write a question and its answer to create your first flashcard."}
+          >
+            {search ? (
+              <button className="workspace-action" onClick={() => handleSearch("")}>Clear search</button>
+            ) : (
+              <button className="workspace-action" onClick={() => setCreateOpen(true)}>Create a flashcard</button>
+            )}
+          </WorkspaceEmpty>
         ) : (
           <div className="flex flex-col gap-3">
             {cards.map((card) => (
