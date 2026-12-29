@@ -41,7 +41,7 @@ export function PersonalOption({ mode }: { mode: Mode }) {
 export function SoloStudy({ mode }: { mode: Mode }) {
   const key = useContentSessionKey();
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-6 sm:px-6">
+    <div className="workspace-page space-y-5">
       <WorkspaceHeader
         mascot
         symbol={
@@ -58,8 +58,7 @@ export function SoloStudy({ mode }: { mode: Mode }) {
               ? "Flashcards"
               : "Practice"
         }
-        eyebrow="Independent study"
-        description="You can start with a lecture you already have. Your files stay in Documents when you join a class."
+        description="Your files stay private in Documents, even after you join a class."
       />
       <PersonalShelf key={key} mode={mode} />
       <Link

@@ -1,11 +1,10 @@
 'use client';
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Check, Sparkles, Zap, Crown, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { paymentApi } from '@/lib/api';
 import { MONTHLY, YEARLY, formatNaira, yearlySavings } from '@/lib/pricing';
@@ -43,7 +42,6 @@ const plans = [
 ];
 
 export default function PremiumPage() {
-  const router = useRouter();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string>(YEARLY.code);
@@ -71,8 +69,8 @@ export default function PremiumPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <WorkspaceHeader className="mb-8" tone="ink" eyebrow="A little more room to learn" title="Emby Premium" description="Explore the study features and allowances in each plan. Choose what fits your routine." />
+    <div className="workspace-page">
+      <WorkspaceHeader className="mb-5" symbol={Crown} title="Emby Premium" description="Compare plans and see how much practice and AI help each one includes." />
 
       {/* Features Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-12">

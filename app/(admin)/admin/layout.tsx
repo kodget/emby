@@ -49,7 +49,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         setLoading(false);
       }
     };
-    
+
     checkAuth();
   }, [pathname, router]);
 
@@ -58,7 +58,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   if (loading) {
-    return <div className="flex h-screen w-full items-center justify-center bg-gray-50"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div></div>;
+    return <div className="flex h-screen w-full items-center justify-center bg-muted"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div></div>;
   }
 
   if (!user) return null;
@@ -78,43 +78,44 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-100">
+    <div className="studio-app flex h-dvh overflow-hidden bg-background">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-20 bg-black/50 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <div 
-        className={`fixed inset-y-0 left-0 z-30 w-64 transform bg-white border-r border-gray-200 transition-transform duration-300 lg:static lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+      <div
+        className={`fixed inset-y-0 left-0 z-30 w-64 shrink-0 transform bg-card border-r border-border transition-transform duration-200 lg:static lg:visible lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full invisible"
         } flex flex-col overflow-y-auto`}
       >
-        <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 shrink-0">
+        <div className="flex items-center justify-between h-16 px-6 border-b border-border shrink-0">
           <span className="flex items-center gap-3 text-sm font-bold"><EmbyLogo className="w-24" /> Admin</span>
-          <button className="lg:hidden" onClick={() => setSidebarOpen(false)}>
-            <X className="w-5 h-5 text-gray-500" />
+          <button aria-label="Close menu" className="grid size-11 place-items-center lg:hidden" onClick={() => setSidebarOpen(false)}>
+            <X className="w-5 h-5 text-muted-foreground" />
           </button>
         </div>
         <div className="flex flex-col py-4 shrink-0">
-          <div className="px-6 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">Core</div>
+          <div className="px-6 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Overview</div>
           {coreNavigation.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
                 key={item.name}
                 href={item.href}
-                className={`flex items-center px-6 py-2 text-sm font-medium ${
-                  isActive 
-                    ? "bg-primary/10 text-primary border-r-4 border-primary" 
-                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                aria-current={isActive ? "page" : undefined}
+                className={`mx-3 flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium ${
+                  isActive
+                    ? "bg-primary/10 text-primary font-semibold"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
                 onClick={() => setSidebarOpen(false)}
               >
-                <item.icon className={`w-5 h-5 mr-3 ${isActive ? "text-primary" : "text-gray-400"}`} />
+                <item.icon className={`w-5 h-5 mr-3 ${isActive ? "text-primary" : "text-muted-foreground"}`} />
                 {item.name}
               </Link>
             )
@@ -124,18 +125,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Dynamic Schema Navigation */}
         {schema.map((app) => (
           <div key={app.app_label} className="flex flex-col py-2 shrink-0">
-            <div className="px-6 mb-1 mt-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">{app.app_name}</div>
+            <div className="px-6 mb-1 mt-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{app.app_name}</div>
             {app.models.map((model: any) => {
               const href = `/admin/manage/${app.app_label}/${model.model_name}`;
-              const isActive = pathname.startsWith(href);
+              const isActive = pathname === href || pathname.startsWith(href + "/");
               return (
                 <Link
                   key={model.model_name}
                   href={href}
-                  className={`flex items-center px-6 py-1.5 text-sm font-medium ${
-                    isActive 
-                      ? "bg-primary/5 text-primary border-r-4 border-primary" 
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  aria-current={isActive ? "page" : undefined}
+                  className={`mx-3 flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium ${
+                    isActive
+                      ? "bg-primary/10 text-primary font-semibold"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                   onClick={() => setSidebarOpen(false)}
                 >
@@ -149,19 +151,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
 
       {/* Main Content */}
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex min-w-0 flex-col flex-1 overflow-hidden">
         {/* Header */}
-        <header className="flex items-center justify-between h-16 px-6 bg-white border-b border-gray-200">
-          <button 
-            className="text-gray-500 lg:hidden focus:outline-none"
+        <header className="flex items-center justify-between h-16 shrink-0 px-4 sm:px-6 bg-card border-b border-border">
+          <button
+            aria-label="Open menu"
+            aria-expanded={sidebarOpen}
+            className="grid size-11 place-items-center text-foreground lg:hidden"
             onClick={() => setSidebarOpen(true)}
           >
             <Menu className="w-6 h-6" />
           </button>
-          
+
           <div className="flex items-center space-x-4 ml-auto">
             <div className="flex items-center space-x-2">
-              <span className="text-sm font-medium text-gray-700 hidden sm:block">
+              <span className="text-sm font-medium text-foreground hidden sm:block">
                 {user.full_name || user.username}
               </span>
               <Avatar className="h-8 w-8">
@@ -171,19 +175,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </AvatarFallback>
               </Avatar>
             </div>
-            <button 
+            <button
+              aria-label="Sign out"
               onClick={handleLogout}
               className="flex items-center text-sm font-medium text-red-600 hover:text-red-700 transition-colors"
             >
               <LogOut className="w-4 h-4 mr-1" />
-              <span className="hidden sm:inline">Logout</span>
+              <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
         </header>
 
         {/* Main scrollable area */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 p-6">
-          {children}
+        <main id="main-content" className="min-w-0 flex-1 overflow-y-auto">
+          <div className="workspace-page">{children}</div>
         </main>
       </div>
     </div>

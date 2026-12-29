@@ -8,7 +8,7 @@ export const metadata = {
 export default async function BattleArenaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+    <div className="workspace-page">
       <BattleArena battleId={id} />
     </div>
   );

@@ -1,12 +1,12 @@
 "use client";
 
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { adminApi } from "@/lib/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Save } from "lucide-react";
 import Link from "next/link";
 import { Label } from "@/components/ui/label";
 
@@ -38,7 +38,7 @@ export default function UniversalAdminFormPage() {
             if (model) foundSchema = model;
           }
         }
-        
+
         if (!foundSchema) {
            setError(`Schema not found for ${appLabel}.${modelName}`);
            setLoading(false);
@@ -67,7 +67,7 @@ export default function UniversalAdminFormPage() {
         setLoading(false);
       }
     };
-    
+
     init();
   }, [appLabel, modelName, id, isNew]);
 
@@ -122,24 +122,11 @@ export default function UniversalAdminFormPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      <div className="flex items-center gap-4">
-        <Link href={`/admin/manage/${appLabel}/${modelName}`}>
-          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div>
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-1">
-            <span>{appLabel.toUpperCase()}</span>
-            <span>/</span>
-            <span>{schema.verbose_name_plural}</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {isNew ? `Add ${schema.verbose_name}` : `Edit ${schema.verbose_name} #${id}`}
-          </h1>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <WorkspaceHeader
+        title={isNew ? `Add ${schema.verbose_name}` : `Edit ${schema.verbose_name} #${id}`}
+        back={{ href: `/admin/manage/${appLabel}/${modelName}`, label: "Back to " + schema.verbose_name_plural }}
+      />
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative text-sm">
@@ -147,20 +134,20 @@ export default function UniversalAdminFormPage() {
         </div>
       )}
 
-      <Card className="border-none shadow-sm">
+      <Card className="border-border shadow-none">
         <form onSubmit={handleSubmit}>
           <CardContent className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {schema.fields.map((field: any) => {
                 if (field.auto_created || (isNew && !field.editable)) return null;
-                
+
                 return (
                   <div key={field.name} className={`space-y-2 ${field.type === 'TextField' ? 'md:col-span-2' : ''}`}>
                     <Label htmlFor={field.name} className="flex items-center gap-2">
                       {field.verbose_name}
                       {field.is_relation && <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded uppercase font-mono">{field.type}</span>}
                     </Label>
-                    
+
                     {!field.editable || (!isNew && field.primary_key) ? (
                       <p id={field.name} className="text-sm text-muted-foreground break-words">
                         {formData[field.name] == null ? "—" : typeof formData[field.name] === "object" ? JSON.stringify(formData[field.name]) : String(formData[field.name])}
@@ -191,7 +178,7 @@ export default function UniversalAdminFormPage() {
                           id={field.name}
                           checked={!!formData[field.name]}
                           onChange={(e) => handleFieldChange(field.name, e.target.checked)}
-                          className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                          className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
                         />
                       </div>
                     ) : field.type === 'TextField' ? (
@@ -218,10 +205,10 @@ export default function UniversalAdminFormPage() {
               })}
             </div>
           </CardContent>
-          <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 rounded-b-xl">
-            <Link href={`/admin/manage/${appLabel}/${modelName}`}>
-               <Button type="button" variant="outline">Cancel</Button>
-            </Link>
+          <div className="px-6 py-4 bg-muted border-t border-border flex justify-end gap-3 rounded-b-xl">
+            <Button variant="outline" asChild>
+              <Link href={`/admin/manage/${appLabel}/${modelName}`}>Cancel</Link>
+            </Button>
             <Button type="submit" disabled={saving}>
               {saving ? 'Saving...' : 'Save Changes'}
             </Button>

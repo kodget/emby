@@ -1,8 +1,9 @@
 "use client";
 
+import { Settings } from "lucide-react";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import {rememberWidget,widgetPath,options} from "@/components/student/widget-sync";
 import {getStoredProfile} from "@/lib/guards";
-import { Pattern } from "@/components/brand/pattern";
 import { StudySettings } from "@/components/student/preferences";
 import { toast } from "@/hooks/use-toast";
 import { BookOpen, ArrowUpRight } from "lucide-react";
@@ -150,20 +151,14 @@ export default function SettingsPage() {
 
   return (
     <AuthGuard>
-      <div className="min-h-screen px-4 py-6 sm:px-6">
-        <div className="max-w-4xl mx-auto">
-          <header className="relative mb-5 overflow-hidden rounded-3xl bg-lilac px-5 py-7 sm:px-8">
-            <Pattern
-              purpose="announcement"
-              className="absolute inset-y-0 right-0 w-1/4 opacity-60"
-              scale={128}
-            />
-            <h1 className="font-display text-3xl font-bold">Settings</h1>
-          </header>
-          <div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="workspace-page">
+        <div>
+          <WorkspaceHeader className="mb-5" symbol={Settings} title="Settings"
+            description="Manage your account, study habits and reminders." />
+          <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
             <nav
               aria-label="Settings"
-              className="grid grid-cols-2 gap-1 self-start rounded-3xl border bg-card p-2 md:grid-cols-1"
+              className="grid grid-cols-2 gap-1 self-start rounded-3xl border bg-card p-2 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-1"
             >
               {tabs.map(([id, label, Icon]) => (
                 <button

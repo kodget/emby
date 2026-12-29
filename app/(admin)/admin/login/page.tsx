@@ -7,7 +7,7 @@ import { canAccessAdmin } from "@/lib/guards";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ShieldAlert } from "lucide-react";
+import { AccountFrame } from "@/components/auth/account-frame";
 import { toast } from "sonner";
 
 export default function AdminLogin() {
@@ -23,7 +23,7 @@ export default function AdminLogin() {
     try {
       // Use the standard backend login endpoint
       const response = await authApi.login({ email, password });
-      
+
       // Store token
       sessionStorage.setItem("token", response.tokens.access);
       sessionStorage.setItem("refreshToken", response.tokens.refresh);
@@ -48,14 +48,11 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-md bg-white rounded-xl shadow-lg border border-gray-100 p-8">
-        <div className="flex flex-col items-center mb-8">
-          <div className="h-12 w-12 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-4">
-            <ShieldAlert className="h-6 w-6" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">Admin Portal</h1>
-          <p className="text-sm text-gray-500 mt-1">Sign in with your administrator account</p>
+    <AccountFrame size="compact">
+      <div className="rounded-2xl border border-border bg-card p-5 sm:p-8">
+        <div className="mb-6 text-center">
+          <h1 className="text-2xl font-bold text-foreground">Admin Portal</h1>
+          <p className="text-sm text-muted-foreground mt-1">Sign in with your administrator account</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-6">
@@ -80,9 +77,9 @@ export default function AdminLogin() {
               required
             />
           </div>
-          
-          <Button 
-            type="submit" 
+
+          <Button
+            type="submit"
             className="w-full"
             disabled={loading}
           >
@@ -90,6 +87,6 @@ export default function AdminLogin() {
           </Button>
         </form>
       </div>
-    </div>
+    </AccountFrame>
   );
 }

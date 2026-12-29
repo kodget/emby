@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
 import { adminApi, UserProfile } from "@/lib/api";
@@ -88,13 +89,13 @@ export default function UsersAdminPage() {
   };
 
   const filteredUsers = users.filter(user => {
-    const matchesSearch = 
+    const matchesSearch =
       user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (user.full_name && user.full_name.toLowerCase().includes(searchTerm.toLowerCase()));
-      
+
     const matchesRole = filterRole === "all" || user.class_role === filterRole;
-    
+
     return matchesSearch && matchesRole;
   });
 
@@ -117,34 +118,35 @@ export default function UsersAdminPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
-          <p className="text-gray-500 mt-1">View and manage all registered users.</p>
-        </div>
-        <Button variant="outline" disabled={reviewingId !== null} onClick={() => void fetchUsers()}>
-          <RefreshCw className="mr-2 h-4 w-4" /> Refresh
-        </Button>
-      </div>
+    <div className="space-y-5">
+      <WorkspaceHeader
+        symbol="class"
+        title="User Management"
+        description="Find student accounts and review class head applications."
+        action={
+          <Button variant="outline" disabled={reviewingId !== null} onClick={() => void fetchUsers()}>
+            <RefreshCw className="mr-2 h-4 w-4" /> Refresh
+          </Button>
+        }
+      />
 
       {actionMessage && <p className="text-sm text-emerald-700" role="status">{actionMessage}</p>}
       {actionError && !rejectingUser && <p className="text-sm text-destructive" role="alert">{actionError}</p>}
 
-      <Card className="border-none shadow-sm">
+      <Card className="border-border shadow-none">
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
             <div className="relative w-full sm:max-w-xs">
-              <studyIcons.search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input 
-                placeholder="Search users..." 
+              <studyIcons.search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+              <Input
+                placeholder="Search users..."
                 className="pl-9"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
             <div className="flex gap-2 w-full sm:w-auto">
-              <select 
+              <select aria-label="Filter by role"
                 className="flex h-10 w-full sm:w-[150px] items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 value={filterRole}
                 onChange={(e) => setFilterRole(e.target.value)}
@@ -158,9 +160,14 @@ export default function UsersAdminPage() {
           </div>
         </CardHeader>
         <CardContent>
+          {filteredUsers.length === 0 ? (
+            <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+              No users found matching your filters.
+            </p>
+          ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="text-xs text-gray-500 uppercase bg-gray-50 border-y border-gray-200">
+            <table className="w-full text-sm text-left admin-directory">
+              <thead className="text-xs text-muted-foreground uppercase bg-muted border-y border-border">
                 <tr>
                   <th className="px-4 py-3 font-medium">User</th>
                   <th className="px-4 py-3 font-medium">Role</th>
@@ -169,17 +176,10 @@ export default function UsersAdminPage() {
                   <th className="px-4 py-3 font-medium">Joined</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
-                {filteredUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
-                      No users found matching your filters.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredUsers.map((user) => (
-                    <tr key={user.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-4">
+              <tbody className="divide-y divide-border">
+                {filteredUsers.map((user) => (
+                    <tr key={user.id} className="hover:bg-muted">
+                      <td data-label="User" className="px-4 py-4">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
                             <AvatarImage src={user.photo_url || undefined} />
@@ -188,21 +188,21 @@ export default function UsersAdminPage() {
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <div className="font-medium text-gray-900">{user.full_name || user.username}</div>
-                            <div className="text-gray-500 text-xs">{user.email}</div>
+                            <div className="font-medium text-foreground">{user.full_name || user.username}</div>
+                            <div className="text-muted-foreground text-xs">{user.email}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-4">
+                      <td data-label="Role" className="px-4 py-4">
                         <Badge variant="outline" className="capitalize text-xs">
                           {user.class_role?.replace('_', ' ') || 'None'}
                         </Badge>
                       </td>
-                      <td className="px-4 py-4">
-                        <div className="text-gray-900">{user.school_name || '-'}</div>
-                        <div className="text-gray-500 text-xs">{user.class_code ? `Class: ${user.class_code}` : ''}</div>
+                      <td data-label="School / Class" className="px-4 py-4">
+                        <div className="text-foreground">{user.school_name || '-'}</div>
+                        <div className="text-muted-foreground text-xs">{user.class_code ? `Class: ${user.class_code}` : ''}</div>
                       </td>
-                      <td className="px-4 py-4">
+                      <td data-label="Status" className="px-4 py-4">
                         {user.class_role === "class_head" && (
                           <Badge variant={user.class_head_verified ? "outline" : "secondary"} className="mr-2">
                             {user.class_head_verified ? "Verified" : user.class_head_verification_requested ? "Pending review" : "Not approved"}
@@ -211,21 +211,21 @@ export default function UsersAdminPage() {
                         {user.is_premium ? (
                           <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200">Premium</Badge>
                         ) : (
-                          <Badge variant="secondary" className="bg-gray-100">Free</Badge>
+                          <Badge variant="secondary" className="bg-muted">Free</Badge>
                         )}
                         {!user.can_access_app && (
                           <Badge variant="destructive" className="ml-2">Restricted</Badge>
                         )}
                       </td>
-                      <td className="px-4 py-4 text-gray-500 text-xs whitespace-nowrap">
+                      <td data-label="Joined" className="px-4 py-4 text-muted-foreground text-xs whitespace-nowrap">
                         {user.created_at ? format(new Date(user.created_at), 'MMM d, yyyy') : 'Unknown'}
                       </td>
                     </tr>
-                  ))
-                )}
+                  ))}
               </tbody>
             </table>
           </div>
+          )}
         </CardContent>
       </Card>
 
@@ -237,13 +237,13 @@ export default function UsersAdminPage() {
           <CardContent className="space-y-3">
             {pendingHeads.length === 0 && <p className="text-sm text-muted-foreground">No class-head applications are waiting for review.</p>}
             {pendingHeads.map((user) => (
-              <div key={user.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border p-3">
+              <div key={user.id} className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-lg border wrap-anywhere p-3">
                 <div>
                   <p className="font-medium">{user.full_name || user.username}</p>
                   <p className="text-sm text-muted-foreground">{user.email}</p>
                   <p className="text-xs text-muted-foreground">{user.school_name || "No school"} · {user.set_name || "No class"}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button onClick={() => void reviewClassHead(user, true)} disabled={reviewingId !== null} aria-label={`Approve ${user.full_name || user.username}`}>
                     <CheckCircle2 className="mr-2 h-4 w-4" />
                     {reviewingId === user.id ? "Saving…" : "Approve"}

@@ -1,8 +1,9 @@
 "use client";
 
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { adminApi } from "@/lib/api";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CreditCard, Download, ArrowUpRight, ArrowDownRight } from "lucide-react";
@@ -49,13 +50,13 @@ export default function PaymentsAdminPage() {
   }
 
   const filteredPayments = payments.filter((p: any) => {
-    const matchesSearch = 
+    const matchesSearch =
       p.reference.toLowerCase().includes(search.toLowerCase()) ||
       p.user?.username?.toLowerCase().includes(search.toLowerCase()) ||
       p.user?.email?.toLowerCase().includes(search.toLowerCase());
-      
+
     const matchesStatus = statusFilter === "all" || p.status === statusFilter;
-    
+
     return matchesSearch && matchesStatus;
   });
 
@@ -63,30 +64,31 @@ export default function PaymentsAdminPage() {
   const totalRevenue = payments
     .filter(p => p.status === 'success')
     .reduce((sum, p) => sum + parseFloat(p.amount), 0);
-    
+
   const successfulCount = payments.filter(p => p.status === 'success').length;
   const pendingCount = payments.filter(p => p.status === 'pending').length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Payments & Revenue</h1>
-          <p className="text-gray-500 mt-1">Track subscription payments and financial metrics.</p>
-        </div>
-        <Button variant="outline" className="flex items-center gap-2">
-          <Download className="h-4 w-4" />
-          Export CSV
-        </Button>
-      </div>
+    <div className="space-y-5">
+      <WorkspaceHeader
+        symbol={CreditCard}
+        title="Payments &amp; Revenue"
+        description="Review subscriptions, payments and revenue."
+        action={
+          <Button variant="outline" className="flex items-center gap-2">
+            <Download className="h-4 w-4" />
+            Export CSV
+          </Button>
+        }
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="border-none shadow-sm">
+        <Card className="border-border shadow-none">
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-sm font-medium text-gray-500">Total Collected</p>
-                <p className="text-3xl font-bold text-gray-900 mt-2">
+                <p className="text-sm font-medium text-muted-foreground">Total Collected</p>
+                <p className="text-3xl font-bold text-foreground mt-2">
                   ₦{(totalRevenue / 1000).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}k
                 </p>
               </div>
@@ -99,17 +101,17 @@ export default function PaymentsAdminPage() {
                 <ArrowUpRight className="h-4 w-4 mr-1" />
                 12.5%
               </span>
-              <span className="text-gray-500 ml-2">from last month</span>
+              <span className="text-muted-foreground ml-2">from last month</span>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-none shadow-sm">
+        <Card className="border-border shadow-none">
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-sm font-medium text-gray-500">Successful Transactions</p>
-                <p className="text-3xl font-bold text-gray-900 mt-2">{successfulCount}</p>
+                <p className="text-sm font-medium text-muted-foreground">Successful Transactions</p>
+                <p className="text-3xl font-bold text-foreground mt-2">{successfulCount}</p>
               </div>
               <div className="p-3 bg-emerald-100 rounded-full text-emerald-600">
                 <ArrowUpRight className="h-5 w-5" />
@@ -118,12 +120,12 @@ export default function PaymentsAdminPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-none shadow-sm">
+        <Card className="border-border shadow-none">
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-sm font-medium text-gray-500">Pending Transactions</p>
-                <p className="text-3xl font-bold text-gray-900 mt-2">{pendingCount}</p>
+                <p className="text-sm font-medium text-muted-foreground">Pending Transactions</p>
+                <p className="text-3xl font-bold text-foreground mt-2">{pendingCount}</p>
               </div>
               <div className="p-3 bg-amber-100 rounded-full text-amber-600">
                 <ArrowDownRight className="h-5 w-5" />
@@ -133,20 +135,20 @@ export default function PaymentsAdminPage() {
         </Card>
       </div>
 
-      <Card className="border-none shadow-sm">
+      <Card className="border-border shadow-none">
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
             <div className="relative w-full sm:max-w-xs">
-              <studyIcons.search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input 
-                placeholder="Search reference or user..." 
+              <studyIcons.search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+              <Input
+                placeholder="Search reference or user..."
                 className="pl-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             <div className="flex gap-2 w-full sm:w-auto">
-              <select 
+              <select
                 className="flex h-10 w-full sm:w-[150px] items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -162,7 +164,7 @@ export default function PaymentsAdminPage() {
         <CardContent>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="text-xs text-gray-500 uppercase bg-gray-50 border-y border-gray-200">
+              <thead className="text-xs text-muted-foreground uppercase bg-muted border-y border-border">
                 <tr>
                   <th className="px-4 py-3 font-medium">Reference</th>
                   <th className="px-4 py-3 font-medium">User</th>
@@ -175,29 +177,29 @@ export default function PaymentsAdminPage() {
               <tbody className="divide-y divide-gray-200">
                 {filteredPayments.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                       No payments found matching your filters.
                     </td>
                   </tr>
                 ) : (
                   filteredPayments.map((payment) => (
-                    <tr key={payment.id} className="hover:bg-gray-50">
+                    <tr key={payment.id} className="hover:bg-muted">
                       <td className="px-4 py-4">
-                        <span className="font-mono text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded">
+                        <span className="font-mono text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
                           {payment.reference}
                         </span>
                       </td>
                       <td className="px-4 py-4">
-                        <div className="font-medium text-gray-900">{payment.user?.name || payment.user?.username}</div>
-                        <div className="text-gray-500 text-xs">{payment.user?.email}</div>
+                        <div className="font-medium text-foreground">{payment.user?.name || payment.user?.username}</div>
+                        <div className="text-muted-foreground text-xs">{payment.user?.email}</div>
                       </td>
-                      <td className="px-4 py-4 font-medium text-gray-900">
+                      <td className="px-4 py-4 font-medium text-foreground">
                         {payment.currency} {parseFloat(payment.amount).toLocaleString()}
                       </td>
-                      <td className="px-4 py-4 text-gray-500">
+                      <td className="px-4 py-4 text-muted-foreground">
                         {payment.subscription_months} month{payment.subscription_months > 1 ? 's' : ''}
                       </td>
-                      <td className="px-4 py-4 text-gray-500 text-xs whitespace-nowrap">
+                      <td className="px-4 py-4 text-muted-foreground text-xs whitespace-nowrap">
                         {format(new Date(payment.created_at), 'MMM d, yyyy h:mm a')}
                       </td>
                       <td className="px-4 py-4 text-right">

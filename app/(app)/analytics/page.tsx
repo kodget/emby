@@ -16,13 +16,14 @@
  * am I improving, what am I weak at, how consistent am I, and where did it happen.
  */
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { ChartNoAxesCombined } from "lucide-react";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Crown } from "lucide-react";
 
 import AuthGuard from "@/components/auth/auth-guard";
-import { Axo, AxoEmpty, AxoLoader } from "@/components/brand/axo";
+import { Axo, AxoEmpty } from "@/components/brand/axo";
 import { FeatureIcon } from "@/components/brand/feature-icon";
 import { StatTile, SurfaceSkeleton } from "@/components/ui/surface";
 import { analyticsApi, type AnalyticsReport } from "@/lib/api";
@@ -50,8 +51,8 @@ export default function AnalyticsPage() {
 
   return (
     <AuthGuard>
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
-        <WorkspaceHeader tone="lime" eyebrow="Study analytics" title="Your progress" description="Compare your study time and accuracy to see which topics to revise next." />
+      <div className="workspace-page">
+        <WorkspaceHeader symbol={ChartNoAxesCombined} title="Analytics" description="See how much you studied and which topics need more practice." />
 
         {/* Period */}
         <div className="mt-5 flex gap-1 rounded-full bg-secondary p-1 sm:w-fit" role="group" aria-label="Time period">

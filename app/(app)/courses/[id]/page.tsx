@@ -1,9 +1,11 @@
 "use client"
 
+import { AxoLoader } from "@/components/brand/axo";
+import { WorkspaceHeader, WorkspaceBack } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { ArrowLeft, FileText, Link as LinkIcon } from "lucide-react";
+import { FileText, Link as LinkIcon } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { curriculumApi, progressApi, type Topic, type Slide, type Material } from "@/lib/api"
 import { ModuleUploadButton } from "@/components/app/module-upload-button"
@@ -12,12 +14,6 @@ import { useAppSelector, useHydrated, useContentSessionKey } from "@/store/hooks
 import { getStoredProfile } from "@/lib/guards"
 import { sectionFileFilter, sectionFilters, sectionNames } from "@/lib/course-library"
 import { isAxiosError } from "axios"
-
-const subjectColors: Record<string, string> = {
-  anatomy: "#0d6b5e",
-  physiology: "#b94a3b",
-  "medical-biochemistry": "#6b7d3a",
-}
 
 export default function CourseDetailPage() {
   const session = useContentSessionKey()
@@ -36,7 +32,6 @@ function CourseDetail({ id }: { id: string }) {
     subjectId: string
     blockId: string
     breadcrumb: string
-    color: string
     practice: string
   } | null>(null)
   const [slides, setSlides] = useState<Slide[]>([])
@@ -79,7 +74,6 @@ function CourseDetail({ id }: { id: string }) {
         setCourseData({
           id, name: topic?.name ?? block.name, subjectId: subject.id, blockId: block.id,
           breadcrumb: sectionNames(row).slice(0, -1).join(" · "),
-          color: subjectColors[subject.id] || "var(--primary)",
           practice: "/quiz?" + new URLSearchParams({ class_group: String(group), ...filters }),
         })
         const ids = new Set(visible.map((s) => s.id))
@@ -97,99 +91,56 @@ function CourseDetail({ id }: { id: string }) {
     return () => { active = false }
   }, [id, revision])
 
-  if (loading) {
-    return (
-      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-        <div className="flex items-center justify-center py-20">
-          <div className="text-center">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent"></div>
-            <p className="mt-4 text-sm text-muted-foreground">Loading course...</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-  
+  if (loading) return <AxoLoader label="Loading course…" />
+
   if (!courseData) {
-    return <div role="alert" className="mx-auto max-w-3xl space-y-3 p-6">
-      <p>Could not open this course for your class.</p>
-      <button className="mr-4 min-h-11 underline" onClick={() => retry((n) => n + 1)}>Try again</button>
-      <Link className="text-primary underline" href="/courses">All courses</Link>
+    return <div className="workspace-page space-y-5">
+      <WorkspaceBack href="/courses" label="Back to courses" />
+      <div className="workspace-empty" role="alert">
+        <p>Could not open this course for your class.</p>
+        <button className="workspace-action mt-4" onClick={() => retry((n) => n + 1)}>Try again</button>
+      </div>
     </div>
   }
-  
+
   const totalSlides = slides.reduce((sum, s) => sum + s.page_count, 0)
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-      <Link
-        href="/courses"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        All courses
-      </Link>
-
-      <header className="mt-4 grid gap-6 rounded-3xl border border-border bg-card p-6 md:grid-cols-[1.5fr_1fr] md:p-8">
-        <div>
-          <p className="text-[11px] font-medium uppercase tracking-widest text-primary">
-            {courseData.breadcrumb}
-          </p>
-          <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight md:text-5xl">{courseData.name}</h1>
-          <p className="mt-4 max-w-2xl text-muted-foreground">
-            {slides.length > 0 
-              ? `${slides.length} slide set${slides.length > 1 ? 's' : ''} · ${totalSlides} pages${materials.length > 0 ? ` · ${materials.length} extra material${materials.length > 1 ? 's' : ''}` : ''}`
-              : materials.length > 0
-              ? `${materials.length} extra material${materials.length > 1 ? 's' : ''} available`
-              : "No content uploaded yet for this course."}
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-2">
-            {slides.length > 0 && (
-              <>
+    <div className="workspace-page">
+      <WorkspaceHeader
+        back={{href:"/courses", label:"Back to courses"}}
+        symbol="slides"
+        title={courseData.name}
+        description={courseData.breadcrumb}
+        action={slides.length > 0 && (<>
                 <Link
                   href={`/read/${encodeURIComponent(courseData.subjectId)}/${encodeURIComponent(slides[0].id)}`}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                  className="workspace-action"
                 >
                   <studyIcons.read className="size-5" aria-hidden="true" />
                   Start reading
                 </Link>
                 <Link
                   href={courseData.practice}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium hover:border-primary"
+                  className="workspace-action" data-secondary
                 >
                   <studyIcons.quiz className="size-5" aria-hidden="true" />
                   Take a quiz
                 </Link>
-              </>
-            )}
-          </div>
+        </>)}
+      />
+      <section aria-label="Your progress" className="mt-5 space-y-3 rounded-2xl border bg-card p-5">
+        <div className="flex flex-wrap justify-between gap-2 text-sm">
+          <h2 className="font-semibold">Your progress · {progress}%</h2>
+          <p className="text-muted-foreground">
+            {slides.length ? `${slides.length} slide set${slides.length > 1 ? "s" : ""} · ${totalSlides} pages` : "No slide sets yet"}
+            {materials.length > 0 && ` · ${materials.length} extra material${materials.length > 1 ? "s" : ""}`}
+          </p>
         </div>
-
-        <div className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-5">
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">Your progress</p>
-            <p className="mt-1 font-serif text-5xl leading-none">{progress}%</p>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full"
-              style={{ width: `${progress}%`, backgroundColor: courseData.color }}
-              aria-hidden="true"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-xl border border-border p-3">
-              <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Slides</p>
-              <p className="mt-1 font-serif text-xl">{slides.length}</p>
-            </div>
-            <div className="rounded-xl border border-border p-3">
-              <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Pages</p>
-              <p className="mt-1 font-serif text-xl">{totalSlides}</p>
-            </div>
-          </div>
+        <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="h-full rounded-full bg-primary" style={{width: `${progress}%`}} />
         </div>
-      </header>
+      </section>
 
       <section className="mt-10" aria-labelledby="slides-heading">
         <h2 id="slides-heading" className="font-serif text-2xl">

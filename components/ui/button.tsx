@@ -5,16 +5,16 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-base leading-5 font-bold transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 max-w-full whitespace-normal wrap-anywhere rounded-[var(--control-radius)] text-sm leading-5 font-bold transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground shadow-[0_1px_0_0_color-mix(in_oklab,white_18%,transparent)_inset,0_8px_20px_-8px_color-mix(in_oklab,var(--primary)_55%,transparent)] hover:bg-primary/90 hover:shadow-[0_1px_0_0_color-mix(in_oklab,white_22%,transparent)_inset,0_10px_26px_-8px_color-mix(in_oklab,var(--primary)_70%,transparent)] active:translate-y-px',
+          'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:translate-y-px',
         destructive:
           'bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60',
         outline:
-          'border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50',
+          'border bg-card shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost:
@@ -23,8 +23,8 @@ const buttonVariants = cva(
       },
       size: {
         default: 'min-h-11 px-4 py-2 has-[>svg]:px-3',
-        sm: 'text-sm min-h-11 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5',
-        lg: 'min-h-12 rounded-lg px-6 has-[>svg]:px-4',
+        sm: 'text-sm min-h-11 gap-1.5 px-3 has-[>svg]:px-2.5',
+        lg: 'min-h-12 text-base px-6 has-[>svg]:px-4',
         icon: 'size-11',
         'icon-sm': 'size-11',
         'icon-lg': 'size-12',

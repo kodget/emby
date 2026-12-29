@@ -2,13 +2,12 @@
 import {PersonalOption} from "@/components/personal/entry";
 
 import { useStudyTools } from "@/components/pathways/tools";
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { StudyIconName } from "@/components/brand/study-icon";
 
-import { Axo } from "@/components/brand/axo";
 import { FeatureIcon } from "@/components/brand/feature-icon";
 import { ProgressRing } from "@/components/ui/spark";
 import { analyticsApi, practiceApi, type PracticeEntitlement } from "@/lib/api";
@@ -74,8 +73,8 @@ export function PracticeArena({
     !m ? "" : m.premium ? "Unlimited rounds" : `${m.remaining ?? 0} free rounds left`;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <WorkspaceHeader mascot symbol="quiz" tone="lime" eyebrow="Exam preparation" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `Your accuracy is ${Math.round(stats.accuracy * 100)}% over the last 30 days. Review missed questions or choose another topic.` : "Choose an area to practise, revisit mistakes or try a timed mock exam."} />
+    <div className="workspace-page">
+      <WorkspaceHeader mascot symbol="quiz" title="Practice" description={stats.accuracy !== null && stats.accuracy !== undefined ? `You got ${Math.round(stats.accuracy * 100)}% of your answers right in the last 30 days.` : "Choose a topic, review mistakes or take a timed mock exam."} />
       <PersonalOption mode="quiz"/>
 
       {/* Coverage — the single most useful thing to know before practising. */}
@@ -121,13 +120,13 @@ export function PracticeArena({
         })}
       </div>
 
-      <Link href="/quiz/assessments" className="mt-5 block rounded-full border border-border bg-card py-3 text-center text-sm font-medium">
+      <Link href="/quiz/assessments" className="mt-5 block rounded-xl border bg-card py-3 text-center text-sm font-semibold hover:border-primary">
         Class assessments
       </Link>
-      <Link href="/quiz/history" className="mt-3 block rounded-full border border-border bg-card py-3 text-center text-sm font-medium">
+      <Link href="/quiz/history" className="mt-3 block rounded-xl border bg-card py-3 text-center text-sm font-semibold hover:border-primary">
         Assessment history
       </Link>
-      <Link href="/quiz/mock" className="mt-3 block rounded-full border border-border bg-card py-3 text-center text-sm font-medium">
+      <Link href="/quiz/mock" className="mt-3 block rounded-xl border bg-card py-3 text-center text-sm font-semibold hover:border-primary">
         Mock exam — course, module or submodule
       </Link>
 

@@ -5,7 +5,7 @@ import { AuthStudio } from "@/components/auth/auth-studio";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Stethoscope, Mail, Lock, Loader2 } from "lucide-react";
+import { Mail, Lock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from '@/components/ui/password-input';
@@ -175,7 +175,7 @@ export default function SignInPage() {
 
         <Card>
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold">Sign in</CardTitle>
+            <CardTitle role="heading" aria-level={1} className="text-2xl font-bold">Sign in</CardTitle>
             <CardDescription>
               Welcome back. Your next study session is waiting.
             </CardDescription>

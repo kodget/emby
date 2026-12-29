@@ -1,58 +1,136 @@
-import { Axo } from '@/components/brand/axo';
-import type { ReactNode } from 'react';
-import { ArrowUpRight, Sparkles, type LucideIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Pattern } from '@/components/brand/pattern';
-import { StudyIcon, type StudyIconName } from '@/components/brand/study-icon';
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { ArrowLeft, type LucideIcon } from "lucide-react";
+import { Axo } from "@/components/brand/axo";
+import { Pattern } from "@/components/brand/pattern";
+import { studyIcons, type StudyIconName } from "@/components/brand/study-icon";
+import { cn } from "@/lib/utils";
 
-type WorkspaceHeaderProps = {
-  mascot?: boolean;
-  eyebrow?: string;
+type BackLink = { href: string; label: string };
+type HeaderProps = {
   title: ReactNode;
   description?: ReactNode;
-  symbol?: StudyIconName;
-  divider?: 'announcement' | 'practical';
+  symbol?: StudyIconName | LucideIcon;
+  mascot?: boolean | "celebrate" | "flashcards";
+  divider?: "announcement" | "practical";
+  tone?: "ink" | "lilac";
   action?: ReactNode;
-  tone?: 'violet' | 'lime' | 'paper' | 'ink';
+  compactActions?: boolean;
+  back?: BackLink;
   className?: string;
 };
 
-export function WorkspaceHeader({
-  mascot,
-  eyebrow = 'Your study studio',
-  title,
-  description,
-  symbol,
-  divider,
-  action,
-  tone = 'violet',
-  className,
-}: WorkspaceHeaderProps) {
+export function WorkspaceBack({ href, label }: BackLink) {
   return (
-    <header className={cn('workspace-header', className)} data-tone={tone}>
-      <div className="flex min-w-0 flex-1 flex-wrap items-end justify-between gap-5 p-6 sm:p-8">
-        <div className="min-w-0 flex-[1_1_17rem]">
-          <div className="studio-eyebrow flex items-center gap-3">
-            {mascot && <Axo pose="thinking" size="sm" />}
-            {symbol && !mascot && <StudyIcon name={symbol} className="size-6 shrink-0" />}
-            {eyebrow}
-          </div>
-          <h1 className="mt-4 text-balance font-display text-[clamp(1.75rem,3vw,2rem)] font-bold leading-[1.19] tracking-[-.03em]">
-            {title}
-          </h1>
-          {description && <p className="mt-3 max-w-xl text-pretty leading-6">{description}</p>}
-        </div>
-        {action && <div className="flex max-w-full flex-wrap items-center gap-2">{action}</div>}
-      </div>
-      {divider && <Pattern purpose={divider} className="workspace-divider" />}
-    </header>
+    <Link href={href} className="workspace-back">
+      <ArrowLeft size={17} aria-hidden="true" />
+      {label}
+    </Link>
   );
 }
 
-export function WorkspaceSectionTitle({ title, description, children }: { title: ReactNode; description?: ReactNode; children?: ReactNode }) {
-  return <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>{description && <p className="mt-1 text-xs leading-6 text-muted-foreground">{description}</p>}</div>{children}</div>;
+// Keep labels, actions and Axo on solid colour. Only the separate edge may carry artwork.
+export function WorkspaceHeader({
+  title,
+  description,
+  symbol = "library",
+  mascot,
+  tone = "lilac",
+  action,
+  compactActions,
+  back,
+  divider,
+  className,
+}: HeaderProps) {
+  const Icon = typeof symbol === "string" ? studyIcons[symbol] : symbol;
+  return (
+    <div className={cn("workspace-heading", className)}>
+      {back && <WorkspaceBack {...back} />}
+      <header
+        className="workspace-header"
+        data-tone={tone}
+        data-compact-actions={compactActions || undefined}
+      >
+        <div className="workspace-header-content">
+          <span className="workspace-symbol" aria-hidden="true">
+            <Icon size={26} strokeWidth={1.8} />
+          </span>
+          <h1>{title}</h1>
+          {description && <p>{description}</p>}
+          {action && <div className="workspace-actions">{action}</div>}
+          {mascot && (
+            <div className="workspace-mascot" aria-hidden="true">
+              <Axo
+                pose={mascot === true ? "thinking" : mascot}
+                size="md"
+                alt=""
+              />
+            </div>
+          )}
+        </div>
+        {divider && (
+          <Pattern
+            purpose={divider}
+            className="workspace-divider"
+            scale={128}
+          />
+        )}
+      </header>
+    </div>
+  );
 }
 
-export function WorkspaceEmpty({ title, description, icon: Icon = Sparkles, children }: { title: string; description: string; icon?: LucideIcon; children?: ReactNode }) {
-  return <div className="workspace-empty"><div className="workspace-empty-icon" aria-hidden="true"><Icon className="size-7" /><ArrowUpRight className="absolute -right-2 -top-2 size-6 rounded-full bg-highlight p-1 text-foreground" /></div><h2 className="mt-5 font-display text-3xl font-bold">{title}</h2><p className="mx-auto mt-3 max-w-sm text-sm leading-7 text-muted-foreground">{description}</p>{children && <div className="mt-5 flex flex-wrap justify-center gap-3">{children}</div>}</div>;
+export function WorkspaceSectionTitle({
+  title,
+  description,
+  children,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="font-display text-lg font-semibold tracking-tight">
+          {title}
+        </h2>
+        {description && (
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            {description}
+          </p>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function WorkspaceEmpty({
+  title,
+  description,
+  icon: Icon = studyIcons.library,
+  children,
+}: {
+  title: string;
+  description: string;
+  icon?: LucideIcon;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="workspace-empty">
+      <div className="workspace-symbol" aria-hidden="true">
+        <Icon size={26} strokeWidth={1.8} />
+      </div>
+      <h2 className="mt-4 text-xl">{title}</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+        {description}
+      </p>
+      {children && (
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          {children}
+        </div>
+      )}
+    </div>
+  );
 }

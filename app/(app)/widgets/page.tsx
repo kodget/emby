@@ -1,7 +1,9 @@
 "use client";
+import { PanelsTopLeft } from "lucide-react";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Copy, ArrowUpRight, RefreshCw } from "lucide-react";
+import { Copy, ArrowUpRight, RefreshCw } from "lucide-react";
 import { useContentSessionKey } from "@/store/hooks";
 import {
   previewWidget,
@@ -102,17 +104,10 @@ function WidgetSetup() {
   const view = preview ? widgetView(preview) : null;
   const url = code ? location.origin + "/w/" + code : "";
   return (
-    <main className="mx-auto max-w-4xl px-4 pb-16 pt-5 sm:px-8">
-      <Link
-        href="/settings"
-        className="inline-flex min-h-11 items-center text-sm font-semibold text-primary"
-      >
-        <ChevronLeft size={16} />
-        Settings
-      </Link>
-      <h1 className="mb-6 font-display text-3xl font-bold">
-        Home screen widget
-      </h1>
+    <div className="workspace-page space-y-5">
+      <WorkspaceHeader symbol={PanelsTopLeft} title="Home screen widget"
+        back={{href:"/settings",label:"Back to settings"}}
+        description="Choose which study details appear on your phone." />
       <div className="grid items-start gap-5 md:grid-cols-2">
         <div className="space-y-4">
           {view && (
@@ -270,6 +265,6 @@ function WidgetSetup() {
           </p>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

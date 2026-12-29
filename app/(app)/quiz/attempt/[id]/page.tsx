@@ -178,12 +178,12 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Top Nav */}
-      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b px-4 py-3">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b py-2">
+        <div className="workspace-width flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="md:hidden"><Menu className="w-4 h-4" /></Button>
+                <Button variant="outline" size="icon" aria-label="Question navigator" className="lg:hidden"><Menu className="w-4 h-4" /></Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-80">
                 <SheetHeader><SheetTitle>Question Navigator</SheetTitle></SheetHeader>
@@ -193,7 +193,7 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
               </SheetContent>
             </Sheet>
             <div>
-              <h1 className="font-semibold text-sm">{currentAttempt.subject_name || "Quiz"}</h1>
+              <h1 className="font-semibold text-sm wrap-anywhere">{currentAttempt.subject_name || "Quiz"}</h1>
               <p className="text-xs text-muted-foreground capitalize">{currentAttempt.exam_type} exam</p>
             </div>
           </div>
@@ -220,7 +220,7 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
             </AlertDialog>
           </div>
         </div>
-        {scope && <p className="mx-auto mt-2 max-w-6xl text-xs leading-5 text-muted-foreground wrap-anywhere">{scope}</p>}
+        {scope && <p className="workspace-width mt-2 text-xs leading-5 text-muted-foreground wrap-anywhere">{scope}</p>}
       </header>
       {error && <p role="alert" className="mx-auto max-w-3xl p-3 text-destructive">{error} Your last change was not saved. Select your answer again or retry submission.
         {Object.keys(drafts.current).length > 0 && <button className="ml-2 underline" onClick={() => void flushTheory()}>Retry saving written answers</button>}
@@ -228,7 +228,7 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
       {saving && <p role="status" className="text-center p-2">Saving answer…</p>}
 
       {/* Main Content */}
-      <div className="flex-1 max-w-6xl mx-auto w-full px-4 py-6 grid grid-cols-1 md:grid-cols-[1fr_280px] gap-6">
+      <div className="workspace-width flex-1 py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-6">
         {/* Question Area */}
         <Card className="h-fit">
           <CardContent className="pt-6 pb-8 px-6">
@@ -277,7 +277,7 @@ export default function ExamInterfacePage({ params }: ExamInterfacePageProps) {
         </Card>
 
         {/* Navigator Sidebar (desktop) */}
-        <div className="hidden md:block space-y-4">
+        <div className="hidden lg:block space-y-4">
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm">Questions</CardTitle>

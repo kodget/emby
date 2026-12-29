@@ -1,13 +1,14 @@
 "use client";
 
-import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
+import { AxoLoader } from "@/components/brand/axo";
+import { ChartNoAxesCombined } from "lucide-react";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi, classApi } from "@/lib/api";
 import { UserProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
-import { isClassHead } from "@/lib/guards";
-import { TrendingUp, Award, Clock, Target, ArrowLeft } from "lucide-react";
+import { Award, Target } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 
 type ClassMember = {
@@ -83,12 +84,7 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <AuthGuard>
-        <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 flex items-center justify-center">
-          <div className="text-center">
-            <div className="w-16 h-16 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading analytics...</p>
-          </div>
-        </div>
+        <AxoLoader label="Loading class analytics…" />
       </AuthGuard>
     );
   }
@@ -96,12 +92,12 @@ export default function AnalyticsPage() {
   if (!analytics) {
     return (
       <AuthGuard>
-        <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 flex items-center justify-center">
+        <div className="workspace-page flex justify-center py-12">
           <div className="text-center">
-            <p className="text-gray-600">Could not load class analytics. Please try again.</p>
+            <p className="text-muted-foreground">Could not load class analytics. Please try again.</p>
             <button
               onClick={loadData}
-              className="mt-4 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+              className="mt-4 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
             >
               Retry
             </button>
@@ -113,51 +109,49 @@ export default function AnalyticsPage() {
 
   return (
     <AuthGuard>
-      <div className="min-h-screen py-6 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto">
+      <div className="workspace-page">
+        <div>
           {/* Header */}
-          <WorkspaceHeader className="mb-6" tone="lime" eyebrow="See how your class is growing" title="Class Analytics" description={profile?.set_name || "Participation and progress, brought together."} />
+          <WorkspaceHeader className="mb-5" symbol={ChartNoAxesCombined} title="Class analytics" description={profile?.set_name || "See who has been studying and how often."} />
 
           {/* Key Metrics */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          <div className="grid sm:grid-cols-3 gap-4 mb-5">
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                  <studyIcons.class className="w-6 h-6 text-purple-600" />
+                <div className="w-12 h-12 bg-secondary rounded-lg flex items-center justify-center">
+                  <studyIcons.class className="w-6 h-6 text-primary" />
                 </div>
               </div>
-              <div className="text-3xl font-bold text-gray-900 mb-1">{analytics.totalMembers}</div>
-              <div className="text-sm text-gray-600">Total Members</div>
+              <div className="text-3xl font-bold text-foreground mb-1">{analytics.totalMembers}</div>
+              <div className="text-sm text-muted-foreground">Total Members</div>
             </div>
 
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <Award className="w-6 h-6 text-blue-600" />
+                <div className="w-12 h-12 bg-lilac rounded-lg flex items-center justify-center">
+                  <Award className="w-6 h-6 text-primary" />
                 </div>
-                <span className="text-sm text-blue-600 font-semibold">Avg</span>
               </div>
-              <div className="text-3xl font-bold text-gray-900 mb-1">{analytics.avgPoints}</div>
-              <div className="text-sm text-gray-600">Average Points</div>
+              <div className="text-3xl font-bold text-foreground mb-1">{analytics.avgPoints}</div>
+              <div className="text-sm text-muted-foreground">Average Points</div>
             </div>
 
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                  <Target className="w-6 h-6 text-orange-600" />
+                <div className="w-12 h-12 bg-highlight rounded-lg flex items-center justify-center">
+                  <Target className="w-6 h-6 text-foreground" />
                 </div>
-                <span className="text-sm text-orange-600 font-semibold">Avg</span>
               </div>
-              <div className="text-3xl font-bold text-gray-900 mb-1">{analytics.avgStreak} days</div>
-              <div className="text-sm text-gray-600">Average Streak</div>
+              <div className="text-3xl font-bold text-foreground mb-1">{analytics.avgStreak} days</div>
+              <div className="text-sm text-muted-foreground">Average Streak</div>
             </div>
           </div>
 
           {/* Top Performers */}
           <div className="rounded-2xl border border-border bg-card p-5">
-            <h3 className="text-xl font-bold text-gray-900 mb-6">Top members by points</h3>
+            <h3 className="text-xl font-bold text-foreground mb-6">Top members by points</h3>
             {analytics.topPerformers.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">No member data available yet.</p>
+              <p className="text-muted-foreground text-center py-8">No member data available yet.</p>
             ) : (
               <div className="space-y-4">
                 {analytics.topPerformers.map((performer, index) => (
@@ -174,10 +168,10 @@ export default function AnalyticsPage() {
                       {performer.rank}
                     </div>
                     <div className="flex-1">
-                      <div className="font-semibold text-gray-900">{performer.name}</div>
-                      <div className="text-sm text-gray-600">{performer.points} points</div>
+                      <div className="font-semibold text-foreground">{performer.name}</div>
+                      <div className="text-sm text-muted-foreground">{performer.points} points</div>
                     </div>
-                    <Award className="w-5 h-5 text-purple-600" />
+                    <Award className="w-5 h-5 text-primary" />
                   </div>
                 ))}
               </div>

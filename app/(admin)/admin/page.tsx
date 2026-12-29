@@ -1,11 +1,13 @@
 "use client";
 
+import { LayoutDashboard } from "lucide-react";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { adminApi } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { CreditCard } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
-import { 
+import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   LineChart, Line
 } from "recharts";
@@ -67,39 +69,40 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
-          <p className="text-gray-500 mt-1">Welcome back. Here is what's happening with the platform.</p>
-        </div>
-        <select 
-          className="h-10 w-[160px] rounded-md border border-input bg-white px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
-          value={timeRange}
-          onChange={(e) => setTimeRange(e.target.value)}
-        >
-          <option value="7d">Last 7 Days</option>
-          <option value="30d">Last 30 Days</option>
-          <option value="90d">Last 3 Months</option>
-          <option value="all">All Time</option>
-        </select>
-      </div>
+    <div className="space-y-5">
+      <WorkspaceHeader
+        symbol={LayoutDashboard}
+        title="Dashboard Overview"
+        description="See how many students are studying and how much they use Emby."
+        action={
+          <select aria-label="Reporting period"
+            className="h-10 w-[160px] rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            value={timeRange}
+            onChange={(e) => setTimeRange(e.target.value)}
+          >
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="90d">Last 3 Months</option>
+            <option value="all">All Time</option>
+          </select>
+        }
+      />
 
       {/* Top Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {statCards.map((stat, i) => (
-          <Card key={i} className="border-none shadow-sm hover:shadow-md transition-shadow">
+          <Card key={i} className="border-border shadow-none hover:shadow-md transition-shadow">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">{stat.title}</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-1">{stat.value}</p>
+                  <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
+                  <p className="text-3xl font-bold text-foreground mt-1">{stat.value}</p>
                 </div>
                 <div className="h-12 w-12 bg-primary/10 rounded-full flex items-center justify-center text-primary">
                   <stat.icon className="h-6 w-6" />
                 </div>
               </div>
-              <div className="mt-4 text-sm text-gray-500">
+              <div className="mt-4 text-sm text-muted-foreground">
                 {stat.desc}
               </div>
             </CardContent>
@@ -109,7 +112,7 @@ export default function AdminDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Revenue Chart */}
-        <Card className="border-none shadow-sm">
+        <Card className="border-border shadow-none">
           <CardHeader>
             <CardTitle>Revenue Trends</CardTitle>
             <CardDescription>Monthly subscription revenue over time.</CardDescription>
@@ -120,16 +123,16 @@ export default function AdminDashboard() {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#6b7280' }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6b7280' }} />
-                <RechartsTooltip 
+                <RechartsTooltip
                   contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="value" 
-                  stroke="var(--color-primary)" 
+                <Line
+                  type="monotone"
+                  dataKey="value"
+                  stroke="var(--color-primary)"
                   strokeWidth={3}
                   dot={{ r: 4, strokeWidth: 2 }}
-                  activeDot={{ r: 6 }} 
+                  activeDot={{ r: 6 }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -137,7 +140,7 @@ export default function AdminDashboard() {
         </Card>
 
         {/* User Growth Chart */}
-        <Card className="border-none shadow-sm">
+        <Card className="border-border shadow-none">
           <CardHeader>
             <CardTitle>User Growth</CardTitle>
             <CardDescription>New registrations over the past month.</CardDescription>
@@ -148,7 +151,7 @@ export default function AdminDashboard() {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#6b7280' }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6b7280' }} />
-                <RechartsTooltip 
+                <RechartsTooltip
                   cursor={{ fill: '#f3f4f6' }}
                   contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />

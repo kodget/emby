@@ -3,7 +3,8 @@
 import {AxoScope} from "@/components/axo/medical";
 import Link from "next/link";
 import { rememberDocument } from "@/lib/continue-reading";
-import { studyIcons } from "@/components/brand/study-icon";
+import { AxoLoader } from "@/components/brand/axo";
+import { WorkspaceBack } from "@/components/ui/workspace-header";
 import { useReaderAxo } from "@/components/axo/host";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from 'next/navigation';
@@ -12,8 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  Eye,
-  Loader2,
+  ArrowLeft,
   X,
   ZoomIn,
   ZoomOut,
@@ -234,29 +234,27 @@ export function DeckReader({
   };
 
   if (loading && !processing) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-gray-100">
-        <div className="text-center">
-          <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin" />
-          <p className="text-gray-600">Loading deck...</p>
-        </div>
-      </div>
-    );
+    return <AxoLoader label="Opening your document…" />;
   }
 
   if (processing) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-100">
-        <div role="status" className="rounded-lg bg-white p-8 text-center shadow-lg">
-          <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-blue-600" />
+      <div className="workspace-page flex min-h-[55dvh] items-center justify-center">
+        <div role="status" className="card-3d w-full max-w-md p-5 text-center">
+          <progress
+            aria-label="Document preparation"
+            className="mb-4 h-1.5 w-full accent-primary"
+            max={deck?.processing_progress?.total || 1}
+            value={deck?.processing_progress?.total ? deck.processing_progress.completed : undefined}
+          />
           <h3 className="mb-2 text-lg font-semibold">{deck?.next_attempt_at ? 'Retry scheduled' : 'Preparing your document'}</h3>
-          <p className="text-gray-600">
+          <p className="text-muted-foreground">
             {deck?.next_attempt_at ? `Your original is saved. Processing will retry automatically (attempt ${deck.processing_attempts || 1} of 4).`
               : deck?.processing_progress?.total ? `${deck.processing_progress.phase === 'storing_pages' ? 'Saving' : 'Rendering'} pages ${deck.processing_progress.completed} of ${deck.processing_progress.total}`
               : 'Your original is saved. Waiting for readable pages…'}
           </p>
           {deck && (
-            <p className="mt-4 text-sm text-gray-500">
+            <p className="mt-4 text-sm text-muted-foreground">
               File size: {(deck.file_size / 1024 / 1024).toFixed(2)} MB
             </p>
           )}
@@ -267,20 +265,20 @@ export function DeckReader({
 
   if (error) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-100">
-        <div role="alert" className="rounded-lg bg-white p-8 text-center shadow-lg">
-          <X className="mx-auto mb-4 h-8 w-8 text-red-600" />
-          <h3 className="mb-2 text-lg font-semibold text-red-600">Error</h3>
-          <p className="text-gray-600">{error}</p>
-          {deck?.processing_status === 'failed' && deck.can_prepare_ai ? <button className="mt-4 min-h-11 underline" onClick={async () => {
+      <div className="workspace-page flex min-h-[55dvh] items-center justify-center">
+        <div role="alert" className="card-3d w-full max-w-md p-5 text-center">
+          <X className="mx-auto mb-4 h-8 w-8 text-destructive" />
+          <h3 className="mb-2 text-lg font-semibold text-destructive">Couldn’t open this document</h3>
+          <p className="text-muted-foreground">{error}</p>
+          {deck?.processing_status === 'failed' && deck.can_prepare_ai ? <button className="workspace-action mt-4" onClick={async () => {
             try {
               await api.post(`/api/decks/${deckId}/retry-processing/`);
               if (!accessRevoked.current) setAttempt(value => value + 1);
             } catch { if (!accessRevoked.current) setError('Could not queue processing. Please try again.'); }
-          }}>Retry processing</button> : <button className="mt-4 min-h-11 underline" onClick={() => setAttempt(value => value + 1)}>Try again</button>}
-          <a className="m-4 underline" href="/decks">Back to documents</a>
+          }}>Retry processing</button> : <button className="workspace-action mt-4" onClick={() => setAttempt(value => value + 1)}>Try again</button>}
+          <div><WorkspaceBack href="/decks" label="Back to documents" /></div>
           {deck?.processing_error && (
-            <p className="mt-2 text-sm text-gray-500">
+            <p className="mt-2 text-sm text-muted-foreground">
               {deck.processing_error}
             </p>
           )}
@@ -291,17 +289,17 @@ export function DeckReader({
 
   if (!deck || pages.length === 0) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-100">
-        <div role="status" className="text-center text-gray-600"><p>No pages available yet.</p>
-          <button className="m-4 underline" onClick={() => setAttempt(value => value + 1)}>Try again</button>
-          <a className="m-4 underline" href="/decks">Back to documents</a>
+      <div className="workspace-page flex min-h-[55dvh] items-center justify-center">
+        <div role="status" className="text-center text-muted-foreground"><p>No pages available yet.</p>
+          <button className="workspace-action mt-4" onClick={() => setAttempt(value => value + 1)}>Try again</button>
+          <div><WorkspaceBack href="/decks" label="Back to documents" /></div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn("flex min-h-0 flex-col bg-gray-900",focused ? "fixed inset-0 z-[75] h-dvh" : "h-[calc(100dvh-9rem)] lg:h-[calc(100dvh-4rem)]")} onKeyDown={event=>{
+    <div className={cn("flex min-h-0 flex-col bg-foreground",focused ? "fixed inset-0 z-[75] h-dvh" : "h-[calc(100dvh-9rem)] lg:h-[calc(100dvh-4rem)]")} onKeyDown={event=>{
       if(event.key==="Escape"){if(chatOpen)setChatOpen(false);else setFocused(false)}
     }}>
       {reading.unavailableSave && <UnavailableReadingSave checkpoint={reading.unavailableSave}
@@ -314,7 +312,7 @@ export function DeckReader({
       <div hidden={focused} className="max-h-[30dvh] overflow-y-auto"><DeckQuestionBank key={deckId} deckId={deckId} onLinked={setPracticeSlide} /></div>
       {!focused && deck.text_extraction?.status !== "complete" && <div role="status" aria-label="Document text status" className="bg-amber-950 p-3 text-sm text-amber-100">
         {['pending', 'running'].includes(deck.ai_index?.status ?? '')
-          ? "Ready to read. AI is preparing the document in the background; you can already ask about the page on screen."
+          ? "Ready to read. You can ask Axo about this page while the rest of the document loads."
           : deck.text_extraction?.missing_pages?.length
           ? `Text could not be fully read on pages ${deck.text_extraction.missing_pages.join(", ")}.`
           : "Document text has not been fully checked yet."} The original pages are still available to read.
@@ -328,20 +326,23 @@ export function DeckReader({
         This page could not be displayed. <button className="underline" onClick={() => setAttempt(value => value + 1)}>Try again</button>
       </div>}
       {/* Header */}
-      <div className="border-b border-gray-700 bg-gray-800 px-2 py-1 sm:px-4 sm:py-3">
+      <div className="border-b border-border bg-card px-2 py-1 sm:px-5">
         <div className="flex items-center justify-between">
           <div className={cn("min-w-0 flex-1 items-center gap-3",focused?"hidden":"flex")}>
-            <studyIcons.slides className="hidden sm:block size-6 text-lilac" />
+            <Link className="workspace-back min-w-11 justify-center" href="/decks" aria-label="Back to documents">
+              <ArrowLeft className="size-4" />
+              <span className="hidden sm:inline">Back</span>
+            </Link>
             <div className="min-w-0">
-              <h1 className="truncate sm:text-lg font-semibold text-white">{deck.title || title}</h1>
-              <p className="text-sm text-gray-400">
+              <h1 className="truncate text-sm font-semibold text-foreground">{deck.title || title}</h1>
+              <p className="text-xs text-muted-foreground">
                 {deck.file_type.toUpperCase()} • {pages.length} pages
               </p>
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <button className="p-2 text-white" aria-label={focused?"Restore document":"Maximise document"} onClick={()=>setFocused(!focused)}>{focused?<Minimize2/>:<Maximize2/>}</button>
-            <div className="hidden sm:block text-sm text-gray-400">
+            <button className="grid size-11 place-items-center rounded-full hover:bg-secondary" aria-pressed={focused} aria-label={focused?"Restore document":"Maximise document"} onClick={()=>setFocused(!focused)}>{focused?<Minimize2/>:<Maximize2/>}</button>
+            <div className="hidden sm:block text-xs text-muted-foreground">
               Page {currentPage} of {pages.length}
             </div>
           </div>
@@ -351,7 +352,7 @@ export function DeckReader({
       {/* Viewer */}
       <div className="relative flex flex-1 overflow-hidden">
         {/* Main image area */}
-        <div className="flex-1 flex items-center justify-center overflow-auto bg-gray-900">
+        <div className="flex-1 flex items-center justify-center overflow-auto bg-foreground">
           {currentPageData && (
             <div
               ref={containerRef}
@@ -379,7 +380,7 @@ export function DeckReader({
           )}
         </div>
         {chatOpen && (
-          <aside className="absolute inset-0 z-10 bg-gray-900 lg:relative lg:w-[390px] lg:shrink-0">
+          <aside className="absolute inset-0 z-10 bg-foreground lg:relative lg:w-[390px] lg:shrink-0">
             <button className="absolute right-1 top-1 z-10 grid size-11 place-items-center rounded-full bg-gray-800 text-white" aria-label="Close document AI chat" onClick={()=>setChatOpen(false)}><X size={18}/></button>
             <AxoScope deck label="Document"><DeckAiChat key={deckId} deckId={deckId} title={deck.title || title} pageNumber={currentPage} /></AxoScope>
           </aside>
@@ -387,20 +388,20 @@ export function DeckReader({
       </div>
 
       {/* Toolbar */}
-      <div className={cn("border-t border-gray-700 bg-gray-800 px-2 py-1 sm:px-4 sm:py-3",chatOpen&&"hidden lg:block")}>
+      <div className={cn("border-t border-border bg-card px-2 py-1 sm:px-5",chatOpen&&"hidden lg:block")}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Navigation */}
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={handlePrevious}
               disabled={currentPage === 1}
-              className="rounded p-2 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
               title="Previous page"
             >
-              <ChevronLeft className="h-5 w-5 text-white" />
+              <ChevronLeft className="h-5 w-5 text-foreground" />
             </button>
 
-            <div className="px-3 py-1 text-sm text-gray-300">
+            <div className="px-1 text-sm text-muted-foreground">
               <input
                 aria-label="Page number"
                 type="number"
@@ -414,32 +415,32 @@ export function DeckReader({
                   );
                   reading.changePage(page);
                 }}
-                className="w-12 rounded bg-gray-700 px-2 py-1 text-center text-white"
+                className="min-h-11 w-12 rounded-xl border bg-background px-2 py-1 text-center text-foreground"
               />
               <span className="ml-1">/ {pages.length}</span>
             </div>
 
             {currentPage===pages.length && practiceSlide ? (
-              <Link href={"/quiz?slide="+encodeURIComponent(practiceSlide)} className="inline-flex min-h-11 items-center rounded-full bg-primary px-3 text-sm font-bold text-white" aria-label="Practise this document">Practise</Link>
+              <Link href={"/quiz?slide="+encodeURIComponent(practiceSlide)} className="workspace-action" aria-label="Practise this document">Practise</Link>
             ) : <button
               onClick={handleNext}
               disabled={currentPage === pages.length}
-              className="rounded p-2 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
               title="Next page"
             >
-              <ChevronRight className="h-5 w-5 text-white" />
+              <ChevronRight className="h-5 w-5 text-foreground" />
             </button>}
           </div>
 
           {/* View controls */}
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => setViewMode("fit")}
               className={cn(
-                "rounded px-3 py-2 text-sm font-medium",
+                "min-h-11 rounded-xl px-3 py-2 text-sm font-medium",
                 viewMode === "fit"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-700 text-gray-300 hover:bg-gray-600",
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-foreground hover:bg-secondary",
               )}
               title="Fit to window"
             >
@@ -449,10 +450,10 @@ export function DeckReader({
             <button
               onClick={() => setViewMode("fill")}
               className={cn(
-                "rounded px-3 py-2 text-sm font-medium",
+                "min-h-11 rounded-xl px-3 py-2 text-sm font-medium",
                 viewMode === "fill"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-700 text-gray-300 hover:bg-gray-600",
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-foreground hover:bg-secondary",
               )}
               title="Fill window"
             >
@@ -462,10 +463,10 @@ export function DeckReader({
             <button
               onClick={() => setViewMode("100")}
               className={cn(
-                "rounded px-3 py-2 text-sm font-medium",
+                "min-h-11 rounded-xl px-3 py-2 text-sm font-medium",
                 viewMode === "100"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-700 text-gray-300 hover:bg-gray-600",
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-foreground hover:bg-secondary",
               )}
               title="100% zoom"
             >
@@ -474,44 +475,44 @@ export function DeckReader({
 
             {viewMode === "100" && (
               <>
-                <div className="w-px h-6 bg-gray-600" />
+                <div className="w-px h-6 bg-border" />
 
                 <button
                   onClick={() => handleZoom(-10)}
-                  className="rounded p-2 hover:bg-gray-700"
+                  className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-secondary"
                   title="Zoom out"
                 >
-                  <ZoomOut className="h-5 w-5 text-white" />
+                  <ZoomOut className="h-5 w-5 text-foreground" />
                 </button>
 
-                <span className="px-2 text-sm text-gray-300 w-12 text-center">
+                <span className="px-2 text-sm text-muted-foreground w-12 text-center">
                   {zoom}%
                 </span>
 
                 <button
                   onClick={() => handleZoom(10)}
-                  className="rounded p-2 hover:bg-gray-700"
+                  className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-secondary"
                   title="Zoom in"
                 >
-                  <ZoomIn className="h-5 w-5 text-white" />
+                  <ZoomIn className="h-5 w-5 text-foreground" />
                 </button>
               </>
             )}
 
-            <div className="w-px h-6 bg-gray-600" />
+            <div className="w-px h-6 bg-border" />
 
             <button
               onClick={handleDownload}
               disabled={downloading}
-              className="rounded p-2 hover:bg-gray-700"
+              className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-secondary"
               title="Download page"
             >
-              <Download className="h-5 w-5 text-white" />
+              <Download className="h-5 w-5 text-foreground" />
             </button>
           </div>
 
           {/* File info */}
-          <div className="hidden sm:block text-sm text-gray-400">
+          <div className="hidden sm:block text-xs text-muted-foreground">
             {currentPageData && (
               <span>
                 {currentPageData.width} × {currentPageData.height}px

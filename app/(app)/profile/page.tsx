@@ -1,6 +1,7 @@
 "use client";
 
-import { Pattern } from "@/components/brand/pattern";
+import { UserRound } from "lucide-react";
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { usePreferences } from "@/components/student/preferences";
 import Link from "next/link";
 import { studyFields, stages } from "@/lib/study-path";
@@ -11,16 +12,7 @@ import { UserProfile, UserStats, GamificationProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import { updateUserProfile } from "@/store/user-slice";
-import {
-  Mail,
-  Award,
-  Edit2,
-  Check,
-  X,
-  Loader2,
-  Crown,
-  Shield,
-} from "lucide-react";
+import { Mail, Edit2, Check, X, Loader2, Crown, Shield } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 import { FeatureIcon } from "@/components/brand/feature-icon";
 import { StatTile } from "@/components/ui/surface";
@@ -300,26 +292,17 @@ export default function ProfilePage() {
 
   return (
     <AuthGuard>
-      <div className="min-h-screen py-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <Card className="relative overflow-hidden rounded-3xl pt-0">
-            <div className="relative h-24 bg-primary sm:h-32">
-              <Pattern
-                purpose="cover"
-                className="absolute inset-0 opacity-45"
-              />
-              <Link
-                href="/settings"
-                className="absolute right-4 top-4 inline-flex min-h-11 items-center rounded-full bg-card px-4 text-sm font-semibold hover:bg-highlight"
-              >
-                Settings
-              </Link>
-            </div>
-            <CardContent className="relative -mt-16">
+      <div className="workspace-page">
+        <div className="space-y-5">
+          <WorkspaceHeader symbol={UserRound} title="Profile"
+            description="Update your details and choose what classmates can see."
+            action={<Link href="/settings" className="workspace-action" data-secondary>Settings</Link>} />
+          <Card className="relative overflow-hidden">
+            <CardContent>
               <div className="flex flex-col items-start gap-4 sm:flex-row sm:gap-6">
                 {/* Profile Image */}
                 <div className="relative">
-                  <Avatar className="size-24 ring-4 ring-card sm:size-32">
+                  <Avatar className="size-20 ring-4 ring-lilac sm:size-28">
                     <AvatarImage
                       src={profile.photo_url || undefined}
                       alt={profile.full_name}
@@ -395,9 +378,9 @@ export default function ProfilePage() {
                   ) : (
                     <>
                       <div className="flex items-center gap-3 flex-wrap">
-                        <h1 className="font-display text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">
+                        <h2 className="text-xl font-bold wrap-anywhere sm:text-2xl">
                           {profile.full_name}
-                        </h1>
+                        </h2>
                         <Badge className={subscriptionBadge.color}>
                           {subscriptionBadge.icon && (
                             <subscriptionBadge.icon className="w-3 h-3 mr-1" />
@@ -417,14 +400,14 @@ export default function ProfilePage() {
                         {profile.email_verified ? (
                           <Badge
                             variant="outline"
-                            className="text-green-600 border-green-600"
+                            className="text-green-800 border-green-700"
                           >
                             Verified
                           </Badge>
                         ) : (
                           <Badge
                             variant="outline"
-                            className="text-yellow-600 border-yellow-600"
+                            className="text-amber-800 border-amber-700"
                           >
                             Unverified
                           </Badge>

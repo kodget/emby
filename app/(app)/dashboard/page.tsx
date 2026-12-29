@@ -105,7 +105,7 @@ function StudyHome() {
         {showBanner && <EmailVerificationBanner />}
       </Suspense>
 
-      <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-5 sm:px-6 lg:py-8">
+      <div className="workspace-page space-y-5">
         <DashboardHeader snapshot={snapshot} loading={loading} />
 
         <Suspense fallback={<SurfaceSkeleton lines={2} />}>

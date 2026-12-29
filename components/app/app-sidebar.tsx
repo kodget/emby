@@ -35,7 +35,7 @@ type NavItem = {
 const STUDY: NavItem[] = [
   { label: "Home", href: "/dashboard", match: /^\/dashboard$/ },
   { label: "Learn", href: "/courses", match: /^\/(courses|read)/ },
-  { label: "Practice", href: "/quiz", match: /^\/quiz/ },
+  { label: "Practice", href: "/quiz", match: /^\/(quiz|session)/ },
   { label: "Community", href: "/community", match: /^\/community/ },
   { label: "Flashcards", href: "/flashcards", match: /^\/flashcards/ },
   { label: "Brain Battle", href: "/battles", match: /^\/(battles|brainstorming)/ },
@@ -45,15 +45,15 @@ const STUDY: NavItem[] = [
 const TOOLS: NavItem[] = [
   { label: "My class", href: "/class", match: /^\/class(?:$|\/announcements|\/roster|\/exams)/ },
   { label: "Analytics", href: "/analytics", match: /^\/analytics/ },
-  { label: "Study Plan", href: "/study-plan", match: /^\/study-plan/ },
+  { label: "Study plan", href: "/study-plan", match: /^\/study-plan/ },
   { label: "Achievements", href: "/achievements", match: /^\/achievements/ },
-  { label: "Profile", href: "/profile", match: /^\/profile$/ },
-  { label: "Settings", href: "/settings", match: /^\/settings$/ },
+  { label: "Profile", href: "/profile", match: /^\/(profile(?:\/|$)|study-path$)/ },
+  { label: "Settings", href: "/settings", match: /^\/(settings|widgets)$/ },
   { label: "Premium", href: "/premium", match: /^\/premium$/ },
 ];
 
 const CLASS_ITEM: NavItem = {
-  label: "Class Management",
+  label: "Manage class",
   href: "/class/curriculum",
   match: /^\/class\/(curriculum|analytics)/,
 };

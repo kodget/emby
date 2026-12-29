@@ -63,9 +63,8 @@ export function StudyTool({ href, children }: { href: Destination; children: Rea
   if (!hydrated) return null;
   if (!tools.some((t) => t.href === href))
     return (
-      <div className="mx-auto max-w-2xl space-y-4 px-4 py-8">
+      <div className="workspace-page space-y-5">
         <WorkspaceHeader
-          tone="paper"
           title="Check your study stage"
           description="This tool is outside your current study selection. Update your stage or posting status if it has changed."
         />

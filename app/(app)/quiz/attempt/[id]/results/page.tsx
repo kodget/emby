@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceHeader } from "@/components/ui/workspace-header";
 import { useEffect, useState, use, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -23,7 +24,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 import api from "@/lib/api";
 import { useFeatureAccess } from "@/hooks/use-feature-access";
 import { SessionFooter } from "@/components/session-footer";
@@ -175,8 +175,8 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
 
   if (!result) return <div className="min-h-screen flex flex-col gap-3 items-center justify-center text-muted-foreground"><p role="alert">{statusError || "Results not found"}</p><Button onClick={() => setRefresh(value => value + 1)}>Refresh result</Button></div>;
 
-  if (result.historical_read_only) return <main className="mx-auto max-w-3xl space-y-4 p-6">
-    <h1 className="text-2xl font-bold">Historical assessment record</h1>
+  if (result.historical_read_only) return <div className="workspace-page space-y-5">
+    <WorkspaceHeader symbol="written" back={{href:"/quiz/history",label:"Back to assessment history"}} title="Historical assessment record" />
     <p>{result.history_notice}</p>
     {result.recorded_result ? <p>Previously recorded score: {result.recorded_result.overall_percentage}% (unverified).</p>
       : <p>This attempt was never submitted.</p>}
@@ -185,7 +185,7 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
       <p>Response {index + 1}</p><p>{response.text_answer || response.selected_option || "No answer recorded"}</p>
     </div>)}
     <Link href="/quiz">Start a new practice or mock exam</Link>
-  </main>;
+  </div>;
 
   const scope = practiceLabel(result);
   const repeatLink = repeatPracticeLink(result);
@@ -208,17 +208,16 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
   const scoreBg = score >= 70 ? "bg-emerald-50" : score >= 50 ? "bg-amber-50" : "bg-rose-50";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-accent/10">
-      <div className="max-w-4xl mx-auto px-4 py-10 space-y-8">
-        {scope && <section aria-label="Practice selection" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-lilac p-4 text-foreground sm:p-5">
-          <div className="min-w-0 flex-[1_1_16rem]">
-            <p className="studio-eyebrow mb-2 flex items-center gap-2"><studyIcons.quiz className="size-5" />Practice selection</p>
-            <p className="text-sm font-semibold leading-6 wrap-anywhere">{scope}</p>
-          </div>
-          {!isSession && repeatLink && <Button asChild size="sm"><Link href={repeatLink}>
-            <studyIcons.recall className="size-5" />Practise again
-          </Link></Button>}
-        </section>}
+    <div className="workspace-page">
+      <div className="space-y-5">
+        <section aria-label={scope ? "Practice selection" : "Assessment result"}>
+          <WorkspaceHeader symbol="quiz" title="Your results" description={scope}
+            back={isSession ? undefined : {href:"/quiz",label:"Back to practice"}}
+            action={!isSession && repeatLink && <Button asChild size="sm"><Link href={repeatLink}>
+              <studyIcons.recall className="size-5" />Practise again
+            </Link></Button>}
+          />
+        </section>
         {statusError && <p role="alert" className="rounded border border-destructive p-3 text-destructive">{statusError}</p>}
         {result.feedback && <Card><CardHeader><CardTitle>Study guidance from this paper</CardTitle></CardHeader>
           <CardContent className="space-y-4">

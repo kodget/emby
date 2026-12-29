@@ -109,10 +109,10 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
         <button
           id="back-to-flashcards"
           onClick={() => router.push("/flashcards")}
-          className="press flex min-h-11 items-center gap-2 text-sm text-muted-foreground"
+          className="workspace-back"
         >
           <ArrowLeft className="size-4" />
-          Back
+          Back to flashcards
         </button>
         <span className="text-sm text-muted-foreground tabular">
           {currentIndex + 1} / {cards.length}
@@ -156,22 +156,22 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
               {onComplete ? (
                 <button
                   onClick={onComplete}
-                  className="press rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground"
+                  className="press workspace-action"
                 >
                   Next activity
                 </button>
               ) : (
                 <button
                   onClick={() => router.push("/flashcards")}
-                  className="press rounded-full border border-border bg-card px-6 py-3 text-sm"
+                  className="press workspace-action border" data-secondary
                 >
-                  Back to decks
+                  Back to flashcards
                 </button>
               )}
               <button
                 id="restart-session-btn"
                 onClick={loadCards}
-                className="press flex items-center gap-2 rounded-full border border-border bg-card px-6 py-3 text-sm"
+                className="press workspace-action border" data-secondary
               >
                 <RotateCcw className="size-4" />
                 Review again
@@ -193,7 +193,7 @@ export function FlashcardStudy({ subjectId, blockId, subBlockId, topicId, onComp
               <button
                 id="reveal-answer-btn"
                 onClick={() => setIsFlipped(true)}
-                className="press rounded-full bg-primary px-10 py-3.5 font-bold text-white hover:bg-foreground"
+                className="press workspace-action"
               >
                 Reveal answer
               </button>

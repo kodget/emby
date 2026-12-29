@@ -119,33 +119,33 @@ function SessionContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-[calc(100dvh-9rem)] md:min-h-[calc(100dvh-4.5rem)] flex flex-col">
       {/* Dynamic Header */}
       {step < 6 && (
-        <header className="border-b border-border bg-card px-6 py-4 flex items-center justify-between sticky top-0 z-10 shadow-xs">
+        <header className="workspace-width border-b border-border bg-card py-2 flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-4">
             <button
               onClick={exitSession}
-              className="p-2 rounded-xl bg-card hover:bg-muted text-zinc-400 hover:text-foreground transition-colors"
+              className="grid size-11 shrink-0 place-items-center rounded-xl bg-card hover:bg-muted text-primary transition-colors"
               aria-label="Exit Session"
             >
               <X className="size-4" />
             </button>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Active Study Session</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Study session</p>
               <h1 className="text-sm font-semibold text-foreground">
-                {step === 1 && "Step 1: Read New Material"}
-                {step === 2 && "Step 2: Spaced Repetition Review"}
-                {step === 3 && "Step 3: Target Practice"}
-                {step === 4 && "Step 4: Revise Stale Concepts"}
-                {step === 5 && "Step 5: Study Plan Checkoff"}
+                {step === 1 && "Read your slides"}
+                {step === 2 && "Review flashcards"}
+                {step === 3 && "Practise questions"}
+                {step === 4 && "Revisit earlier topics"}
+                {step === 5 && "Update your study plan"}
               </h1>
             </div>
           </div>
           
-          <div className="flex items-center gap-3 w-48 hidden sm:flex">
+          <div className="items-center gap-3 w-48 hidden sm:flex">
             <Progress value={getProgressPercentage()} className="h-1.5 bg-card" />
-            <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
+            <span className="text-[11px] font-semibold text-muted-foreground whitespace-nowrap">
               {getProgressPercentage()}% Complete
             </span>
           </div>
@@ -153,7 +153,7 @@ function SessionContent() {
       )}
 
       {/* Main Container */}
-      <main className="flex-1 flex flex-col items-center justify-center p-6">
+      <div className="workspace-width flex-1 flex flex-col items-center justify-center py-5">
         <AnimatePresence mode="wait">
           
           {/* STEP 1: READ */}
@@ -476,7 +476,7 @@ function SessionContent() {
           )}
 
         </AnimatePresence>
-      </main>
+      </div>
 
       {/* Global Footer Navigation */}
       <SessionFooter 

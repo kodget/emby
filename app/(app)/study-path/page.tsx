@@ -44,13 +44,11 @@ export default function StudySettings() {
   }
   if (!hydrated) return null;
   return (
-    <main className="mx-auto max-w-2xl space-y-5 px-4 py-8">
+    <div className="workspace-page space-y-5">
       <WorkspaceHeader
-        tone="paper"
-        symbol="library"
-        eyebrow="Your profile"
+        symbol="library" back={{href:"/profile", label:"Back to profile"}}
         title="Your study stage"
-        description="Choose the tools you’ll see alongside your courses. Your class membership stays the same."
+        description="Your stage determines which study tools you see. Changing it won’t change your class."
       />
       <fieldset className="rounded-3xl border bg-card p-5 sm:p-7" disabled={busy}>
         <StudyPathForm value={path} onChange={setDraft} />
@@ -64,6 +62,6 @@ export default function StudySettings() {
           {busy ? "Saving…" : "Save study stage"}
         </Button>
       </div>
-    </main>
+    </div>
   );
 }

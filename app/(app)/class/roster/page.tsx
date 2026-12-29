@@ -1,5 +1,6 @@
 "use client";
 
+import { AxoLoader } from "@/components/brand/axo";
 import { WorkspaceHeader, WorkspaceEmpty } from "@/components/ui/workspace-header";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,7 @@ import { authApi, classApi } from "@/lib/api";
 import { UserProfile } from "@/lib/api";
 import AuthGuard from "@/components/auth/auth-guard";
 import { isClassHead } from "@/lib/guards";
-import { Crown, Award, TrendingUp, ArrowLeft } from "lucide-react";
+import { Crown, Award, TrendingUp } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
 
 type ClassMember = {
@@ -77,12 +78,7 @@ export default function RosterPage() {
   if (loading) {
     return (
       <AuthGuard>
-        <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 flex items-center justify-center">
-          <div className="text-center">
-            <div className="w-16 h-16 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading roster...</p>
-          </div>
-        </div>
+        <AxoLoader label="Loading classmates…" />
       </AuthGuard>
     );
   }
@@ -91,79 +87,74 @@ export default function RosterPage() {
 
   return (
     <AuthGuard>
-      <div className="min-h-screen py-6 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto">
+      <div className="workspace-page">
+        <div>
           {/* Header */}
-          <WorkspaceHeader symbol="class" className="mb-6" tone="paper" eyebrow="The people learning with you" title="Class Roster" description={profile?.set_name || "Find your classmates and the people keeping your class connected."} />
+          <WorkspaceHeader symbol="class" className="mb-5" title="Class roster" description={profile?.set_name || "Find classmates and class heads."} />
 
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             <div className="rounded-2xl border border-border bg-card p-5">
-              <div className="text-3xl font-bold text-purple-600 mb-1">{members.length}</div>
-              <div className="text-sm text-gray-600">Total Members</div>
+              <div className="text-3xl font-bold text-primary mb-1">{members.length}</div>
+              <div className="text-sm text-muted-foreground">Total Members</div>
             </div>
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="text-3xl font-bold text-blue-600 mb-1">
                 {members.filter((m) => m.role === "class_head").length}
               </div>
-              <div className="text-sm text-gray-600">Class Heads</div>
+              <div className="text-sm text-muted-foreground">Class Heads</div>
             </div>
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="text-3xl font-bold text-green-600 mb-1">
                 {Math.round(members.reduce((sum, m) => sum + m.total_points, 0) / members.length || 0)}
               </div>
-              <div className="text-sm text-gray-600">Avg Points</div>
+              <div className="text-sm text-muted-foreground">Avg Points</div>
             </div>
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="text-3xl font-bold text-orange-600 mb-1">
                 {Math.round(members.reduce((sum, m) => sum + m.streak_days, 0) / members.length || 0)}
               </div>
-              <div className="text-sm text-gray-600">Avg Streak</div>
+              <div className="text-sm text-muted-foreground">Avg Streak</div>
             </div>
           </div>
 
           {/* Search */}
           <div className="rounded-2xl border border-border bg-card p-5 mb-6">
             <div className="relative">
-              <studyIcons.search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <studyIcons.search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search members..."
-                className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                aria-label="Search members" placeholder="Search members..."
+                className="w-full pl-12 pr-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
               />
             </div>
           </div>
 
           {/* Members List */}
           {filteredMembers.length === 0 ? (
-            <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
-              <studyIcons.class className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">No Members Found</h2>
-              <p className="text-gray-600">
-                {searchQuery ? "Try a different search term" : "No members in this class yet"}
-              </p>
-            </div>
+            <WorkspaceEmpty icon={studyIcons.class} title="No classmates found"
+              description={searchQuery ? "Try searching for a different name." : "Classmates will appear here when they join."} />
           ) : (
-            <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div className="bg-card border rounded-2xl overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gray-50 border-b">
+                  <thead className="bg-background border-b">
                     <tr>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-900">Member</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-900">Role</th>
-                      <th className="px-6 py-4 text-center text-sm font-semibold text-gray-900">Rank</th>
-                      <th className="px-6 py-4 text-center text-sm font-semibold text-gray-900">Points</th>
-                      <th className="px-6 py-4 text-center text-sm font-semibold text-gray-900">Streak</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Member</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Role</th>
+                      <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Rank</th>
+                      <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Points</th>
+                      <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Streak</th>
                       {isHead && (
-                        <th className="px-6 py-4 text-center text-sm font-semibold text-gray-900">Actions</th>
+                        <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Actions</th>
                       )}
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {filteredMembers.map((member) => (
-                      <tr key={member.id} className="hover:bg-gray-50 transition-colors">
+                      <tr key={member.id} className="hover:bg-background transition-colors">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-blue-400 flex items-center justify-center text-white font-semibold">
@@ -178,10 +169,10 @@ export default function RosterPage() {
                               )}
                             </div>
                             <div>
-                              <div className="font-semibold text-gray-900">
+                              <div className="font-semibold text-foreground">
                                 {member.user.first_name} {member.user.last_name}
                               </div>
-                              <div className="text-sm text-gray-600">{member.user.email}</div>
+                              <div className="text-sm text-muted-foreground">{member.user.email}</div>
                             </div>
                           </div>
                         </td>
@@ -192,13 +183,13 @@ export default function RosterPage() {
                               Class Head
                             </span>
                           ) : (
-                            <span className="text-gray-600 capitalize">{member.role}</span>
+                            <span className="text-muted-foreground capitalize">{member.role}</span>
                           )}
                         </td>
                         <td className="px-6 py-4 text-center">
                           <div className="flex items-center justify-center gap-1">
-                            <Award className="w-4 h-4 text-purple-600" />
-                            <span className="font-semibold text-gray-900">#{member.rank || "N/A"}</span>
+                            <Award className="w-4 h-4 text-primary" />
+                            <span className="font-semibold text-foreground">#{member.rank || "N/A"}</span>
                           </div>
                         </td>
                         <td className="px-6 py-4 text-center">
@@ -207,14 +198,14 @@ export default function RosterPage() {
                         <td className="px-6 py-4 text-center">
                           <div className="flex items-center justify-center gap-1">
                             <TrendingUp className="w-4 h-4 text-orange-600" />
-                            <span className="font-semibold text-gray-900">{member.streak_days}</span>
+                            <span className="font-semibold text-foreground">{member.streak_days}</span>
                           </div>
                         </td>
                         {isHead && (
                           <td className="px-6 py-4 text-center">
                             <button
                               onClick={() => router.push(`/profile/${member.id}`)}
-                              className="text-purple-600 hover:text-purple-700 font-semibold text-sm"
+                              className="text-primary hover:text-purple-700 font-semibold text-sm"
                             >
                               View Profile
                             </button>

@@ -6006,3 +6006,45 @@ test("My posts finds older Global posts for a selected interest on small phones"
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
 });
+
+test("study, class and account screens keep the same page margins on phones, tablets and desktops", async ({ page }) => {
+  test.setTimeout(150000);
+  await fixtures(page, async (route, url) => {
+    if (url.pathname === "/api/student/global") {
+      await route.fulfill({ json: { posts: [], page: 0 } });
+      return true;
+    }
+  }, { ...profile, class_role: "class_head", class_head_verified: true });
+  for (const path of [
+    "/courses", "/quiz", "/flashcards", "/decks", "/community?feed=global",
+    "/settings", "/class/announcements", "/class/exams", "/quiz/mock", "/quiz/history",
+  ]) {
+    await test.step(path, async () => {
+      await page.goto(path);
+      const header = page.locator("#main-content .workspace-header");
+      await expect(header.getByRole("heading", { level: 1 })).toBeVisible();
+      if (path === "/quiz/mock") await expect(page.getByLabel("Exam scope")).toBeVisible();
+      for (const width of [1366, 768, 320]) {
+        await page.setViewportSize({ width, height: 850 });
+        if (path === "/class/exams") {
+          await expect(page.locator('nav[aria-label="Class sections"] [aria-current="page"]')).toBeInViewport({ ratio: 1 });
+        }
+        const inset = width === 320 ? 16 : 24;
+        await expect.poll(() => header.evaluate((element) => {
+          const main = document.getElementById("main-content")!;
+          const bounds = element.getBoundingClientRect();
+          const left = bounds.left - main.getBoundingClientRect().left;
+          return {
+            left: Math.round(left),
+            right: Math.round(main.clientWidth - left - bounds.width),
+            fits: main.scrollWidth <= main.clientWidth && document.documentElement.scrollWidth <= window.innerWidth,
+            clipped: element.scrollWidth > element.clientWidth,
+          };
+        }), { message: `${path} at ${width}px` }).toEqual({
+          left: inset, right: inset, fits: true, clipped: false,
+        });
+      }
+    });
+  }
+  await expect(page.getByRole("link", { name: "Back to practice", exact: true })).toHaveAttribute("href", "/quiz");
+});
