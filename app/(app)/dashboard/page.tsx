@@ -3,7 +3,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 
 import AuthGuard from "@/components/auth/auth-guard";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { DashboardHeader, useStudyActivity } from "@/components/dashboard/dashboard-header";
 import { Momentum } from "@/components/dashboard/momentum";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { SurfaceSkeleton } from "@/components/ui/surface";
@@ -63,6 +63,7 @@ export default function DashboardPage() {
 
 function StudyHome() {
   const solo = useSoloStudy();
+  const activity = useStudyActivity();
   const [showBanner, setShowBanner] = useState(false);
   const [snapshot, setSnapshot] = useState<Partial<Snapshot>>({});
   const [loading, setLoading] = useState(true);
@@ -106,10 +107,10 @@ function StudyHome() {
       </Suspense>
 
       <div className="workspace-page space-y-5">
-        <DashboardHeader snapshot={snapshot} loading={loading} />
+        <DashboardHeader activity={activity} snapshot={snapshot} loading={loading} />
 
         <Suspense fallback={<SurfaceSkeleton lines={2} />}>
-          <TodaySessionCard />
+          <TodaySessionCard activity={activity} due={snapshot.cardsDue} />
         </Suspense>
 
         <QuickActions />

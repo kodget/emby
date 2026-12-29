@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { getStoredProfile } from "@/lib/guards";
 import { useContentSessionKey, useHydrated } from "@/store/hooks";
+import type { StudyActivity } from "./dashboard-header";
 import {StudySuggestion} from "@/components/student/preferences";
 import { StudyCalendar, dayKey } from "./study-calendar";
 
@@ -50,12 +51,13 @@ export function useExams() {
   return { exams, today };
 }
 
-export function TodaySessionCard() {
+type StudyDayProps = { activity: StudyActivity; due?: number | null };
+export function TodaySessionCard(props: StudyDayProps) {
   const key = useContentSessionKey(),
     ready = useHydrated();
-  return ready ? <StudyDay key={key} /> : null;
+  return ready ? <StudyDay key={key} {...props} /> : null;
 }
-function StudyDay() {
+function StudyDay({activity, due}: StudyDayProps) {
   const solo = !getStoredProfile()?.class_group;
   const [announcement, announce] = useState<Announcement>();
   const { exams, today } = useExams();
@@ -146,7 +148,15 @@ function StudyDay() {
       <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0">
           <h2 className="font-display text-xl font-bold">Your study plan</h2>
-          <StudySuggestion solo={solo}/>
+          {!activity.busy && (
+            <StudySuggestion
+              solo={solo}
+              due={due}
+              reading={activity.reading}
+              missed={activity.missed}
+              exam={exams[0]?.title}
+            />
+          )}
           <StudyCalendar compact exams={exams} />
         </div>
         <div className="min-w-0">

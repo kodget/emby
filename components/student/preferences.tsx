@@ -4,9 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/api";
 import { getStoredProfile } from "@/lib/guards";
-import { useContentSessionKey, useHydrated } from "@/store/hooks";
+import {
+  formatFor,
+  formats,
+  sessionPlan,
+  starters,
+  type PlanContext,
+} from "@/lib/student/tutor";
+import type { StudyPath } from "@/lib/study-path";
+import {
+  useAppSelector,
+  useContentSessionKey,
+  useHydrated,
+} from "@/store/hooks";
 import {
   defaults,
+  studyChoices,
+  hasPlan,
   preferences,
   challenges,
   interests,
@@ -238,13 +252,20 @@ const pill =
   "inline-flex items-center gap-1.5 min-h-11 rounded-2xl border px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-lilac/60 aria-pressed:bg-primary aria-pressed:text-white aria-pressed:border-primary";
 export function PreferenceForm({
   value: p,
+  studyPath,
+  showChoices = false,
   editing = false,
   onChange,
 }: {
   value: Preferences;
+  studyPath?: StudyPath;
+  showChoices?: boolean;
   editing?: boolean;
   onChange: (p: Preferences) => void;
 }) {
+  const savedPath = useAppSelector((s) => s.user.studyPath);
+  const path = studyPath ?? savedPath;
+  const preview = sessionPlan(p, path, { solo: false });
   function choices<K extends "challenge" | "delay" | "reminders" | "minutes">(
     field: K,
     label: string,
@@ -318,6 +339,68 @@ export function PreferenceForm({
         sometimes: "Sometimes",
         often: "Often",
       })}
+      {(editing || showChoices) && (
+        <details className="rounded-2xl border px-4">
+          <summary className="cursor-pointer py-4 font-semibold">
+            Study goals and preferences
+          </summary>
+          <div className="space-y-3 pb-4">
+            {(Object.keys(studyChoices) as (keyof typeof studyChoices)[]).map(
+              (field) => (
+                <label key={field} className="block text-sm font-medium">
+                  {
+                    {
+                      goal: "Main goal",
+                      subject: "Subject to work on",
+                      method: "How to review",
+                      company: "Study partners",
+                      daily: "Daily study time",
+                    }[field]
+                  }
+                  <select
+                    className="mt-1 block min-h-11 w-full rounded-xl border bg-card px-2 text-base"
+                    value={p[field] || ""}
+                    onChange={(e) =>
+                      onChange({ ...p, [field]: e.target.value })
+                    }
+                  >
+                    <option value="">No preference</option>
+                    {Object.entries(studyChoices[field]).map(([key, label]) => (
+                      <option value={key} key={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ),
+            )}
+          </div>
+        </details>
+      )}
+      {(hasPlan(p) || path.study_stage) && (
+        <div
+          className="space-y-2 rounded-2xl bg-lilac/60 p-4 text-sm leading-relaxed"
+          aria-live="polite"
+        >
+          <h3 className="font-semibold">How Emby will use your answers</h3>
+          {hasPlan(p) && (
+            <p>
+              For a {preview.total}-minute session, start with{" "}
+              {preview.steps[0].minutes} minutes. {preview.steps[0].task}
+            </p>
+          )}
+          <p>
+            Axo will start in <strong>{formats[formatFor(p)]}</strong>. You can
+            change the style for any question.
+          </p>
+          {path.study_stage && (
+            <p>
+              Try asking “
+              {starters(path, p)[path.on_posting && !p.subject ? 1 : 0]}”
+            </p>
+          )}
+        </div>
+      )}
       {choices("reminders", "Would you like daily study reminders?", {
         yes: "Yes, remind me",
         no: "No reminders",
@@ -437,21 +520,45 @@ export function StudySettings() {
     </div>
   );
 }
-export function StudySuggestion({ solo }: { solo: boolean }) {
+export function StudySuggestion(context: PlanContext) {
   const p = usePreferences();
-  if (!p.challenge && !p.minutes) return null;
-  const r = recommendation(p),
-    own = solo && r.href === "/courses";
+  const path = useAppSelector((s) => s.user.studyPath);
+  if (!hasPlan(p)) return null;
+  const plan = sessionPlan(p, path, context);
   return (
-    <div className="my-3 rounded-2xl bg-lilac/60 px-4 pt-3 text-sm">
-      <p>{r.text}</p>
+    <section
+      aria-label="Suggested session"
+      className="my-3 rounded-2xl bg-lilac/60 px-4 pt-2 pb-1 text-sm"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <h3 className="font-bold">Your next {plan.total} minutes</h3>
+        <Link
+          className="inline-flex min-h-11 items-center text-xs font-semibold text-primary"
+          href="/settings#study"
+        >
+          Edit preferences
+        </Link>
+      </div>
+      {plan.focus && (
+        <p className="pb-2 font-semibold">Suggested subject · {plan.focus}</p>
+      )}
+      <ol className="space-y-2 py-1">
+        {plan.steps.map(({ task, minutes }, i) => (
+          <li key={i} className="grid grid-cols-[3.5rem_1fr] gap-2 leading-5">
+            <span className="font-semibold tabular-nums text-primary">
+              {minutes} min
+            </span>
+            <span className="min-w-0 wrap-anywhere">{task}</span>
+          </li>
+        ))}
+      </ol>
       <Link
-        href={own ? "/decks" : r.href}
+        href={plan.action.href}
         className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary"
       >
-        {own ? "Open Documents" : r.label}
+        {plan.action.label}
         <ArrowRight size={14} />
       </Link>
-    </div>
+    </section>
   );
 }

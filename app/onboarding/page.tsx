@@ -1,7 +1,7 @@
 "use client";
 
 import {PreferenceForm,savePreferences} from "@/components/student/preferences";
-import {defaults} from "@/lib/student/preferences";
+import {defaults, studyAnswers, hasPlan} from "@/lib/student/preferences";
 import { StudyPathForm } from "@/components/pathways/study-path-form";
 import { studyFields, blankPath, hasPath, hasStudyApi, saveDevicePath } from "@/lib/study-path";
 import { AccountFrame } from "@/components/auth/account-frame";
@@ -88,6 +88,7 @@ export default function OnboardingPage() {
   const [classCode, setClassCode] = useState("");
   const [subscriptionTier, setSubscriptionTier] = useState("free");
   const [responses, setResponses] = useState<Record<number, string>>({});
+  const personal = { ...habits, ...studyAnswers(questions, responses) };
 
   useEffect(() => {
     // Check if user is authenticated (token lives in sessionStorage app-wide)
@@ -209,7 +210,7 @@ export default function OnboardingPage() {
       const updatedUser = { ...result.user, onboarding_completed: true };
       const stageSaved = hasStudyApi(updatedUser) || saveDevicePath(updatedUser.id, studyPath);
       sessionStorage.setItem("user", JSON.stringify(updatedUser));
-      if (habits !== defaults) await savePreferences(habits);
+      const saved = habits !== defaults || hasPlan(personal) ? await savePreferences(personal) : "skipped";
       
       const isVerifiedClassHead = updatedUser.class_role === "class_head" && updatedUser.class_head_verified === true;
       dispatch(
@@ -232,7 +233,10 @@ export default function OnboardingPage() {
 
       toast({
         title: "Onboarding complete!",
-        description: stageSaved ? result.message : "Your account is ready. Allow browser storage and set your study stage from the dashboard.",
+        description: !stageSaved ? "Your account is ready. Allow browser storage and set your study stage from the dashboard."
+          : saved === "failed" ? "We couldn’t save your study preferences. You can set them again in Settings."
+          : saved === "local" ? "Your study preferences are saved on this device. We’ll retry syncing them."
+          : result.message,
       });
 
       // Handle different scenarios
@@ -444,7 +448,6 @@ export default function OnboardingPage() {
 
               <div className="space-y-6">
                 <StudyPathForm value={studyPath} onChange={setStudyPath} />
-                <PreferenceForm value={habits} onChange={setHabits} />
                 {questions.map((question) => (
                   <div key={question.id} className="space-y-3">
                     <Label>{question.question_text}</Label>
@@ -463,7 +466,7 @@ export default function OnboardingPage() {
                       />
                     )}
 
-                    {question.question_type === "choice" && (
+                    {(question.question_type === "choice" || question.question_type === "select") && (
                       <RadioGroup
                         value={responses[question.id] || ""}
                         onValueChange={(value) =>
@@ -491,6 +494,17 @@ export default function OnboardingPage() {
                     )}
                   </div>
                 ))}
+                <PreferenceForm
+                  studyPath={studyPath}
+                  showChoices={!questions.length}
+                  value={personal}
+                  onChange={(next) => {
+                    // Keep answers from the server questionnaire separate so clearing a goal removes its effect.
+                    if (!questions.length) return setHabits(next);
+                    const {challenge,minutes,delay,reminders,time,followUps,interests}=next;
+                    setHabits({challenge,minutes,delay,reminders,time,followUps,interests});
+                  }}
+                />
 
               </div>
             </div>

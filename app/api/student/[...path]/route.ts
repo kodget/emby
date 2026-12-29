@@ -31,7 +31,7 @@ async function handle(
     const input = await body(req);
     if (service === "medicine" && !path.length) {
       check(req.method === "POST", 405);
-      return reply(await medicalQuestion(user.user_id, input.question));
+      return reply(await medicalQuestion(user, input));
     }
     if (service === "global")
       return reply(

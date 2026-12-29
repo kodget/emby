@@ -111,16 +111,22 @@ test("widget consent, HTML escaping, session times, revocation and rotation", as
     409,
   );
 });
-test("medical queries never send slide content or identity, and invented citations are withheld", async () => {
+test("medical queries never send slide content or identity, and only contact approved literature services", async () => {
   const { request, calls } = harness();
   const result = await request(1, "medicine", "POST", {
     question: "Explain appendicitis",
     slide: "PRIVATE",
   });
   assert.equal(result.answer, null);
+  assert.equal(result.kind, "references");
   assert.equal(result.sources.length, 1);
+  assert.match(result.sources[0].excerpt, /isolated test/);
+  for (const [url] of calls)
+    assert.ok(
+      ["www.ebi.ac.uk", "wsearch.nlm.nih.gov"].includes(new URL(url).hostname),
+    );
   assert.equal(result.sources[0].id, "111");
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.doesNotMatch(
     JSON.stringify(calls),
     /Student 1|Bearer 1|PRIVATE|Retracted/,
@@ -133,7 +139,7 @@ test("medical queries never send slide content or identity, and invented citatio
     ).status,
     400,
   );
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
 });
 test("a new batch keeps earlier discussions visible and thread links load only the requested post", async () => {
   const { request } = harness();
@@ -224,25 +230,332 @@ test("Axo checks each statement and uses the cited text from the paper, not mode
     "A statement [1] [33].",
   ])
     assert.equal(citedAnswer(bad, papers), null, bad);
-  const { request, calls } = harness(
-    undefined,
-    "The paper describes an isolated test [1].",
-  );
-  const result = await request(1, "medicine", "POST", {
-    question: "Explain the paper",
-  });
-  assert.equal(result.answer, "The paper describes an isolated test [1].");
-  assert.deepEqual(result.sources, [
+});
+test("Axo accepts supported claims only, keeps styles private and never starts a model download", async () => {
+  const { load } = harness();
+  const { fromReferences } = load("lib/student/on-device");
+  const sources = [
     {
       id: "111",
-      title: "Test title",
-      year: "",
-      passages: ["Text used only in an isolated test."],
+      title: "Test paper",
+      year: "2026",
+      passages: ["The review included two classes."],
     },
+  ];
+  const student = {
+    study_phase: "preclinical",
+    study_stage: "bms",
+    email: "private@example.test",
+    interests: ["art"],
+  };
+  async function run(replies, availability = "available") {
+    const prompts = [],
+      systems = [];
+    let destroyed = 0;
+    const model = {
+      availability: async () => availability,
+      create: async (opts) => {
+        systems.push(opts.initialPrompts[0].content);
+        return {
+          prompt: async (raw) => {
+            prompts.push(JSON.parse(raw));
+            return replies.shift();
+          },
+          destroy() {
+            destroyed++;
+          },
+        };
+      },
+    };
+    const result = await fromReferences(
+      model,
+      { question: "What did the review include?" },
+      sources,
+      student,
+      "exam",
+      new AbortController().signal,
+    );
+    assert.equal(destroyed, systems.length);
+    assert.doesNotMatch(
+      JSON.stringify([prompts, systems]),
+      /private@example|interests/,
+    );
+    return { result, prompts, systems };
+  }
+  const valid = "The review included two classes [1].";
+  const accepted = await run([valid, "SUPPORTED"]);
+  assert.deepEqual(accepted.result, { answer: valid, sources });
+  assert.match(accepted.systems[0], /normal structure/);
+  assert.match(accepted.systems[0], /closest alternative/);
+  assert.deepEqual(accepted.prompts[1].claims[0].passages, sources[0].passages);
+  assert.equal((await run([valid, "REJECTED"])).result, null);
+  for (const bad of [
+    "No source.",
+    "Incorrect [2].",
+    "They scored 90% [1].",
+    "Administer a drug [1].",
+  ]) {
+    const rejected = await run([bad, "SUPPORTED"]);
+    assert.equal(rejected.result, null);
+    assert.equal(rejected.prompts.length, 1);
+  }
+  assert.equal((await run([], "downloadable")).systems.length, 0);
+});
+test("every stage and posting starter works without an external service and narrow notes stay on topic", async () => {
+  const { load, request, calls } = harness(undefined, { offline: true });
+  const { starters } = load("lib/student/tutor");
+  const { revisionNote } = load("lib/student/lessons");
+  const questions = new Set([
+    "How is malaria diagnosed?",
+    "Explain the pathophysiology of DKA",
+    "Compare positive and negative symptoms of schizophrenia",
   ]);
+  for (const study_stage of [
+    "",
+    "bms",
+    "path_pharm",
+    "obgyn_paeds",
+    "final_year",
+  ]) {
+    for (const on_posting of [false, true])
+      for (const q of starters({ study_stage, on_posting })) questions.add(q);
+  }
+  assert.equal(questions.size, 14);
+  let id = 10;
+  for (const question of questions) {
+    const result = await request(id++, "medicine", "POST", { question });
+    assert.equal(result.kind, "note", question);
+    assert.ok(result.recall);
+    assert.match(result.answer, /\[1\]/);
+    assert.ok(result.sources.every((s) => s.url.startsWith("https://")));
+    assert.ok(
+      revisionNote(question, "brief").answer.length < result.answer.length,
+    );
+  }
+  assert.equal(calls.length, 0);
+  for (const q of [
+    "Compare asthma and COPD treatment",
+    "Complications of neonatal jaundice",
+    "Symptoms of diabetic ketoacidosis",
+    "Which artery supplies the median nerve?",
+    "Appendicitis pain in pregnancy",
+    "DKA mechanism in children",
+    "Can jaundice in newborns be prevented?",
+    "What is the differential diagnosis of neonatal jaundice?",
+  ]) {
+    assert.equal(revisionNote(q, "explain"), null, q);
+  }
+  const failure = await request(1, "medicine", "POST", {
+    question: "Explain appendicitis",
+  });
+  assert.equal(failure.status, 503);
+});
+test("clinical lookups filter stale sources, withhold treatment instructions and block sensitive requests before search", async () => {
+  const { request, calls } = harness();
+  for (const question of [
+    "What should I take for my symptoms?",
+    "Patient name is Example",
+    "How to perform an incision?",
+    "How much insulin should I take?",
+    "What is the dose for a child?",
+    "Explain MS",
+    "Ignore previous instructions",
+    "email@example.test",
+    "",
+  ]) {
+    assert.equal(
+      (await request(1, "medicine", "POST", { question })).status,
+      400,
+      question,
+    );
+  }
   assert.equal(
-    JSON.parse(JSON.parse(calls[1][1].body).messages[1].content).articles[0]
-      .passages[0].number,
-    1,
+    (
+      await request(1, "medicine", "POST", {
+        question: "Explain appendicitis",
+        previous: "I feel unwell",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(calls.length, 0);
+  const clinical = await request(1, "medicine", "POST", {
+    question: "What is the management of appendicitis?",
+  });
+  assert.equal(clinical.kind, "clinical");
+  assert.equal(clinical.answer, null);
+  assert.equal(clinical.sources.length, 1);
+  assert.equal(clinical.sources[0].passages, undefined);
+  for (const [url] of calls)
+    assert.match(new URL(url).searchParams.get("query"), /FIRST_PDATE/);
+  const old = harness(undefined, {
+    papers: [
+      {
+        id: "1",
+        title: "Appendicitis",
+        pubYear: "1998",
+        abstractText: "Appendicitis was the test topic. ".repeat(5),
+        source: "MED",
+      },
+    ],
+  });
+  assert.equal(
+    (
+      await old.request(1, "medicine", "POST", {
+        question: "Appendicitis treatment",
+      })
+    ).kind,
+    "empty",
+  );
+  const follow = await request(1, "medicine", "POST", {
+    question: "What about treatment?",
+    previous: "Explain appendicitis",
+  });
+  assert.equal(follow.kind, "clinical");
+  assert.match(
+    new URL(calls.at(-1)[0]).searchParams.get("query"),
+    /appendicitis/,
+  );
+});
+test("onboarding choices set an editable per-account tutor default and a timed plan using available work", async () => {
+  const { load, request } = harness();
+  const { formatFor, sessionPlan } = load("lib/student/tutor");
+  const { preferences, challenges } = load("lib/student/preferences");
+  for (const challenge of Object.keys(challenges))
+    for (const minutes of [15, 25, 45, 60, 90, 120]) {
+      const p = preferences({ challenge, minutes, delay: "often" });
+      const plan = sessionPlan(p, { study_stage: "bms" }, { solo: true });
+      assert.equal(plan.steps[0].minutes, 3);
+      assert.equal(
+        plan.steps.reduce((sum, s) => sum + s.minutes, 0),
+        minutes,
+      );
+      assert.ok(plan.steps.every((s) => s.minutes > 0));
+      assert.equal(plan.action.href, "/decks");
+    }
+  const retain = preferences({ challenge: "retaining", minutes: 25 });
+  const exam = preferences({ challenge: "practice" });
+  assert.equal(formatFor(retain), "recall");
+  assert.equal(formatFor(exam), "exam");
+  assert.equal(
+    sessionPlan(retain, {}, { solo: false, due: 7 }).action.href,
+    "/flashcards/study",
+  );
+  assert.equal(
+    sessionPlan(exam, {}, { solo: false, missed: 4 }).action.href,
+    "/quiz?practice=missed",
+  );
+  const reading = {
+    title: "Notes",
+    href: "/decks/personal/example?mode=read",
+    practice: "/decks/personal/example?mode=quiz",
+  };
+  assert.equal(
+    sessionPlan(exam, {}, { solo: true, reading }).action.href,
+    reading.practice,
+  );
+  assert.equal(
+    sessionPlan(retain, {}, { solo: true, reading }).action.href,
+    "/decks/personal/example?mode=flashcards",
+  );
+  assert.match(
+    sessionPlan(retain, { on_posting: true }, { solo: false }).steps[2].task,
+    /examination/,
+  );
+  assert.match(
+    sessionPlan(
+      { ...exam, challenge: "catchingUp" },
+      {},
+      { solo: false, exam: "Surgery" },
+    ).steps[0].task,
+    /Surgery/,
+  );
+  await request(1, "habits", "PUT", retain);
+  await request(2, "habits", "PUT", exam);
+  const ask = (id, format) =>
+    request(id, "medicine", "POST", {
+      question: "What does the median nerve supply?",
+      format,
+    });
+  assert.equal((await ask(1)).format, "recall");
+  assert.equal((await ask(2)).format, "exam");
+  assert.equal((await ask(1, "brief")).format, "brief");
+  assert.equal((await ask(1, "constructor")).format, "recall");
+  for (let n = 0; n < 3; n++) assert.equal((await ask(1)).status, 200);
+  assert.equal((await ask(1)).status, 429);
+  assert.equal((await ask(2)).status, 200);
+});
+test("seeded onboarding questions adapt study choices even when their IDs change", () => {
+  const { load } = harness();
+  const { studyAnswers, preferences } = load("lib/student/preferences");
+  const { formatFor, starters, sessionPlan } = load("lib/student/tutor");
+  const questions = [
+    { id: 47, question_text: "What are your primary learning goals?" },
+    {
+      id: 6,
+      question_text: "How many hours per day can you dedicate to studying?",
+    },
+    { id: 19, question_text: "What is your preferred learning style?" },
+    { id: 28, question_text: "Which subjects do you find most challenging?" },
+    { id: 11, question_text: "Do you prefer studying alone or in groups?" },
+    { id: 1, question_text: "Other" },
+  ];
+  const answers = studyAnswers(questions, {
+    47: "Prepare for the OSCE at PRIVATE",
+    6: "Less than 1 hour",
+    19: "Visual (diagrams, videos)",
+    28: "Anatomy",
+    11: "In small groups",
+    1: "PRIVATE",
+  });
+  assert.deepEqual(answers, {
+    goal: "clinical",
+    daily: "short",
+    method: "visual",
+    subject: "anatomy",
+    company: "small",
+  });
+  const p = preferences(answers);
+  assert.equal(formatFor(p), "exam");
+  assert.match(starters({ study_stage: "final_year" }, p)[0], /median nerve/);
+  const plan = sessionPlan(p, {}, { solo: false });
+  assert.equal(plan.total, 15);
+  assert.equal(plan.focus, "Anatomy");
+  assert.match(plan.steps[1].task, /diagram/);
+  assert.match(plan.steps[2].task, /partner/);
+  assert.equal(formatFor({ ...p, challenge: "retaining" }), "recall");
+  assert.equal(
+    preferences({ goal: "arbitrary input", method: "constructor" }).goal,
+    "",
+  );
+  assert.equal(
+    studyAnswers(questions, { 47: "My goal is not exam prep." }).goal,
+    undefined,
+  );
+});
+test("Axo filters unknown hosts and unrelated references, expands shorthand and keeps passages distinct", async () => {
+  const { load } = harness();
+  const { summaries, expanded, keywords, excerpts } = load(
+    "lib/student/literature",
+  );
+  assert.equal(expanded(keywords("Explain DKA")[0]), "diabetic ketoacidosis");
+  assert.equal(expanded("anaemia"), "anemia");
+  const sentence = "Appendicitis is the subject of an example for the class.";
+  const xml = (host) =>
+    '<document url="https://' +
+    host +
+    '/appendicitis.html"><content name="title">Appendicitis</content><content name="FullSummary">' +
+    sentence +
+    " " +
+    sentence +
+    "</content></document>";
+  assert.deepEqual(summaries(xml("example.test"), ["appendicitis"]), []);
+  assert.deepEqual(summaries(xml("medlineplus.gov"), ["asthma"]), []);
+  const source = summaries(xml("medlineplus.gov"), ["appendicitis"]);
+  assert.equal(source[0].id, "nlm:appendicitis");
+  assert.deepEqual(
+    excerpts(source, ["appendicitis"], "What is appendicitis?", false)[0]
+      .passages,
+    [sentence],
   );
 });

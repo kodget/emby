@@ -7,7 +7,7 @@ type LocalSession = {
   ) => Promise<string>;
   destroy: () => void;
 };
-type LocalModel = {
+export type LocalModel = {
   availability: () => Promise<string>;
   create: (options: {
     signal: AbortSignal;

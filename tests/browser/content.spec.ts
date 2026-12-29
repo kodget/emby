@@ -4907,9 +4907,22 @@ test("study stage restricts BMS tools and saves changes without changing members
 
 test("study stage onboarding requires all three answers including an explicit no", async ({ page }) => {
   let completed = false;
+  let habits:Record<string,unknown> = {};
   await fixtures(
     page,
     async (route, url) => {
+      if (url.pathname === "/auth/onboarding/questions/") {
+        await route.fulfill({json:[
+          {id:22,question_text:"What are your primary learning goals?",question_type:"text"},
+          {id:17,question_text:"Which subjects do you find most challenging?",question_type:"choice",options:["Anatomy","Physiology"]},
+        ]});
+        return true;
+      }
+      if (url.pathname === "/api/student/habits") {
+        if(route.request().method()==="PUT") habits=route.request().postDataJSON();
+        await route.fulfill({json:habits});
+        return true;
+      }
       if (url.pathname === "/auth/class/validate-code/") {
         await route.fulfill({ json: { valid: true } });
         return true;
@@ -4941,10 +4954,18 @@ test("study stage onboarding requires all three answers including an explicit no
   await page.getByRole("radio", { name: /Oby, Gynae/ }).check();
   await expect(next).toBeDisabled();
   await page.getByRole("radio", { name: "No", exact: true }).check();
+  await page.getByPlaceholder("Your answer...").fill("Prepare for an OSCE at PRIVATE");
+  await page.getByRole("radio",{name:"Anatomy",exact:true}).click();
+  await expect(page.getByText("Exam focus",{exact:true})).toBeVisible();
+  await expect(page.getByText(/What does the median nerve supply/)).toBeVisible();
+  await page.getByRole("button",{name:"15 min",exact:true}).click();
   await next.click();
   await page.getByRole("button", { name: "Complete Setup" }).click();
   await expect(page).toHaveURL(/dashboard/);
   expect(completed).toBeTruthy();
+  expect(habits).toMatchObject({goal:"clinical",subject:"anatomy",minutes:15});
+  expect(JSON.stringify(habits)).not.toContain("PRIVATE");
+  await expect(page.getByText("Your next 15 minutes")).toBeVisible();
   await expect(
     page
       .getByRole("navigation", { name: "Main navigation" })
@@ -6047,4 +6068,59 @@ test("study, class and account screens keep the same page margins on phones, tab
     });
   }
   await expect(page.getByRole("link", { name: "Back to practice", exact: true })).toHaveAttribute("href", "/quiz");
+});
+
+test("Axo and the dashboard follow the same student's choices on a small phone", async ({page}) => {
+  await page.setViewportSize({width:320,height:706});
+  const habits = {challenge:"retaining", minutes:25, delay:"often", time:"18:00", interests:[]};
+  const sent: Record<string,string>[] = [];
+  await fixtures(page, async (route,url)=>{
+    if (url.pathname==="/api/student/habits") {
+      await route.fulfill({json:habits});
+      return true;
+    }
+    if (url.pathname==="/api/learning/dashboard/snapshot/") {
+      await route.fulfill({json:{cards_due:4,streak:1}});
+      return true;
+    }
+    if (url.pathname==="/api/student/medicine") {
+      const body=route.request().postDataJSON();
+      sent.push(body);
+      await route.fulfill({json:body.previous ? {kind:"empty",answer:null,sources:[]} : {
+        kind:"note",answer:"An isolated revision note [1].",recall:"What can you recall?",
+        sources:[{id:"note-2",title:"Anatomy reference",url:"https://www.ncbi.nlm.nih.gov/books/NBK448084/"}]
+      }});
+      return true;
+    }
+    return readerResponse(route,url);
+  });
+  await page.goto("/dashboard");
+  const plan=page.getByRole("region",{name:"Suggested session"});
+  await expect(plan.getByText("Your next 25 minutes")).toBeVisible();
+  await expect(plan.getByText("3 min",{exact:true})).toBeVisible();
+  await expect(plan.getByRole("link",{name:"Review due cards"})).toHaveAttribute("href","/flashcards/study");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.goto("/read/anatomy/reader-a");
+  await expect(page.getByAltText("Page 1",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Ask Axo",exact:true}).click();
+  await page.getByRole("button",{name:"Medicine & surgery"}).click();
+  const style=page.getByLabel("Answer style");
+  await expect(style.locator("option:checked")).toHaveText("Auto · Recall practice");
+  const question="What does the median nerve supply?";
+  await page.getByRole("button",{name:question}).click();
+  await page.getByLabel("Ask medical question").click();
+  await expect(page.getByText("What can you recall?")).toBeVisible();
+  await expect(page.getByText(/An isolated revision note/)).toHaveCount(0);
+  await page.getByRole("button",{name:"Show answer"}).click();
+  await expect(page.getByText(/An isolated revision note/)).toBeVisible();
+  await style.selectOption("brief");
+  await page.getByRole("button",{name:"Ask a follow-up"}).click();
+  await page.getByLabel("Medical study question").fill("What about its branches?");
+  await page.getByLabel("Ask medical question").click();
+  await expect(page.getByText(/I couldn’t find a matching reference/)).toBeVisible();
+  expect(sent).toEqual([{question,format:"recall"},{question:"What about its branches?",previous:question,format:"brief"}]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button",{name:"Clear",exact:true}).click();
+  await expect(page.getByRole("button",{name:question})).toBeVisible();
+  await expect(page.getByText("Earlier questions in this chat")).toHaveCount(0);
 });
