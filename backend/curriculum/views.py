@@ -149,9 +149,19 @@ class SlideViewSet(PrivateMediaResponseMixin, viewsets.ModelViewSet):
             value = request.data.get(name)
             if value not in (None, '', 'null', 'undefined', 'None'):
                 metadata[name] = value
-        serializer = self.get_serializer(data=metadata)
-        serializer.is_valid(raise_exception=True)
+        from .folder_import import Placement, file_digest
         owning_class = upload_class(request.user)
+        digest = file_digest(file_obj)
+        placement = None
+        if 'folder' in request.data:
+            if any(key in metadata for key in ('subject', 'block', 'sub_block', 'topic')):
+                raise ValidationError('Choose one destination.')
+            placement = Placement(request, 'class', digest, metadata.get('document_kind'))
+            if metadata.get('document_kind', 'slides') not in ('slides', 'past_question'):
+                raise ValidationError('Choose slides or past questions.')
+        else:
+            serializer = self.get_serializer(data=metadata)
+            serializer.is_valid(raise_exception=True)
 
         from rest_framework.exceptions import APIException
         from .upload_receipts import execute_upload, StorageUnavailable
@@ -164,9 +174,15 @@ class SlideViewSet(PrivateMediaResponseMixin, viewsets.ModelViewSet):
                 logger.warning('Slide storage failed (%s)', type(exc).__name__)
                 raise StorageUnavailable()
             staged.append(asset)
-            topic = (None if serializer.validated_data.get('document_kind') == 'past_question'
-                     else topic_for_upload(serializer.validated_data))
-            slide = serializer.save(id=f'slide_{uuid.uuid4().hex}', uploaded_by=request.user,
+            if placement:
+                fields = {key: item.pk for key, item in placement.resolve().items()}
+                validated = self.get_serializer(data={**metadata, **fields})
+                validated.is_valid(raise_exception=True)
+            else:
+                validated = serializer
+            topic = (None if validated.validated_data.get('document_kind') == 'past_question'
+                     else topic_for_upload(validated.validated_data))
+            slide = validated.save(id=f'slide_{uuid.uuid4().hex}', uploaded_by=request.user, source_digest=digest,
                 class_group=owning_class, asset=asset, file_url='', file=None, topic=topic)
             SlideProcessingStatus.objects.create(slide=slide, status='pending')
             transaction.on_commit(lambda: dispatch_slide_processing(slide.pk), robust=True)
@@ -174,7 +190,8 @@ class SlideViewSet(PrivateMediaResponseMixin, viewsets.ModelViewSet):
 
         try:
             slide, _ = execute_upload(user=request.user, request_id=request.data.get('request_id'),
-                kind='slide', metadata={**metadata, 'class_group': str(owning_class.pk)}, upload=file_obj,
+                kind='slide', metadata={**metadata, 'class_group': str(owning_class.pk),
+                                        **({'folder': placement.path} if placement else {})}, upload=file_obj,
                 create=create, queryset=self.get_queryset())
         except APIException:
             raise

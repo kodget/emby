@@ -87,6 +87,7 @@ class ClassMemberSerializer(serializers.ModelSerializer):
 
 
 class ProfileSerializer(serializers.ModelSerializer):
+    folder_import = serializers.BooleanField(default=True, read_only=True)
     past_questions = serializers.BooleanField(default=True, read_only=True)
     personal_study = serializers.BooleanField(default=True, read_only=True)
     personal_documents = serializers.BooleanField(default=True, read_only=True)
@@ -121,7 +122,7 @@ class ProfileSerializer(serializers.ModelSerializer):
                   'subscription_tier', 'subscription_expires_at', 'is_premium',
                   'onboarding_completed', 'email_verified', 'class_head_verified',
                   'class_head_verification_requested', 'class_head_rejection_reason',
-                  'personal_documents', 'personal_study', 'past_questions', 'can_access_app', 'streak', 'created_at', 'is_superuser', 'is_staff', 'is_platform_admin']
+                  'personal_documents', 'personal_study', 'past_questions', 'folder_import', 'can_access_app', 'streak', 'created_at', 'is_superuser', 'is_staff', 'is_platform_admin']
         read_only_fields = ['subscription_tier', 'subscription_expires_at', 'email_verified',
                             'class_head_verified', 'class_head_verification_requested',
                             'is_superuser', 'is_staff']

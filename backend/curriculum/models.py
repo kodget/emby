@@ -105,6 +105,7 @@ class DocumentKind(models.TextChoices):
 class Slide(models.Model):
     """Individual slide/material for reading"""
     document_kind = models.CharField(max_length=16, choices=DocumentKind.choices, default=DocumentKind.SLIDES)
+    source_digest = models.CharField(max_length=64, null=True, editable=False, db_index=True)
     # Null is legacy/unassigned, never shared access. Ownership is assigned by a reviewed migration.
     class_group = models.ForeignKey('accounts.ClassGroup', on_delete=models.PROTECT,
                                     null=True, blank=True, editable=False, related_name='+')
@@ -1657,6 +1658,7 @@ class PersonalSection(models.Model):
 class PersonalDocument(models.Model):
     """Private original with an owner-only curriculum, page index and study sets."""
     document_kind = models.CharField(max_length=16, choices=DocumentKind.choices, default=DocumentKind.SLIDES)
+    source_digest = models.CharField(max_length=64, null=True, editable=False, db_index=True)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='personal_documents')
     title = models.CharField(max_length=200)
