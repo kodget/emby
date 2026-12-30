@@ -322,6 +322,11 @@ def _finish(source, data):
         content.save()
         source = slide
     SlideChunk.objects.filter(slide=source).delete()
+    if source.document_kind == 'past_question':
+        SlideProcessingStatus.objects.filter(slide=source).exclude(status__in=ACTIVE_STATES).update(
+            status='completed', content_extracted=True, error_message='')
+        Slide.objects.filter(pk=source.pk).update(generation_status='completed')
+        return
     from .ai_policy import on_demand
     SlideProcessingStatus.objects.filter(slide=source).exclude(status__in=ACTIVE_STATES).update(
         status='completed' if on_demand(source) else 'generating_quizzes', content_extracted=True, error_message='')

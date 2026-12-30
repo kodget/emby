@@ -103,6 +103,11 @@ class BlockSerializer(StableHierarchyMixin, serializers.ModelSerializer):
 
 
 class SlideSerializer(PrivateAssetSerializerMixin, ContentAncestryMixin, serializers.ModelSerializer):
+    def validate_document_kind(self, value):
+        if self.instance and value != self.instance.document_kind:
+            raise serializers.ValidationError('The document type cannot change after upload.')
+        return value
+
     asset_id = serializers.PrimaryKeyRelatedField(source='asset', queryset=MediaAsset.objects.none(), required=False)
     file_url = serializers.SerializerMethodField()
     uploaded_by_name = serializers.CharField(source='uploaded_by.get_full_name', read_only=True)
@@ -114,7 +119,7 @@ class SlideSerializer(PrivateAssetSerializerMixin, ContentAncestryMixin, seriali
     
     class Meta:
         model = Slide
-        fields = ['class_group',
+        fields = ['class_group', 'document_kind',
             'id', 'title', 'subject', 'subject_name', 'block', 'block_name',
             'sub_block', 'sub_block_name', 'topic', 'topic_name',
             'asset_id', 'file_url', 'file_type', 'page_count', 'generation_status',

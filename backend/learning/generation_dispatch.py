@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 def request_generation(slide, *, force=False, requested=False):
     from curriculum.ai_policy import on_demand, DEFERRED_MESSAGE
-    if on_demand(slide) and not requested:
+    if slide.document_kind == 'past_question' or (on_demand(slide) and not requested):
         return False
     from curriculum.models import Slide
     from .generation import LEASE_DURATION, source_identity, extracted_digest, MCQ_TARGETS, THEORY_TARGETS
