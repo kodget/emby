@@ -17,6 +17,8 @@ type Item = {
   explanation: string;
   quote: string;
   known?: boolean;
+  marks?: number;
+  rubric?: { criterion: string; marks: number }[];
 };
 type Suggestion = {
   title: string;
@@ -31,10 +33,14 @@ type Saved = {
   history?: PersonalSource["history"];
   resources?: { books: Suggestion[]; videos: Suggestion[] };
   quiz?: Item[];
+  theory?: Item[];
   flashcards?: Item[];
 };
 type Reading = {
   ready: boolean;
+  past_questions?: number;
+  theory_available?: boolean;
+  is_paper?: boolean;
   index: { status: string; error_code?: string };
   summary: {
     total_pages?: number;
@@ -128,7 +134,7 @@ export function useDocumentStudy(url?: string) {
       );
       if (!active()) return;
       if (action === "review") {
-        const key = body.kind as "quiz" | "flashcards";
+        const key = body.kind as "quiz" | "theory" | "flashcards";
         setData(
           (old) =>
             old && {
@@ -179,6 +185,9 @@ export function ReadingStatus({ tools }: { tools: Tools }) {
     ["failed", "unverified"].includes(data?.index.status ?? "") ||
     (!data?.ready && !!error);
   const pages = data?.summary.missing_pages;
+  const memoryWarning = data?.index.error_code === "render_memory"
+    ? "Your file is saved, but the server ran out of memory while opening it. Try a smaller PDF or split the file."
+    : "";
   return (
     <div
       role="status"
@@ -188,7 +197,7 @@ export function ReadingStatus({ tools }: { tools: Tools }) {
       <span className="min-w-0 flex-1 basis-40">
         {data?.ready
           ? "Text is ready. Some diagrams could only be read as labels."
-          : error ||
+          : error || memoryWarning ||
             (stopped
               ? pages?.length
                 ? "Axo couldn’t read pages " +
@@ -289,13 +298,32 @@ export function DocumentTools({
   const [score, mark] = useState(0);
   const [chosen, choose] = useState<string>();
   const [count, setCount] = useState(5);
+  const [theory, setTheory] = useState(false);
+  const [draft, setDraft] = useState("");
+  const written = theory && mode === "quiz";
   const flash = mode === "flashcards";
   const resource = mode === "books" || mode === "videos";
-  const saved = (flash ? data?.study.flashcards : data?.study.quiz) ?? [];
+  const saved =
+    (flash
+      ? data?.study.flashcards
+      : written
+        ? data?.study.theory
+        : data?.study.quiz) ?? [];
   const due = saved.filter((row) => (flash ? !row.known : row.known === false));
   const item = queue[index];
   const correct = chosen === item?.answer;
-  const label = flash ? "flashcards" : "questions";
+  const label = flash
+    ? "flashcards"
+    : written
+      ? "theory questions"
+      : "questions";
+  if (mode === "quiz" && data?.is_paper)
+    return (
+      <p>
+        Open a lecture from the same section in Practice to use these past
+        questions.
+      </p>
+    );
   if (!data?.ready)
     return (
       <p className="text-sm">
@@ -308,11 +336,12 @@ export function DocumentTools({
       action: "review",
       item: item.id,
       known,
-      kind: mode,
+      kind: written ? "theory" : mode,
     });
     if (!ok) return;
     if (known) mark((n) => n + 1);
     advance((i) => i + 1);
+    setDraft("");
     choose(undefined);
   }
   return (
@@ -360,6 +389,37 @@ export function DocumentTools({
           <h2 className="text-xl font-bold">
             {flash ? "Flashcards" : "Practice questions"} from this document
           </h2>
+          {!flash && data.theory_available && (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  disabled={!!busy}
+                  aria-pressed={!written}
+                  variant={written ? "outline" : "default"}
+                  onClick={() => setTheory(false)}
+                >
+                  MCQs
+                </Button>
+                <Button
+                  disabled={!!busy}
+                  aria-pressed={written}
+                  variant={written ? "default" : "outline"}
+                  onClick={() => setTheory(true)}
+                >
+                  Theory
+                </Button>
+              </div>
+              <p className="text-sm">
+                {data.past_questions
+                  ? data.past_questions +
+                    (data.past_questions === 1
+                      ? " matching past paper"
+                      : " matching past papers") +
+                    " will guide the style of new questions."
+                  : "No matching past papers are ready. Axo can use these slides alone."}
+              </p>
+            </>
+          )}
           {!!saved.length && (
             <div className="flex flex-wrap gap-2">
               <Button disabled={!!busy} onClick={() => start(shuffle(saved))}>
@@ -379,7 +439,9 @@ export function DocumentTools({
           <p className="text-sm">
             {flash
               ? "Recall each answer before turning over the card."
-              : "Choose one answer and check the explanation."}{" "}
+              : written
+                ? "Write an answer, then mark it using the model answer and marking guide."
+                : "Choose one answer and check the explanation."}{" "}
             Each answer includes a passage from the slide.
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -396,7 +458,10 @@ export function DocumentTools({
             <Button
               disabled={!!busy}
               onClick={async () => {
-                const items = await run({ action: mode, count });
+                const items = await run({
+                  action: written ? "theory" : mode,
+                  count,
+                });
                 if (items?.length) start(items);
               }}
             >
@@ -411,7 +476,12 @@ export function DocumentTools({
       ) : !item ? (
         <>
           <h2 className="text-xl font-bold">
-            {score} of {queue.length} {flash ? "remembered" : "correct"}
+            {score} of {queue.length}{" "}
+            {flash
+              ? "remembered"
+              : written
+                ? "marked correct by you"
+                : "correct"}
           </h2>
           <Button
             onClick={() => {
@@ -433,6 +503,21 @@ export function DocumentTools({
           {chosen === undefined ? (
             flash ? (
               <Button onClick={() => choose("")}>Reveal answer</Button>
+            ) : written ? (
+              <>
+                <label className="grid gap-2 text-sm font-medium">
+                  Your answer
+                  <textarea
+                    rows={6}
+                    className="w-full rounded-xl border bg-card p-3"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                  />
+                </label>
+                <Button onClick={() => choose(draft)}>
+                  Show marking guide
+                </Button>
+              </>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
                 {item.options.map((value) => (
@@ -450,10 +535,33 @@ export function DocumentTools({
             <>
               <div className="space-y-2 rounded-2xl bg-lilac p-4" role="status">
                 <strong>
-                  {flash ? "" : correct ? "Correct · " : "Correct answer · "}
+                  {flash
+                    ? ""
+                    : written
+                      ? "Model answer · "
+                      : correct
+                        ? "Correct · "
+                        : "Correct answer · "}
                   {item.answer}
                 </strong>
-                {!flash && !correct && <p>You chose {chosen}.</p>}
+                {!flash && !written && !correct && <p>You chose {chosen}.</p>}
+                {written && (
+                  <>
+                    <p className="whitespace-pre-wrap">
+                      Your answer · {chosen || "Unanswered"}
+                    </p>
+                    <h3 className="font-semibold">
+                      Marking guide ({item.marks} marks)
+                    </h3>
+                    <ul className="list-disc pl-5">
+                      {item.rubric?.map((row, i) => (
+                        <li key={i}>
+                          {row.criterion} ({row.marks})
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
                 {item.explanation && <p>{item.explanation}</p>}
                 <blockquote className="border-l-2 border-primary/40 pl-3 text-sm">
                   “{item.quote}”
@@ -466,7 +574,7 @@ export function DocumentTools({
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
-                {flash && (
+                {(flash || written) && (
                   <Button
                     variant="outline"
                     disabled={!!busy}
@@ -477,13 +585,15 @@ export function DocumentTools({
                 )}
                 <Button
                   disabled={!!busy}
-                  onClick={() => void next(flash || correct)}
+                  onClick={() => void next(flash || written || correct)}
                 >
                   {flash
                     ? "I knew it"
-                    : index + 1 === queue.length
-                      ? "See results"
-                      : "Next question"}
+                    : written
+                      ? "I got it right"
+                      : index + 1 === queue.length
+                        ? "See results"
+                        : "Next question"}
                 </Button>
               </div>
             </>

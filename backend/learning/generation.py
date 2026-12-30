@@ -58,6 +58,8 @@ def claim_job(slide, *, force=False):
     from .models import QuestionGenerationJob as Job
     # All publication paths lock in this order: source, then job.
     slide = Slide.objects.select_for_update().get(pk=slide.pk)
+    if slide.document_kind == 'past_question':
+        return None
     job, _ = Job.objects.get_or_create(slide=slide)
     job = Job.objects.select_for_update().get(pk=job.pk)
     now = timezone.now()
@@ -304,6 +306,8 @@ def generate_for_slide(slide, *, force=False):
             return finish_job(job, error='The source has too little readable text to generate this bank.')
         if not slide.subject_id or not slide.class_group_id:
             return finish_job(job, error='Assign this document to a class and subject before generating questions.')
+        from curriculum.past_questions import paper_examples
+        examples = paper_examples(slide)
         errors = []
         for kind, targets, batch_size, generator in (
                 ('mcq', MCQ_TARGETS, MCQ_BATCH, AIQuestionGenerator.generate_mcqs_from_text),
@@ -344,7 +348,7 @@ def generate_for_slide(slide, *, force=False):
                             on_batch=persist,
                             on_request=lambda: heartbeat(job),
                             exclude_questions=existing_stems,
-                            retry_feedback=feedback,
+                            retry_feedback=feedback, past_questions=examples,
                         )
                     except LostLease:
                         raise

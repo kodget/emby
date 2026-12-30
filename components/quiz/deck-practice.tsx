@@ -26,6 +26,7 @@ type Counts = {
   slide?: string;
   scope_label: string;
   available: Record<string, number>;
+  generation?: { papers: number; maximum: number } | null;
 };
 export function DeckPractice({
   initialQuery = "",
@@ -47,6 +48,7 @@ export function DeckPractice({
     "medium",
   );
   const [count, setCount] = useState("5");
+  const [format, setFormat] = useState<"saved" | "mcq" | "theory">("saved");
   const [timed, setTimed] = useState(false);
   const [duration, setDuration] = useState("10");
   const [options, setOptions] = useState<{
@@ -111,7 +113,12 @@ export function DeckPractice({
   }, [catalogue, params, source, revision]);
 
   const summary = options?.params === params ? options?.data : undefined;
-  const available = summary?.available[difficulty] ?? null;
+  const generate = !missed && !!summary?.generation && format !== "saved";
+  const written = generate && format === "theory";
+  const available =
+    (generate
+      ? summary?.generation?.maximum
+      : summary?.available[difficulty]) ?? null;
   const n = Number(count),
     minutes = Number(duration);
   const valid =
@@ -132,13 +139,14 @@ export function DeckPractice({
         is_timed: timed,
         ...(timed ? { duration_minutes: minutes } : {}),
         configuration: {
-          mcq_count: n,
-          theory_count: 0,
+          mcq_count: written ? 0 : n,
+          theory_count: written ? n : 0,
           difficulty,
-          question_source: source,
+          question_source: generate ? "ai" : source,
         },
       });
-      if (onCreated) {
+      if (generate) window.dispatchEvent(new Event("credits-updated"));
+      if (onCreated && !written) {
         onCreated(result.id, summary!.scope_label);
         return;
       }
@@ -195,6 +203,7 @@ export function DeckPractice({
   function change(next: Selection) {
     setError("");
     setInvalidLink(false);
+    setFormat("saved");
     select(next);
   }
   return (
@@ -358,6 +367,52 @@ export function DeckPractice({
               </label>
             </fieldset>
           )}
+          {summary?.generation && !missed && (
+            <fieldset
+              disabled={busy}
+              className="min-w-0 rounded-3xl border bg-card p-4"
+            >
+              <legend className="px-1 text-sm font-semibold">
+                Practice questions
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["saved", "Saved MCQs"],
+                    ["mcq", "New MCQs"],
+                    ["theory", "New theory"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={format === value}
+                    onClick={() => {
+                      setFormat(value);
+                      setError("");
+                      if (value !== "saved" && n > 5) setCount("5");
+                    }}
+                    className="min-h-11 flex-1 rounded-xl border px-3 py-2 text-sm font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-sm leading-6">
+                {summary.generation.papers
+                  ? summary.generation.papers +
+                    (summary.generation.papers === 1
+                      ? " past paper matches"
+                      : " past papers match") +
+                    " this selection. Axo uses matching papers to guide new questions and your slides to check the answers."
+                  : "No matching past papers are ready. Axo can use the slides alone."}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                New questions use AI credits. Saved MCQs use your existing
+                question bank.
+              </p>
+            </fieldset>
+          )}
           {onCreated && (
             <p className="text-sm font-semibold wrap-anywhere">
               {summary?.scope_label || catalogue.group.name}
@@ -383,13 +438,13 @@ export function DeckPractice({
               </select>
             </label>
             <label>
-              Questions (1–20)
+              {generate ? "Questions (1–5)" : "Questions (1–20)"}
               <input
                 aria-label="Number of questions"
                 className={control}
                 type="number"
                 min={1}
-                max={20}
+                max={generate ? 5 : 20}
                 value={count}
                 onChange={(e) => setCount(e.target.value)}
               />
@@ -427,21 +482,30 @@ export function DeckPractice({
                 {summary.scope_label}
               </p>
             )}
-            <p>
-              {available === null
-                ? onCreated && !params
-                  ? "This lecture isn’t available for practice in your class."
-                  : params
-                    ? error
-                      ? "Availability unknown."
-                      : "Checking available questions…"
-                    : catalogue.deckOnly && topic
-                      ? files.length
-                        ? "Choose a slide deck to see available questions."
-                        : "No slide decks here. Try another topic or block."
-                      : "Select a course, block and topic to see available questions."
-                : `${available} ${difficulty} question${available === 1 ? "" : "s"} available ${params?.slide ? "in this deck" : "for this selection"}.`}
-            </p>
+            {generate ? (
+              <p>
+                {written
+                  ? "Write your answers and get feedback after submission."
+                  : "Choose one answer for each question."}{" "}
+                You may get fewer questions if the slides have limited detail.
+              </p>
+            ) : (
+              <p>
+                {available === null
+                  ? onCreated && !params
+                    ? "This lecture isn’t available for practice in your class."
+                    : params
+                      ? error
+                        ? "Availability unknown."
+                        : "Checking available questions…"
+                      : catalogue.deckOnly && topic
+                        ? files.length
+                          ? "Choose a slide deck to see available questions."
+                          : "No slide decks here. Try another topic or block."
+                        : "Select a course, block and topic to see available questions."
+                  : `${available} ${difficulty} question${available === 1 ? "" : "s"} available ${params?.slide ? "in this deck" : "for this selection"}.`}
+              </p>
+            )}
             {available === 0 &&
             summary &&
             Object.values(summary.available).some((n) => n > 0) ? (
@@ -465,7 +529,9 @@ export function DeckPractice({
               <p>
                 {missed
                   ? "No missed questions here. Try a different topic."
-                  : "Try another selection or ask your class head to prepare the question bank."}
+                  : summary?.generation
+                    ? "There are no saved questions yet. Choose New MCQs or New theory to practise from your slides."
+                    : "Try another selection or ask your class head to prepare the question bank."}
               </p>
             ) : (
               available !== null &&
@@ -498,7 +564,15 @@ export function DeckPractice({
         disabled={!valid || busy}
         onClick={start}
       >
-        {busy ? "Starting practice…" : "Start practice"}
+        {busy
+          ? generate
+            ? "Generating questions…"
+            : "Starting practice…"
+          : written
+            ? "Generate theory questions"
+            : generate
+              ? "Generate MCQs"
+              : "Start practice"}
       </Button>
     </section>
   );

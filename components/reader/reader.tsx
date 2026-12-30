@@ -82,6 +82,13 @@ export function Reader({
   courseBreadcrumb: string;
   onAccessDenied: () => void;
 }) {
+  const practiceUrl = slide.document_kind === "past_question"
+    ? "/quiz?" + new URLSearchParams({
+        practice: "saved", subject: slide.subject || courseId,
+        ...(slide.block && { block: slide.block }),
+        ...(slide.sub_block && { sub_block: slide.sub_block }),
+      })
+    : "/quiz?slide=" + encodeURIComponent(slide.id);
   const [slideContent, setSlideContent] = useState(initialSlideContent);
   useEffect(() => setSlideContent(initialSlideContent), [initialSlideContent]);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -344,7 +351,7 @@ export function Reader({
           onDemandAI={slideContent?.ai_generation_mode === "on_demand"}
           onContentUpdate={setSlideContent}
         />
-        <QuestionBankNotice
+        {slide.document_kind !== "past_question" && <QuestionBankNotice
           key={`${slide.id}:${user.id}:${user.school}:${user.setName}`}
           slideId={slide.id}
           canGenerate={
@@ -353,7 +360,7 @@ export function Reader({
           canForce={!!slideContent?.can_reprocess}
           onDemandAI={slideContent?.ai_generation_mode === "on_demand"}
           textReady={slideContent?.text_extraction?.status === "complete"}
-        />
+        />}
       </div>
       {reading.loadError && (
         <div role="status" className="p-2 text-center text-sm">
@@ -461,9 +468,9 @@ export function Reader({
               </p>
 
               {slides.length > 0 && currentSlideIndex === slides.length - 1 && slides[currentSlideIndex]?.slideId === slide.id ? (
-                <Link href={"/quiz?slide=" + encodeURIComponent(slide.id)}
+                <Link href={practiceUrl}
                   className="inline-flex min-h-11 items-center gap-1 rounded-full bg-primary px-3 font-semibold text-primary-foreground hover:opacity-90"
-                  aria-label="Practise this lecture">
+                  aria-label={slide.document_kind === "past_question" ? "Open Practice" : "Practise this lecture"}>
                   Practise <ChevronRight className="size-4" />
                 </Link>
               ) : <button
@@ -498,7 +505,13 @@ export function Reader({
               {/* AI Chat */}
               {quizOpened && (
                 <div hidden={tab !== "quiz"}>
-                  <ReaderQuiz slideId={slide.id} />
+                  {slide.document_kind === "past_question" ? (
+                    <div className="space-y-3 p-5 text-sm">
+                      <p>Choose lecture slides to practise with the style of this paper.</p>
+                      <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+                        href={practiceUrl}>Open Practice</Link>
+                    </div>
+                  ) : <ReaderQuiz slideId={slide.id} />}
                 </div>
               )}
               {panelOpen && tab === "ai" && (

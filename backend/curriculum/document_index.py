@@ -17,6 +17,7 @@ from django.utils import timezone
 from . import llm
 from .models import DocumentIndexJob as Job, Slide, SlideContent, SlideDeck, MediaAsset, PersonalDocument
 from .services.document_extraction import content_text, extraction_summary, is_complete, source_key
+from .services.document_rendering import DocumentRenderingError
 
 logger = logging.getLogger(__name__)
 LEASE = timedelta(minutes=15)
@@ -322,6 +323,11 @@ def _finish(source, data):
         content.save()
         source = slide
     SlideChunk.objects.filter(slide=source).delete()
+    if source.document_kind == 'past_question':
+        SlideProcessingStatus.objects.filter(slide=source).exclude(status__in=ACTIVE_STATES).update(
+            status='completed', content_extracted=True, error_message='')
+        Slide.objects.filter(pk=source.pk).update(generation_status='completed')
+        return
     from .ai_policy import on_demand
     SlideProcessingStatus.objects.filter(slide=source).exclude(status__in=ACTIVE_STATES).update(
         status='completed' if on_demand(source) else 'generating_quizzes', content_extracted=True, error_message='')
@@ -456,7 +462,7 @@ def run(job_id):
         logger.warning('Document index waiting for provider capacity: job=%s retry_after=%s', job_id, exc.retry_after)
         return False
     except Exception as exc:
-        code = exc.code if isinstance(exc, IndexUnavailable) else 'visual_read_failed'
+        code = exc.code if isinstance(exc, (IndexUnavailable, DocumentRenderingError)) else 'visual_read_failed'
         logger.warning('Document index paused: job=%s code=%s', job_id, code)
         Job.objects.filter(pk=job_id, status='running', lease_token=token).update(
             status='failed', error_code=code, lease_token=None, lease_expires_at=None,

@@ -111,6 +111,8 @@ class SlideViewSet(PrivateMediaResponseMixin, viewsets.ModelViewSet):
     
     def get_queryset(self):
         queryset = visible(Slide, self.request.user)
+        if self.action == 'list':
+            queryset = queryset.filter(document_kind=self.request.query_params.get('document_kind', 'slides'))
         subject_id = self.request.query_params.get('subject', None)
         block_id = self.request.query_params.get('block', None)
         topic_id = self.request.query_params.get('topic', None)
@@ -141,6 +143,8 @@ class SlideViewSet(PrivateMediaResponseMixin, viewsets.ModelViewSet):
             raise ValidationError({'file': 'Select a file to upload.'})
         file_type = validate_slide_file(file_obj)
         metadata = {'title': request.data.get('title', file_obj.name), 'file_type': file_type}
+        if request.data.get('document_kind', 'slides') != 'slides':
+            metadata['document_kind'] = request.data['document_kind']
         for name in ('subject', 'block', 'sub_block', 'topic'):
             value = request.data.get(name)
             if value not in (None, '', 'null', 'undefined', 'None'):
@@ -160,7 +164,8 @@ class SlideViewSet(PrivateMediaResponseMixin, viewsets.ModelViewSet):
                 logger.warning('Slide storage failed (%s)', type(exc).__name__)
                 raise StorageUnavailable()
             staged.append(asset)
-            topic = topic_for_upload(serializer.validated_data)
+            topic = (None if serializer.validated_data.get('document_kind') == 'past_question'
+                     else topic_for_upload(serializer.validated_data))
             slide = serializer.save(id=f'slide_{uuid.uuid4().hex}', uploaded_by=request.user,
                 class_group=owning_class, asset=asset, file_url='', file=None, topic=topic)
             SlideProcessingStatus.objects.create(slide=slide, status='pending')
@@ -1217,6 +1222,8 @@ def generate_questions_from_slide_view(request, slide_id):
     slide = visible(Slide, request.user).filter(pk=slide_id).first()
     if slide is None:
         return Response({'error': 'Slide not found'}, status=404)
+    if slide.document_kind == 'past_question':
+        return Response({'error': 'Select lecture slides in Practice to use these past questions.'}, status=400)
     manager = can_reprocess_upload(request.user, slide)
     if not manager and not on_demand(slide):
         return Response({'error': 'You cannot generate questions for this upload.'}, status=403)

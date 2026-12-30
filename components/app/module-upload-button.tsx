@@ -25,7 +25,7 @@ export function ModuleUploadButton({
       className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-primary/50 bg-primary/5 px-3 py-1.5 text-[12px] font-medium text-primary hover:bg-primary/10 transition-colors"
     >
       <StudyIcon name="upload" className="size-5 shrink-0" />
-      Upload slides / past questions (Class Rep Only)
+      Upload slides or past questions
     </motion.button>
   );
 }

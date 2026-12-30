@@ -9,6 +9,11 @@ export function useCourseCatalogue() {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ session: string; data: Catalogue | null } | null>(null);
   useEffect(() => {
+    const refresh = () => setAttempt((n) => n + 1);
+    window.addEventListener("curriculum-files-changed", refresh);
+    return () => window.removeEventListener("curriculum-files-changed", refresh);
+  }, []);
+  useEffect(() => {
     if (!hydrated) return;
     const controller = new AbortController();
     const profile = getStoredProfile();

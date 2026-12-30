@@ -19,14 +19,15 @@ from learning.source_sampling import assessment_source
 from . import document_index as index, llm, youtube_service
 from .ai_service import slide_ai
 from .class_access import visible
-from .models import DeckReadingProgress, PersonalDocument, SlideDeck
+from .models import DeckReadingProgress, DocumentKind, PersonalDocument, SlideDeck
+from .past_questions import paper_examples
 from .services.ai_flashcard_generator import AIFlashcardGenerator
 from .services.ai_question_generator import AIQuestionGenerator
 from .services.document_extraction import content_text, is_complete
 
 logger = logging.getLogger(__name__)
 ACTIONS = {'chat': 'CHAT', 'resources': 'GENERATE_RESOURCES',
-           'quiz': 'GENERATE_MCQ', 'flashcards': 'GENERATE_FLASHCARDS'}
+           'quiz': 'GENERATE_MCQ', 'theory': 'GENERATE_THEORY', 'flashcards': 'GENERATE_FLASHCARDS'}
 
 
 class StudyRequest(serializers.Serializer):
@@ -67,7 +68,7 @@ def locked_record(user, source, digest, *, page_chat=False):
     return record
 
 
-def generate_items(action, text, title, existing, count):
+def generate_items(action, text, title, existing, count, examples=None):
     sample = assessment_source(text, count=count, used_pages=[row['page'] for row in existing])
     if not sample:
         raise ValueError('No usable passages.')
@@ -79,9 +80,11 @@ def generate_items(action, text, title, existing, count):
             sample, slide, None, count, return_usage=True, exclude_fronts=avoid, cite=True)
     else:
         usage = []
-        rows = AIQuestionGenerator.generate_mcqs_from_text(
+        generate = (AIQuestionGenerator.generate_theory_from_text if action == 'theory'
+                    else AIQuestionGenerator.generate_mcqs_from_text)
+        rows = generate(
             sample, slide, SimpleNamespace(name=title), count, 'medium', on_usage=usage.append,
-            exclude_questions=avoid)
+            exclude_questions=avoid, past_questions=examples)
         tokens = sum(usage)
     items = []
     seen = {item['id'] for item in existing}
@@ -91,6 +94,10 @@ def generate_items(action, text, title, existing, count):
             continue
         if flash:
             question, answer, options = row['front'], row['back'], []
+        elif action == 'theory':
+            if not valid_row(row, 'theory', 'medium'):
+                continue
+            question, answer, options = row['question_text'], row['ideal_answer'], []
         else:
             if not valid_row(row, 'mcq', 'medium'):
                 continue
@@ -100,7 +107,9 @@ def generate_items(action, text, title, existing, count):
         item_id = -int(hashlib.sha256(key.encode()).hexdigest()[:12], 16)
         if item_id not in seen:
             items.append({'id': item_id, 'page': citation[0], 'quote': citation[1], 'question': question,
-                          'answer': answer, 'options': options, 'explanation': row['explanation']})
+                          'answer': answer, 'options': options, 'explanation': row.get('explanation', '')})
+            if action == 'theory':
+                items[-1].update(rubric=row['marking_rubric'], marks=row['maximum_marks'])
             seen.add(item_id)
     if not items:
         raise ValueError('No new items with verifiable quotations.')
@@ -143,6 +152,9 @@ def study_response(request, source):
         form.is_valid(raise_exception=True)
         params = form.validated_data
     action = params.get('action')
+    paper = personal and source.document_kind == DocumentKind.PAST
+    if paper and action in ('quiz', 'theory'):
+        return Response({'error': 'Open lecture slides in Practice to use this paper.'}, status=400)
     if action is None or action == 'retry':
         if index.request_index(source, requested=True, force=action == 'retry'):
             source.refresh_from_db()
@@ -151,10 +163,16 @@ def study_response(request, source):
     record = source if personal else DeckReadingProgress.objects.filter(user=user, deck=source).first()
     study = saved(record, digest)
     ready = is_complete(data)
+    examples = []
+    if not paper and action in (None, 'retry', 'quiz', 'theory'):
+        lecture = source if personal else source.curriculum_slide
+        if lecture and (personal or visible(type(lecture), user).filter(pk=lecture.pk).exists()):
+            examples = paper_examples(lecture)
     if action is None or action == 'retry':
         return Response({'index': index.status_for(source), 'summary': data.get('text_extraction', {}),
                          'pages': [p.get('text', '') for p in data.get('pages', [])] if personal else [],
-                         'ready': ready, 'study': study})
+                         'ready': ready, 'study': study, 'past_questions': len(examples),
+                         'is_paper': paper, 'theory_available': not paper})
     image = None
     text = content_text(data)
     if action == 'chat':
@@ -180,7 +198,7 @@ def study_response(request, source):
         with transaction.atomic():
             record = locked_record(user, source, digest)
             study = saved(record, digest)
-            for key in ('quiz', 'flashcards'):
+            for key in ('quiz', 'theory', 'flashcards'):
                 for item in study.get(key, []):
                     if item['id'] == params['item']:
                         item['known'] = params['known']
@@ -208,9 +226,12 @@ def study_response(request, source):
         elif action == 'resources':
             output, tokens = resources(source.title, text)
         else:
-            output, tokens = generate_items(action, text, source.title, study.get(action, []), params['count'])
+            output, tokens = generate_items(action, text, source.title, study.get(action, []), params['count'], examples)
         with transaction.atomic():
             record = locked_record(user, source, digest, page_chat=action == 'chat')
+            if personal and action in ('quiz', 'theory') and (
+                    record.section_id != source.section_id or paper_examples(record) != examples):
+                raise ValueError('Curriculum or matching papers changed.')
             if action == 'chat':
                 digest = version(index.source_data(record))
             study = saved(record, digest)
@@ -230,7 +251,7 @@ def study_response(request, source):
             record.study = study
             record.save(update_fields=['study'])
             CreditManager.commit_usage(user, reservation, tokens)
-        return Response({'study': study, 'items': output if action in ('quiz', 'flashcards') else [],
+        return Response({'study': study, 'items': output if action in ('quiz', 'theory', 'flashcards') else [],
                          'response': result['response'] if action == 'chat' else None})
     except Exception as exc:
         logger.warning('Document study failed (%s, %s)', action, type(exc).__name__)

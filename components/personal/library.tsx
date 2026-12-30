@@ -59,11 +59,15 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
       active = false;
     };
   }, [attempt]);
+  const available =
+    mode === "quiz"
+      ? files.filter((f) => f.document_kind !== "past_question")
+      : files;
   const visible = selected
-    ? files.filter((f) =>
+    ? available.filter((f) =>
         sectionPath(sections, f.section).some((s) => s.id === selected),
       )
-    : files;
+    : available;
   async function move(row: PersonalFile, section: string) {
     if (!library || busy) return;
     setBusy("Moving document…");
@@ -110,6 +114,7 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
         <PersonalUpload
           library={library}
           section={selected}
+          sections={failedSections ? undefined : sections}
           mode={mode}
           disabled={!library || !!busy}
         />
@@ -178,6 +183,12 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
           )}
         </p>
       )}
+      {mode === "quiz" && library?.papers && (
+        <p className="text-sm text-muted-foreground">
+          Choose lecture slides. Axo will use past questions from the same
+          subject, block or sub-block to guide your MCQs and theory questions.
+        </p>
+      )}
       <ul className="divide-y">
         {visible.map((row) => (
           <li key={row.id} className="py-2">
@@ -192,6 +203,11 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
                     {row.title}
                   </strong>
                   <span className="text-xs text-muted-foreground">
+                    {row.document_kind === "past_question" && (
+                      <strong className="text-primary">
+                        Past questions ·{" "}
+                      </strong>
+                    )}
                     {row.file_type.toUpperCase()} · {row.page} of {row.pages}
                     {deviceOnly(row.id) ? " · This browser" : ""}
                   </span>
@@ -244,8 +260,19 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
                   onChange={(e) => void move(row, e.target.value)}
                   className="min-h-11 max-w-full truncate rounded-xl border bg-background px-3 text-sm sm:ml-9"
                 >
-                  <option value="">Unfiled</option>
-                  <SectionOptions rows={sections} />
+                  <option
+                    value=""
+                    disabled={row.document_kind === "past_question"}
+                  >
+                    Unfiled
+                  </option>
+                  <SectionOptions
+                    rows={
+                      row.document_kind === "past_question"
+                        ? sections.filter((s) => s.kind !== "topic")
+                        : sections
+                    }
+                  />
                 </select>
               )}
           </li>

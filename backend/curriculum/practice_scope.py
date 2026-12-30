@@ -17,13 +17,18 @@ def catalogue(user):
     # Return only labels and ancestry. File URLs stay behind the normal reader checks.
     files = []
     for kind, model in [('slide', Slide), ('material', Material)]:
-        files.extend(dict(row, kind=kind) for row in visible(model, user).order_by('title', 'pk').values(
+        queryset = visible(model, user)
+        queryset = (queryset.filter(document_kind='slides') if model == Slide
+                    else queryset.exclude(material_type='past_question'))
+        files.extend(dict(row, kind=kind) for row in queryset.order_by('title', 'pk').values(
             'id', 'title', 'subject', 'block', 'sub_block', 'topic'))
     return {
         'group': {'id': group.pk, 'name': f'{group.school.name} · {group.set_name}'},
         'subjects': rows(Subject), 'blocks': rows(Block, 'subject'),
         'sub_blocks': rows(SubBlock, 'block'), 'topics': rows(Topic, 'block', 'sub_block'),
         'files': files,
+        'past_questions': list(visible(Slide, user).filter(document_kind='past_question').order_by(
+            '-created_at', 'pk').values('id', 'title', 'subject', 'block', 'sub_block')),
     }
 
 
@@ -38,6 +43,8 @@ def resolve(user, data, *, lock=False):
         return require_visible(model, user, data[key]) if data.get(key) else None
 
     file = get('slide', Slide) or get('material', Material)
+    if getattr(file, 'document_kind', None) == 'past_question' or getattr(file, 'material_type', None) == 'past_question':
+        raise ValidationError({'error': 'Choose slides. Matching past questions are used automatically.'})
     if file and lock:
         # Same lock order as question preparation. Re-check ownership under the lock.
         type(file).objects.select_for_update().get(pk=file.pk)

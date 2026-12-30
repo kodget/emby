@@ -14,7 +14,7 @@ from rest_framework.exceptions import APIException, PermissionDenied, Validation
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import PersonalDocument, PersonalSection
+from .models import DocumentKind, PersonalDocument, PersonalSection
 from .private_media import PrivateMediaResponseMixin
 from .slide_uploads import validate_slide_file
 
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 class PersonalFile(serializers.ModelSerializer):
     class Meta:
         model = PersonalDocument
-        fields = ('id', 'title', 'file_type', 'size', 'pages', 'page', 'updated', 'section')
+        fields = ('id', 'title', 'file_type', 'size', 'pages', 'page', 'updated', 'section', 'document_kind')
         read_only_fields = fields
 
 
@@ -89,6 +89,12 @@ class PersonalDocuments(PrivateMediaResponseMixin, viewsets.ViewSet):
     def owned(self):
         return PersonalDocument.objects.filter(owner=owner(self.request))
 
+    def placement(self, value, kind):
+        section = self.section(value)
+        if kind == DocumentKind.PAST and (not section or section.kind not in ('subject', 'block', 'sub-block')):
+            raise ValidationError('Choose a subject, block or sub-block for past questions.')
+        return section
+
     def section(self, value):
         if value is None or value == '':
             return None
@@ -112,16 +118,17 @@ class PersonalDocuments(PrivateMediaResponseMixin, viewsets.ViewSet):
     def create(self, request):
         self.owned()
         class Upload(serializers.Serializer):
+            document_kind = serializers.ChoiceField(choices=DocumentKind.choices, default=DocumentKind.SLIDES)
             file = serializers.FileField()
             title = serializers.CharField(max_length=200)
             pages = serializers.IntegerField(min_value=1, max_value=2000)
 
-        if set(request.data) - {'file', 'title', 'pages', 'section'}:
+        if set(request.data) - {'file', 'title', 'pages', 'section', 'document_kind'}:
             raise ValidationError('A personal document cannot be assigned to a class or another owner.')
         form = Upload(data=request.data)
         form.is_valid(raise_exception=True)
         data = dict(form.validated_data)
-        data['section'] = self.section(request.data.get('section'))
+        data['section'] = self.placement(request.data.get('section'), data['document_kind'])
         file = data.pop('file')
         kind = validate_slide_file(file)
         identity = f'emby/personal/{uuid.uuid4().hex}.{kind}'
@@ -169,7 +176,7 @@ class PersonalDocuments(PrivateMediaResponseMixin, viewsets.ViewSet):
     def partial_update(self, request, pk=None):
         row = get_object_or_404(self.owned(), pk=pk)
         if set(request.data) == {'section'}:
-            row.section = self.section(request.data['section'])
+            row.section = self.placement(request.data['section'], row.document_kind)
             row.save(update_fields=['section'])
             return Response(PersonalFile(row).data)
         page = request.data.get('page')

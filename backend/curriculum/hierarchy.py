@@ -18,7 +18,7 @@ class ClassScopedRelationsMixin:
         return fields
 
 
-def validate_ancestry(attrs, instance=None, *, topic_record=False):
+def validate_ancestry(attrs, instance=None, *, topic_record=False, subject_only=False):
     names = ('sub_block', 'block') if topic_record else ('topic', 'sub_block', 'block', 'subject')
     values = {name: attrs.get(name, getattr(instance, name, None)) for name in names}
 
@@ -47,7 +47,7 @@ def validate_ancestry(attrs, instance=None, *, topic_record=False):
         inherit('subject', values['block'].subject)
     if topic_record and values['block'] is None:
         raise serializers.ValidationError({'block': 'Select a module or submodule.'})
-    if not topic_record and (values['subject'] is None or values['block'] is None):
+    if not topic_record and (values['subject'] is None or (not subject_only and values['block'] is None)):
         raise serializers.ValidationError({'block': 'Select a course and module, or a child within them.'})
     return attrs
 
@@ -73,4 +73,8 @@ class StableHierarchyMixin(ClassScopedRelationsMixin):
 
 class ContentAncestryMixin(StableHierarchyMixin):
     def validate(self, attrs):
-        return validate_ancestry(super().validate(attrs), self.instance)
+        attrs = super().validate(attrs)
+        paper = attrs.get('document_kind', getattr(self.instance, 'document_kind', None)) == 'past_question'
+        if paper and attrs.get('topic'):
+            raise serializers.ValidationError({'topic': 'File past questions under a subject, block or sub-block.'})
+        return validate_ancestry(attrs, self.instance, subject_only=paper)

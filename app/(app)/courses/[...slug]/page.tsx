@@ -9,6 +9,7 @@ import { AxoLoader } from "@/components/brand/axo";
 import { WorkspaceHeader, WorkspaceBack } from "@/components/ui/workspace-header";
 import { studyIcons } from "@/components/brand/study-icon";
 import { MaterialFileLink } from "@/components/app/material-file-link";
+import { PastPapers } from "@/components/app/past-papers";
 import { useCourseCatalogue } from "@/hooks/use-course-catalogue";
 import { curriculumApi, type Slide, type Material } from "@/lib/api";
 import { resolveSection, sectionFileFilter, sectionFilters, sectionNames, type CourseSection } from "@/lib/course-library";
@@ -92,6 +93,7 @@ function Materials({ row, catalogue }: { row: CourseSection; catalogue: Catalogu
         )}
       />
 
+      <PastPapers catalogue={catalogue} subject={row.subject.id} block={row.block.id} sub={row.sub?.id} />
       {error ? (
         <div role="alert" className="rounded-xl border border-destructive p-4">
           <p>{error}</p>

@@ -81,6 +81,8 @@ interface ResultData extends PracticeRecord {
 interface MissedQuestion {
   maximum_marks?: number;
   ideal_answer?: string;
+  source_text?: string;
+  source_page?: number;
   id: string;
   question_text: string;
   question_type: string;
@@ -468,7 +470,7 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
           </motion.div>
         )}
 
-        {(result.exam_type === "practice" || result.exam_type === "mock" || (result.assessment && result.answers_released)) && result.questions && <Card>
+        {(result.exam_type === "practice" || result.exam_type === "mock" || (result.assessment && result.answers_released)) && result.questions?.some(q => q.question_type === "mcq") && <Card>
           <CardHeader><CardTitle>Answer review</CardTitle><CardDescription>Your saved answers and the correct answer for each question.</CardDescription></CardHeader>
           <CardContent className="space-y-5">{result.questions.filter(q => q.question_type === "mcq").map((q, index) => {
             const response = result.responses?.find(r => r.question?.id === q.id);
@@ -477,11 +479,12 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
               <p className="font-medium">{index + 1}. {q.question_text}</p>
               <p>{!response ? "Unanswered" : response.is_correct ? "Correct" : "Incorrect"} · Your answer: {response?.selected_option ?? "None"}</p>
               <p>Correct answer: {q.correct_option}{option ? ` — ${option}` : ""}</p>
-              {result.exam_type === "mock" && q.explanation && <p>Explanation: {q.explanation}</p>}
+              {q.explanation && <p>Explanation: {q.explanation}</p>}
+              {result.exam_type === "practice" && q.source_text && <blockquote className="border-l-2 pl-3 text-sm">Slide page {q.source_page} · “{q.source_text}”</blockquote>}
             </div>;
           })}</CardContent>
         </Card>}
-        {(result.assessment || result.exam_type === "mock") && result.questions?.some(q => q.question_type === "theory") && <Card>
+        {(result.assessment || result.exam_type === "mock" || result.exam_type === "practice") && result.questions?.some(q => q.question_type === "theory") && <Card>
           <CardHeader><CardTitle>Your written answers</CardTitle><CardDescription>{result.theory_grading_pending ? "Grading is pending. These are your saved answers." : "Saved written responses."}</CardDescription></CardHeader>
           <CardContent className="space-y-5">{result.questions.filter(q => q.question_type === "theory").map(q => {
             const response = result.responses?.find(r => r.question?.id === q.id);
@@ -492,6 +495,7 @@ function ResultsPageContent({ attemptId }: { attemptId: string }) {
             {result.answers_released && response?.ai_feedback?.feedback && <p className="whitespace-pre-wrap">Feedback: {response.ai_feedback.feedback}</p>}
             {result.answers_released && response?.ai_rubric_breakdown?.map((row, i) => <div key={i} className="border-l-2 pl-3 text-sm"><p>{row.criterion}: {row.marks_awarded} / {row.marks_allocated}</p><p>{row.feedback}</p></div>)}
             {result.answers_released && q.ideal_answer && <p className="whitespace-pre-wrap">Model answer: {q.ideal_answer}</p>}
+            {result.exam_type === "practice" && result.answers_released && q.source_text && <blockquote className="border-l-2 pl-3 text-sm">Slide page {q.source_page} · “{q.source_text}”</blockquote>}
           </div>; })}</CardContent>
         </Card>}
         {/* Link to review resources; no flashcard creation is implied. */}
