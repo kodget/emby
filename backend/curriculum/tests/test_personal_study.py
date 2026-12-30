@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import os
 import tempfile
 from unittest.mock import patch
 
@@ -34,6 +35,20 @@ class PersonalStudyTests(TestCase):
         self.url = f'/personal-documents/{self.doc.pk}/'
         self.study = self.url + 'study/'
 
+    def test_paper_reports_renderer_memory_limit_without_losing_original(self):
+        from curriculum.services.document_rendering import DocumentRenderingError
+        self.doc.document_kind = 'past_question'
+        self.doc.save()
+        self.api.get(self.study)
+        job = DocumentIndexJob.objects.get(personal=self.doc)
+        with patch('curriculum.personal_render.render_personal', side_effect=DocumentRenderingError('render_memory')):
+            self.assertFalse(index.run(job.pk))
+        state = self.api.get(self.study).data
+        self.assertFalse(state['ready'])
+        self.assertEqual(state['index']['error_code'], 'render_memory')
+        self.doc.refresh_from_db()
+        self.assertEqual(self.doc.public_id, 'private.pdf')
+
     def test_sections_and_assignments_belong_to_student(self):
         url = '/personal-curriculum/'
         parent = None
@@ -66,6 +81,9 @@ class PersonalStudyTests(TestCase):
             index.run(job.pk)
         return job
 
+    # Match the class Office conversion test. LibreOffice RSS varies between
+    # CI images. The renderer's low-memory safeguards have their own tests.
+    @patch.dict(os.environ, {'EMBY_RENDER_MEMORY_MB': '1024'})
     def test_real_office_preview_and_access(self):
         self.doc.file_type = 'pptx'
         self.doc.save()

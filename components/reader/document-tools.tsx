@@ -185,6 +185,9 @@ export function ReadingStatus({ tools }: { tools: Tools }) {
     ["failed", "unverified"].includes(data?.index.status ?? "") ||
     (!data?.ready && !!error);
   const pages = data?.summary.missing_pages;
+  const memoryWarning = data?.index.error_code === "render_memory"
+    ? "Your file is saved, but the server ran out of memory while opening it. Try a smaller PDF or split the file."
+    : "";
   return (
     <div
       role="status"
@@ -194,7 +197,7 @@ export function ReadingStatus({ tools }: { tools: Tools }) {
       <span className="min-w-0 flex-1 basis-40">
         {data?.ready
           ? "Text is ready. Some diagrams could only be read as labels."
-          : error ||
+          : error || memoryWarning ||
             (stopped
               ? pages?.length
                 ? "Axo couldn’t read pages " +
