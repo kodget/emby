@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, useCallback, useEffect } from "react";
-import api from "@/lib/api";
+import api, { authApi } from "@/lib/api";
+import { UploadKindPicker, type UploadKind } from "./upload-kind";
 import { cn } from "@/lib/utils";
 import { uploadIntent, uploadOwner, type UploadIntent } from "@/lib/upload-intent";
 import { motion, AnimatePresence } from "framer-motion";
@@ -41,13 +42,15 @@ export function SlideUploadModal() {
   const dispatch = useAppDispatch();
   const canUpload = useCanUpload();
   const isVerifiedClassHead = useIsVerifiedClassHead();
-  const { isModalOpen } = useAppSelector((s) => s.uploads);
+  const { isModalOpen, targetCourseId, targetModuleId } = useAppSelector((s) => s.uploads);
   const userName = useAppSelector((s) => s.user.name);
   const userSchool = useAppSelector((s) => s.user.school);
   const userSetName = useAppSelector((s) => s.user.setName);
 
   const [curriculum, setCurriculum] = useState<Subject[]>([]);
   const [loadingCurriculum, setLoadingCurriculum] = useState(true);
+  const [kind, setKind] = useState<UploadKind>();
+  const paper = kind === "past_question";
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -66,20 +69,34 @@ export function SlideUploadModal() {
   // Load curriculum from API
   useEffect(() => {
     if (isModalOpen) {
+      let active = true;
+      setKind(undefined);
+      setCurriculum([]);
+      setSelectedSubject(null);
+      setSelectedBlock(null);
+      setSelectedSubBlock(null);
       setErrorMsg("");
       setLoadingCurriculum(true);
       loadCurriculum()
         .then((data) => {
+          if (!active) return;
+          const target = data.find((s) => s.id === targetCourseId);
+          if (target) {
+            setSelectedSubject(target.id);
+            setSelectedBlock(target.blocks.find((b) => b.id === targetModuleId)?.id ?? null);
+          }
           setCurriculum(data);
           setLoadingCurriculum(false);
         })
         .catch((err) => {
+          if (!active) return;
           console.error("Failed to load curriculum:", err);
           setErrorMsg("Failed to load courses. Please refresh.");
           setLoadingCurriculum(false);
         });
+      return () => { active = false; };
     }
-  }, [isModalOpen]);
+  }, [isModalOpen, targetCourseId, targetModuleId]);
 
   const handleFile = useCallback(
     (f: File) => {
@@ -111,7 +128,7 @@ export function SlideUploadModal() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitting || !file || !title.trim() || !selectedSubject || !selectedBlock) return;
+    if (submitting || !canUpload || !kind || !file || !title.trim() || !selectedSubject || (!paper && !selectedBlock)) return;
     setSubmitting(true);
     setErrorMsg("");
 
@@ -120,8 +137,8 @@ export function SlideUploadModal() {
     dispatch(
       addUpload({
         id: uploadId,
-        courseId: selectedSubBlock || selectedBlock,
-        moduleId: selectedSubBlock || selectedBlock,
+        courseId: selectedSubject,
+        moduleId: selectedSubBlock || selectedBlock || selectedSubject,
         materialId: "",
         title: title.trim(),
         fileName: file.name,
@@ -139,10 +156,16 @@ export function SlideUploadModal() {
       formData.append("file", file);
       formData.append("title", title.trim());
       formData.append("subject", selectedSubject);
-      formData.append("block", selectedBlock);
+      if (paper) {
+        if (!(await authApi.getProfile()).past_questions) {
+          throw { response: { data: { error: "Past questions need the curriculum update. You can still upload slides." } } };
+        }
+        formData.append("document_kind", kind);
+      }
+      if (selectedBlock) formData.append("block", selectedBlock);
       if (selectedSubBlock) formData.append("sub_block", selectedSubBlock);
       intentRef.current = uploadIntent(intentRef.current, file, JSON.stringify([
-        uploadOwner(), title.trim(), selectedSubject, selectedBlock, selectedSubBlock,
+        uploadOwner(), kind, title.trim(), selectedSubject, selectedBlock, selectedSubBlock,
       ]));
       formData.append("request_id", intentRef.current.requestId);
 
@@ -166,6 +189,7 @@ export function SlideUploadModal() {
           pages: slideData.page_count || 0,
         }),
       );
+      window.dispatchEvent(new Event("curriculum-files-changed"));
       dispatch(closeUploadModal());
       intentRef.current = null;
       setTitle("");
@@ -221,6 +245,7 @@ export function SlideUploadModal() {
           />
 
           <motion.div
+            role="dialog" aria-modal="true" aria-label="Upload to class"
             className="relative z-10 max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -236,8 +261,8 @@ export function SlideUploadModal() {
                       : "Uploader · Upload"
                     : "Restricted"}
                 </p>
-                <h2 className="mt-0.5 font-serif text-xl">Upload Slides</h2>
-                {canUpload && <p className="mt-1 text-sm text-muted-foreground">These slides go to your whole class. For private files, use Documents.</p>}
+                <h2 className="mt-0.5 font-serif text-xl">What are you uploading?</h2>
+                {canUpload && <p className="mt-1 text-sm text-muted-foreground">Your whole class can see this file. For private files, use Documents.</p>}
                 {subject && (
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     {subject.title}
@@ -258,6 +283,19 @@ export function SlideUploadModal() {
               </button>
             </div>
 
+            {canUpload && (
+              <fieldset className="mb-4 min-w-0" disabled={submitting}>
+                <UploadKindPicker value={kind} choose={(next) => {
+                  if (kind === next) return;
+                  setKind(next);
+                  setFile(null);
+                  setTitle("");
+                  if (curriculum.length) setErrorMsg("");
+                  intentRef.current = null;
+                  if (inputRef.current) inputRef.current.value = "";
+                }} />
+              </fieldset>
+            )}
             {!canUpload ? (
               /* ── Locked state for regular students ── */
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-background/60 py-10 text-center">
@@ -273,7 +311,7 @@ export function SlideUploadModal() {
                   </p>
                 </div>
               </div>
-            ) : loadingCurriculum ? (
+            ) : !kind ? null : loadingCurriculum ? (
               /* ── Loading curriculum ── */
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-background/60 py-10 text-center">
                 <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
@@ -329,7 +367,7 @@ export function SlideUploadModal() {
                 {selectedSubject && blocks.length > 0 && (
                   <div>
                     <label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-                      Block
+                      Block {paper && "(Optional)"}
                     </label>
                     <div className={choiceGrid}>
                       {blocks.map((blk) => (
@@ -337,7 +375,7 @@ export function SlideUploadModal() {
                           key={blk.id}
                           type="button"
                           onClick={() => {
-                            setSelectedBlock(blk.id);
+                            setSelectedBlock(paper && selectedBlock === blk.id ? null : blk.id);
                             setSelectedSubBlock(null);
                           }}
                           aria-pressed={selectedBlock === blk.id}
@@ -365,7 +403,7 @@ export function SlideUploadModal() {
                           key={subBlk.id}
                           type="button"
                           onClick={() => {
-                            setSelectedSubBlock(subBlk.id);
+                            setSelectedSubBlock(selectedSubBlock === subBlk.id ? null : subBlk.id);
                           }}
                           aria-pressed={selectedSubBlock === subBlk.id}
                           className={choiceStyle(selectedSubBlock === subBlk.id)}
@@ -378,7 +416,7 @@ export function SlideUploadModal() {
                 )}
 
                 {/* Drop zone */}
-                {selectedSubject && selectedBlock && (
+                {selectedSubject && (paper || selectedBlock) && (
                   <>
                     <div
                       className={`relative flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-8 transition-colors ${
@@ -447,7 +485,7 @@ export function SlideUploadModal() {
                         className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"
                         htmlFor="slide-title"
                       >
-                        Topic / slide title
+                        {paper ? "Past paper title" : "Topic / slide title"}
                       </label>
                       <input
                         id="slide-title"
@@ -455,10 +493,10 @@ export function SlideUploadModal() {
                         maxLength={200}
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        placeholder="e.g. Axilla: Boundaries & Contents"
+                        placeholder={paper ? "e.g. Anatomy 2025 first semester" : "e.g. Axilla and its boundaries"}
                         className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-primary"
                       />
-                      <p className="mt-1 text-xs text-muted-foreground">This name appears as the topic in Learn.</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{paper ? "Include the exam year if you know it." : "This name appears as the topic in Learn."}</p>
                     </div>
 
                     <motion.button
@@ -467,7 +505,7 @@ export function SlideUploadModal() {
                       whileTap={{ scale: 0.97 }}
                       className="h-11 w-full rounded-full bg-primary text-sm font-medium text-primary-foreground transition-opacity disabled:opacity-40"
                     >
-                      {submitting ? "Saving upload..." : "Upload slides"}
+                      {submitting ? "Saving upload..." : paper ? "Upload past questions" : "Upload slides"}
                     </motion.button>
                   </>
                 )}

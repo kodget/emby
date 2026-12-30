@@ -20,6 +20,7 @@ export type Catalogue = {
   sub_blocks: (Named & { block: string })[];
   topics: (Named & { block: string | null; sub_block: string | null })[];
   files: ClassFile[];
+  past_questions?: Omit<ClassFile, "kind" | "topic">[];
 };
 export const fileKey = (f: ClassFile) => f.kind + ":" + f.id;
 export const filePracticeLink = (f: ClassFile) => "/quiz?" + new URLSearchParams({ [f.kind]: f.id });

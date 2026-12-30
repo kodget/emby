@@ -9,6 +9,7 @@ import { StudyIcon } from "@/components/brand/study-icon";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { WorkspaceHeader } from "@/components/ui/workspace-header";
+import { PastPapers } from "@/components/app/past-papers";
 import { useCourseCatalogue } from "@/hooks/use-course-catalogue";
 import { courseBlocks, sectionNames, sectionPath, type CourseSection } from "@/lib/course-library";
 import { learningTool } from "@/lib/nexatage";
@@ -103,6 +104,7 @@ function CourseLibrary() {
               {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
+      <PastPapers catalogue={catalogue} subject={subject} query={query} />
           <p role="status" className="text-sm text-muted-foreground">
             {shown.length === 0 ? "No matching blocks" : shown.length + (shown.length === 1 ? " block" : " blocks")}
           </p>

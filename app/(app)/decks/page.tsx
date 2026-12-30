@@ -102,7 +102,7 @@ export default function DecksPage() {
               <h2 className="mb-4 text-lg font-semibold text-gray-900">
                 Upload to class
               </h2>
-              <p className="mb-3 text-sm">This shares the file with your class. Use Upload slides in Personal documents to keep a copy private.</p>
+              <p className="mb-3 text-sm">This shares the file with your class. Use Upload in Personal documents to keep a copy private.</p>
               <DeckUpload key={sessionKey} onSuccess={handleUploadSuccess} />
             </div>
           </div>}

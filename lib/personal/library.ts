@@ -2,6 +2,7 @@ import { api, authApi } from "@/lib/api";
 import { getStoredProfile } from "@/lib/guards";
 
 export type PersonalFile = {
+  document_kind?: "slides" | "past_question";
   id: string;
   title: string;
   file_type: "pdf" | "ppt" | "pptx" | "docx";
@@ -94,6 +95,7 @@ export async function personalLibrary() {
   return {
     cloud,
     study: cloud && profile.personal_study === true,
+    papers: cloud && profile.past_questions === true,
     check,
     async sections(): Promise<Section[]> {
       check();
@@ -149,11 +151,16 @@ export async function personalLibrary() {
       pages: number,
       file_type: PersonalFile["file_type"],
       section?: string,
+      documentKind: "slides" | "past_question" = "slides",
     ) {
       check();
       if (cloud) {
         const form = new FormData();
         form.append("file", file);
+        if (documentKind === "past_question") {
+          if (!profile.past_questions || !section) throw new Error("Choose a curriculum section first.");
+          form.append("document_kind", documentKind);
+        }
         if (section) form.append("section", section);
         form.append("title", title);
         form.append("pages", String(pages));

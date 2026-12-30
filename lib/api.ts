@@ -187,6 +187,7 @@ api.interceptors.response.use(
 export type UserProfile = Partial<StudyPath> & {
   personal_documents?: boolean;
   personal_study?: boolean;
+  past_questions?: boolean;
   id: number;
   user_id: number;
   username: string;
@@ -326,6 +327,7 @@ export type Block = {
 };
 
 export type Slide = {
+  document_kind?: "slides" | "past_question";
   class_group?: number | null;
   id: string;
   title: string;
@@ -1674,7 +1676,8 @@ export const quizApi = {
       },
     };
 
-    const response = await api.post("/api/quiz-attempts/", payload);
+    const response = await api.post("/api/quiz-attempts/", payload,
+      config.configuration.question_source === "ai" ? { timeout: 150000 } : undefined);
     return response.data;
   },
 

@@ -92,13 +92,13 @@ export function PracticeArena({
               ? "Checking…"
               : stats.bankTotal
                 ? `${stats.bankSeen} of ${stats.bankTotal} seen · ${stats.missed} missed at least once`
-                : "Open a lecture in Learn to prepare questions from your slides."}
+                : "Choose a lecture to generate MCQs or theory questions."}
           </p>
         </div>
       </section>
 
       <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-        <ActionTile icon="quiz" title="Choose what to practise" detail="By course, block, topic or file" onClick={onPractice} />
+        <ActionTile icon="quiz" title="Choose what to practise" detail="MCQs and theory from slides and past questions" onClick={onPractice} />
         <ActionTile
           icon="target"
           title="Your mistakes"

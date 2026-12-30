@@ -58,10 +58,10 @@ export function AppTopbar() {
               whileTap={{ scale: 0.93 }}
               onClick={() => dispatch(openUploadModal({}))}
               className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-2 xl:px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
-              aria-label="Upload slides"
+              aria-label="Upload to class"
             >
               <StudyIcon name="upload" size={20} />
-              <span className="hidden xl:inline">Upload slides</span>
+              <span>Upload</span>
             </motion.button>
           )}
 

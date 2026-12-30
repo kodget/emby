@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { FileUp, Loader2 } from "lucide-react";
 import { studyIcons } from "@/components/brand/study-icon";
+import { openUploadModal } from "@/store/uploads-slice";
+import { useAppDispatch } from "@/store/hooks";
 import { deckApi } from "@/lib/api";
 import { uploadIntent, uploadOwner, type UploadIntent } from "@/lib/upload-intent";
 
@@ -11,6 +13,7 @@ interface DeckUploadProps {
 }
 
 export function DeckUpload({ onSuccess }: DeckUploadProps) {
+  const dispatch = useAppDispatch();
   const [error, setError] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
@@ -89,6 +92,11 @@ export function DeckUpload({ onSuccess }: DeckUploadProps) {
   return (
     <div className="min-w-0 rounded-2xl border bg-card p-4 sm:p-6">
       <div className="space-y-4">
+        <button type="button" className="min-h-11 w-full rounded-full bg-primary px-4 font-semibold text-primary-foreground"
+          onClick={() => dispatch(openUploadModal({}))} disabled={uploading}>
+          Upload slides or past questions
+        </button>
+        <p className="text-sm text-muted-foreground">Or share a document without a course</p>
         {/* File Input */}
         <div className="space-y-2">
           <label htmlFor="deck-file" className="block text-sm font-medium">

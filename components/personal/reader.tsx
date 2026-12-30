@@ -369,6 +369,7 @@ function Revision({
 
 function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
   const { source: original, file, lib } = data;
+  const paper = file.document_kind === "past_question";
   const remote = lib.study && !deviceOnly(file.id);
   const studyUrl = remote
     ? `/api/personal-documents/${file.id}/study/`
@@ -381,7 +382,9 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
         : original,
     [original, tools.data?.pages],
   );
-  const [mode, setMode] = useState<"read" | Tool>(initial);
+  const [mode, setMode] = useState<"read" | Tool>(
+    paper && initial === "quiz" ? "read" : initial,
+  );
   const [position, setPage] = useState(file.page);
   const page = Math.min(position, source.text.length);
   const [local, setLocal] = useState(false);
@@ -456,14 +459,14 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
     <>
       <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-primary">
         <LockKeyhole size={14} />
-        Personal document
+        {paper ? "Personal past questions" : "Personal document"}
       </p>
       <h1 className="mt-1 text-2xl wrap-anywhere">{file.title}</h1>
       <div className="my-4 flex flex-wrap gap-1.5">
         {(
           [
             "read",
-            "quiz",
+            ...(paper ? [] : ["quiz"]),
             "flashcards",
             ...(remote ? ["books", "videos"] : []),
           ] as ("read" | Tool)[]
@@ -522,7 +525,7 @@ function Study({ data, initial }: { data: OpenFile; initial: Mode }) {
                 <ChevronRight />
               </Button>
             </div>
-            {page === source.text.length && (
+            {!paper && page === source.text.length && (
               <Button className="min-h-11" onClick={() => switchTo("quiz")}>
                 Practise this document
               </Button>
