@@ -6602,3 +6602,134 @@ test("solo uploads a past paper to a curriculum section and practises written an
   await btn("I got it right").click();
   await expect(page.getByText(/1 of 1 marked correct by you/)).toBeVisible();
 });
+
+test("a class paper opens its own sub-block and written practice finishes with lecture evidence", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const paper = {
+    id: "reader-a",
+    title: "Hand exam 2025",
+    subject: subject.id,
+    block: block.id,
+    sub_block: sub.id,
+  };
+  const question = {
+    id: "practice-written",
+    question_type: "theory",
+    question_text: "Explain the arrangement.",
+    maximum_marks: 2,
+    difficulty: "medium",
+  };
+  const root = "/api/quiz-attempts/";
+  const attempt = {
+    id: "written-session",
+    exam_type: "practice",
+    is_timed: false,
+    mcq_total: 0,
+    mcq_score: 0,
+    theory_total: 1,
+    flagged_questions: [],
+    configuration: { question_source: "ai", scope_label: "Anatomy · Hand" },
+  };
+  const path = root + attempt.id + "/";
+  let answer = "",
+    submitted = false;
+  await fixtures(page, async (route, url) => {
+    const reply = async (json: unknown) => {
+      await route.fulfill({ json });
+      return true;
+    };
+    const request = route.request();
+    if (url.pathname === root + "practice-catalogue/")
+      return reply({ ...catalogue, past_questions: [paper] });
+    if (url.pathname === "/api/slides/reader-a/")
+      return reply({
+        ...paper,
+        document_kind: "past_question",
+        class_group: 1,
+        file_type: "pdf",
+        page_count: 3,
+      });
+    if (url.pathname === root + "practice-options/") {
+      expect(url.searchParams.get("sub_block")).toBe("hand");
+      expect(url.searchParams.has("slide")).toBe(false);
+      return reply({
+        scope_label: "Anatomy · Hand",
+        available: { easy: 0, medium: 0, hard: 0 },
+        generation: { papers: 1, maximum: 5 },
+      });
+    }
+    if (url.pathname === root && request.method() === "POST") {
+      expect(request.postDataJSON()).toMatchObject({
+        subject: "anatomy",
+        block: "upper",
+        sub_block: "hand",
+        all_topics: true,
+        configuration: { theory_count: 1, mcq_count: 0, question_source: "ai" },
+      });
+      return reply(attempt);
+    }
+    if (url.pathname === path + "answer/") {
+      answer = request.postDataJSON().text_answer;
+      return reply({ status: "Answer recorded" });
+    }
+    if (url.pathname === path + "submit/") {
+      expect(answer).toBe("My explanation");
+      submitted = true;
+      return reply({ ...attempt, status: "submitted", overall_percentage: 75 });
+    }
+    if (url.pathname === path + "missed/")
+      return reply({ missed_questions: [], total_missed: 0 });
+    if (url.pathname === path || url.pathname === path + "result/")
+      return reply({
+        ...attempt,
+        status: submitted ? "submitted" : "in_progress",
+        answers_released: submitted,
+        overall_percentage: submitted ? 75 : 0,
+        questions: [
+          submitted
+            ? {
+                ...question,
+                ideal_answer: "Example answer",
+                source_page: 2,
+                source_text: "Lecture evidence.",
+              }
+            : question,
+        ],
+        responses: answer
+          ? [
+              {
+                question,
+                text_answer: answer,
+                ai_score: 1.5,
+                ai_evaluation_status: "completed",
+              },
+            ]
+          : [],
+        theory_score: submitted ? 1.5 : null,
+        analysis_data: { theory_maximum_marks: 2, total_maximum_marks: 2 },
+      });
+    return readerResponse(route, url);
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/courses");
+  await page.getByText("Past questions (1)").click();
+  await page.getByRole("link", { name: /Hand exam 2025/ }).click();
+  const nav = page.getByRole("navigation", { name: "Page navigation" });
+  for (let i = 0; i < 2; i++)
+    await nav.getByRole("button", { name: "Next" }).click();
+  await nav.getByRole("link", { name: "Open Practice" }).click();
+  await expect(page.getByText(/1 past paper matches/)).toBeVisible();
+  await button("New theory").click();
+  await page.getByLabel("Number of questions").fill("1");
+  await button("Generate theory questions").click();
+  await page.getByLabel("Written answer").fill("My explanation");
+  await button("Submit").click();
+  await button("Submit Exam").click();
+  await expect(page.getByText("Model answer: Example answer")).toBeVisible();
+  await expect(
+    page.getByText(/Slide page 2 · “Lecture evidence/),
+  ).toBeVisible();
+});

@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 from curriculum.models import (PersonalDocument, PersonalSection, Slide, SlideContent, SubBlock, Topic,
                                QuizAttempt)
 from curriculum.past_questions import paper_examples
+from curriculum.tests.test_slide_processing import ProcessingFixture
 from curriculum.services.document_extraction import source_key
 from curriculum.tests.test_bank_recovery import mcq, theory, BODY, QUOTE
 from curriculum.tests.test_upload_receipts import UploadFixture
@@ -98,6 +99,14 @@ class PaperTests(UploadFixture, TestCase):
         self.assertEqual(self.api.post(path+'answer/', {'question_id': q['id'], 'text_answer': 'My answer'}).status_code, 200)
         self.assertTrue(self.api.post(path+'submit/').data['theory_grading_pending'])
         self.assertEqual(self.api.get(path+'result/').data['questions'][0]['marking_rubric'][0]['marks'], 2)
+        from curriculum.assessment_grading import run
+        from curriculum.tests.test_assessment_grading import grade
+        with patch('curriculum.llm.chat', return_value=json.dumps(grade(1.5))):
+            self.assertTrue(run(response.data['id'])['completed'])
+        result = self.api.get(path+'result/').data
+        self.assertFalse(result['theory_grading_pending'])
+        self.assertEqual(float(result['overall_percentage']), 75)
+        self.assertEqual(result['questions'][0]['source_text'], QUOTE)
 
     def test_paper_alone_cannot_create_a_quiz_or_supply_proof(self):
         paper = self.paper('paper')
@@ -174,3 +183,26 @@ class PrivatePaperTests(TestCase):
         self.assertEqual(item['rubric'][0]['marks'], 2)
         self.assertEqual(self.api.post(url, {'action': 'review', 'item': item['id'], 'known': True}, format='json').status_code, 204)
         self.assertTrue(self.api.get(url).data['study']['theory'][0]['known'])
+
+
+class ScannedPaperTests(ProcessingFixture, TestCase):
+    @patch('curriculum.document_index.llm.supports_vision', return_value=True)
+    def test_visual_paper_finishes_without_starting_a_bank(self, vision):
+        from curriculum import document_index, slide_processing
+        from curriculum.models import DocumentIndexJob
+        self.mocks()
+        self.slide.document_kind = 'past_question'
+        self.slide.save()
+        for page in self.result['pages']:
+            page.update(extraction_method='ocr', text='Past exam question one.')
+        self.assertTrue(slide_processing.process(self.slide.pk)['success'])
+        lecture = Slide.objects.create(id='lecture', title='Lecture', subject=self.slide.subject,
+                                       class_group=self.group)
+        scanned = 'Discuss the structures labelled A and B.'
+        with patch.object(document_index, 'page_image', return_value='owned'), patch(
+                'curriculum.llm.chat_with_image', return_value=json.dumps({'status': 'readable', 'text': scanned})):
+            self.assertTrue(document_index.run(DocumentIndexJob.objects.get(slide=self.slide).pk))
+        self.state.refresh_from_db()
+        self.assertEqual(self.state.status, 'completed')
+        self.assertIn(scanned, paper_examples(lecture)[0])
+        self.generate.assert_not_called()
