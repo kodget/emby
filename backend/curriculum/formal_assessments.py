@@ -260,6 +260,8 @@ def submit(attempt):
         attempt.theory_grading_completed = attempt.theory_total == 0
         attempt.overall_percentage = correct / attempt.mcq_total * 100 if attempt.mcq_total else 0
         points = max(0, int((correct - incorrect * .25) * 2)) if attempt.assessment_id else int(correct * 1.5)
+        if attempt.exam_type == 'practice':
+            points = correct
         attempt.analysis_data = {'points_earned': points, 'grading_status': 'pending' if attempt.theory_total else 'complete',
                                 'score_basis': 'mcq_only', 'theory_maximum_marks': sum(
                                     q['maximum_marks'] for q in attempt.question_snapshots if q['question_type'] == 'theory')}

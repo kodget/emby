@@ -30,7 +30,12 @@ class QuizAttemptViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Choose a published assessment from your class head.',
                              'code': 'published_assessment_required'}, status=400)
         if request.data.get('exam_type', 'practice') == 'practice':
-            attempt = practice_attempts.create(request.user, request.data)
+            config = request.data.get('configuration')
+            if isinstance(config, dict) and config.get('question_source') == 'ai':
+                from .school_practice import create
+                attempt = create(request.user, request.data)
+            else:
+                attempt = practice_attempts.create(request.user, request.data)
             return Response(QuizAttemptSerializer(attempt, context={'request': request}).data, status=201)
         if request.data.get('exam_type') == 'mock':
             from .mock_attempts import create

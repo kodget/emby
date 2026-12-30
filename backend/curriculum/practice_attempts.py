@@ -38,12 +38,14 @@ def options(user, data):
     if source not in ('hierarchy', 'missed_questions'):
         raise ValidationError({'error': 'Choose saved questions or missed questions.'})
     scope = practice_scope.resolve(user, data)
+    from .school_practice import availability
     _, file, label = scope
     available = dict(easy=0, medium=0, hard=0)
     for question in pool(user, scope, source):
         available[question.difficulty] += 1
     return {'slide': file.pk if isinstance(file, Slide) else None, 'title': file.title if file else label,
-            'scope_label': label, 'maximum': 20, 'available': available}
+            'scope_label': label, 'maximum': 20, 'available': available,
+            'generation': availability(user, scope) if source == 'hierarchy' else None}
 
 
 @transaction.atomic
