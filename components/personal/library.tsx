@@ -59,6 +59,11 @@ export function PersonalShelf({ mode = "read" }: { mode?: Mode }) {
       active = false;
     };
   }, [attempt]);
+  useEffect(() => {
+    const refresh = () => retry((n) => n + 1);
+    window.addEventListener("personal-files-changed", refresh);
+    return () => window.removeEventListener("personal-files-changed", refresh);
+  }, []);
   const available =
     mode === "quiz"
       ? files.filter((f) => f.document_kind !== "past_question")
