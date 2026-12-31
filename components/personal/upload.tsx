@@ -1,5 +1,7 @@
 "use client";
 
+import { openFolder } from "@/lib/folder-import";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -180,7 +182,7 @@ export function PersonalUpload({
             <DialogTitle>What are you uploading?</DialogTitle>
             <DialogDescription>Only you can see these files.</DialogDescription>
           </DialogHeader>
-          <UploadKindPicker value={selectedKind} choose={choose} />
+          <UploadKindPicker folder={() => { show(false); openFolder("personal"); }} value={selectedKind} choose={choose} />
           {selectedKind && (
             <>
               {support === "loading" ? (

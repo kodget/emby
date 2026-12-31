@@ -98,6 +98,7 @@ export async function parse(
   blob: Blob,
   type: PersonalFile["file_type"],
   progress?: (value: string) => void,
+  pageLimit = 2000,
 ): Promise<Parsed> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   if (type !== "pdf") return { text: await office(bytes, type) };
@@ -115,7 +116,7 @@ export async function parse(
     if (pdf.numPages > 2000)
       throw Error("Please split this PDF into smaller documents.");
     const text: string[] = [];
-    for (let n = 1; n <= pdf.numPages; n++) {
+    for (let n = 1; n <= Math.min(pageLimit, pdf.numPages); n++) {
       progress?.("Reading page " + n + " of " + pdf.numPages);
       const page = await pdf.getPage(n);
       const content = await page.getTextContent();

@@ -1,5 +1,7 @@
 "use client";
 
+import { openFolder } from "@/lib/folder-import";
+
 import { useRef, useState, useCallback, useEffect } from "react";
 import api, { authApi } from "@/lib/api";
 import { UploadKindPicker, type UploadKind } from "./upload-kind";
@@ -285,7 +287,7 @@ export function SlideUploadModal() {
 
             {canUpload && (
               <fieldset className="mb-4 min-w-0" disabled={submitting}>
-                <UploadKindPicker value={kind} choose={(next) => {
+                <UploadKindPicker folder={() => { reset(); openFolder("class"); }} value={kind} choose={(next) => {
                   if (kind === next) return;
                   setKind(next);
                   setFile(null);

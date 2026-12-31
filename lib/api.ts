@@ -188,6 +188,7 @@ export type UserProfile = Partial<StudyPath> & {
   personal_documents?: boolean;
   personal_study?: boolean;
   past_questions?: boolean;
+  folder_import?: boolean;
   id: number;
   user_id: number;
   username: string;

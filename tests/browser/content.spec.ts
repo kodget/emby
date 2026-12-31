@@ -6733,3 +6733,255 @@ test("a class paper opens its own sub-block and written practice finishes with l
     page.getByText(/Slide page 2 · “Lecture evidence/),
   ).toBeVisible();
 });
+
+for (const scope of ["personal", "class"] as const) {
+  test(`smart folder imports mixed ${scope} files after review, deduplicates and retries safely`, async ({
+    page,
+  }, info) => {
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    const root = info.outputPath("Semester");
+    const dir = root + "/Anatomy/Upper limb/Hand";
+    await mkdir(dir + "/Slides", { recursive: true });
+    await mkdir(dir + "/Past Questions", { recursive: true });
+    const lecture = personalPdf();
+    await writeFile(dir + "/Slides/Lecture.pdf", lecture);
+    await writeFile(dir + "/Slides/Notes.pdf", lecture);
+    await writeFile(
+      dir + "/Past Questions/2024.pdf",
+      Buffer.concat([lecture, Buffer.from("\n%paper")]),
+    );
+    await writeFile(root + "/unknown.txt", "ignored");
+    await page.setViewportSize({ width: 360, height: 800 });
+    const personal = scope === "personal";
+    const paths = [
+      [{ id: "a", name: "Anatomy" }],
+      [
+        { id: "a", name: "Anatomy" },
+        { id: "u", name: "Upper limb" },
+      ],
+      [
+        { id: "a", name: "Anatomy" },
+        { id: "u", name: "Upper limb" },
+        { id: "h", name: "Hand" },
+      ],
+    ];
+    const identity = {
+      ...profile,
+      personal_study: true,
+      personal_documents: true,
+      past_questions: true,
+      folder_import: true,
+      ...(personal ? { class_role: "student", class_group: null } : {}),
+    };
+    const uploads: string[] = [];
+    let files: { path: string; text: string; digest: string }[] = [];
+    await fixtures(
+      page,
+      async (route, url) => {
+        const req = route.request();
+        if (url.pathname === "/api/folder-import/preview/") {
+          const data = req.postDataJSON();
+          files = data.files;
+          expect(data.scope).toBe(scope);
+          expect(data.user_id).toBe(42);
+          expect(data.class_group).toBe(personal ? null : 1);
+          await route.fulfill({
+            json: {
+              paths,
+              can_create: personal,
+              files: files.map((row) => {
+                const paper = row.path.includes("Past Questions");
+                return {
+                  path: paths[paper ? 1 : 2],
+                  document_kind: paper ? "past_question" : "slides",
+                  review: paper,
+                  source: "rules",
+                };
+              }),
+            },
+          });
+          return true;
+        }
+        if (
+          req.method() === "POST" &&
+          [
+            "/api/personal-documents/",
+            "/api/slides/upload_and_process/",
+          ].includes(url.pathname)
+        ) {
+          expect(url.pathname).toBe(
+            personal
+              ? "/api/personal-documents/"
+              : "/api/slides/upload_and_process/",
+          );
+          uploads.push(req.postData() ?? "");
+          if (uploads.length === 1)
+            await route.fulfill({
+              status: 503,
+              json: { detail: "Temporary outage" },
+            });
+          else await route.fulfill({ status: 201, json: { id: "saved" } });
+          return true;
+        }
+      },
+      identity as typeof profile,
+    );
+    await page.goto("/courses");
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await button(personal ? "Upload" : "Upload to class").click();
+    await button("Upload a folder").click();
+    const dialog = page.getByRole("dialog", { name: "Import a folder" });
+    await expect(dialog).toContainText(
+      personal ? "Only you" : "Everyone in your class",
+    );
+    if (!personal) await dialog.getByRole("checkbox").uncheck();
+    const event = page.waitForEvent("filechooser");
+    await button("Choose folder").click();
+    await (await event).setFiles(root);
+    const review = page.getByRole("dialog", { name: "Review your files" });
+    await expect(review).toContainText("1 duplicate · 1 skipped");
+    expect(files).toHaveLength(2);
+    expect(files[0].path).toContain("Semester/Anatomy/Upper limb/Hand/");
+    expect(files[0].digest).toMatch(/^[a-f0-9]{64}$/);
+    if (personal) expect(files[0].text).toContain("First revision");
+    else expect(files[0].text).toBe("");
+    expect(uploads).toHaveLength(0);
+    await expect(button("Import 1 file")).toBeDisabled();
+    await button("Review 2024.pdf").click();
+    await page
+      .getByRole("combobox", { name: "Sub-block", exact: true })
+      .selectOption("h");
+    await button("Confirm placement").click();
+    expect(
+      await review.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    await button("Import 2 files").click();
+    await expect(
+      page.getByRole("dialog", { name: "Import summary" }),
+    ).toContainText("2 saved");
+    expect(uploads).toHaveLength(3);
+    for (const body of uploads) {
+      expect(body).toContain('"scope":"' + scope + '"');
+      expect(body).toContain('"id":"h"');
+      expect(body).toContain('"user_id":42');
+      expect(body.includes('name="request_id"')).toBe(!personal);
+    }
+    expect(uploads.join("")).toContain(
+      'name="document_kind"\r\n\r\npast_question',
+    );
+    expect(uploads.join("")).toContain('name="document_kind"\r\n\r\nslides');
+    const first = uploads[0].match(/"digest":"([a-f0-9]+)"/)?.[1];
+    expect(
+      uploads.filter((body) => first && body.includes(first)),
+    ).toHaveLength(2);
+    await button("Done").click();
+  });
+}
+
+test("smart folder stays gated on an older server without breaking single-file uploads", async ({
+  page,
+}) => {
+  await fixtures(page);
+  await page.goto("/courses");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Upload to class").click();
+  await button("Upload a folder").click();
+  await expect(
+    page.getByText(/Folder uploads need the latest server update/),
+  ).toBeVisible();
+  await button("Close").click();
+  await button("Upload to class").click();
+  await button("Slides").click();
+  await expect(button("Anatomy")).toBeVisible();
+});
+
+test("smart folder keeps class members' personal multi-file imports private and retries only failed items", async ({
+  page,
+}) => {
+  const target = {
+    ...profile,
+    class_role: "student",
+    personal_documents: true,
+    personal_study: true,
+    past_questions: true,
+    folder_import: true,
+  };
+  const uploads: string[] = [];
+  let release: () => void = () => {};
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await fixtures(
+    page,
+    async (route, url) => {
+      if (url.pathname === "/api/folder-import/preview/") {
+        const { files, scope, class_group } = route.request().postDataJSON();
+        expect([scope, class_group]).toEqual(["personal", null]);
+        await route.fulfill({
+          json: {
+            can_create: true,
+            paths: [],
+            files: files.map(() => ({
+              path: [{ name: "Anatomy" }, { name: "Upper limb" }],
+              source: "rules",
+              document_kind: "slides",
+              review: false,
+            })),
+          },
+        });
+        return true;
+      }
+      if (route.request().method() !== "POST") return;
+      if (url.pathname === "/api/slides/upload_and_process/")
+        throw Error("Unexpected class upload");
+      if (url.pathname === "/api/personal-documents/") {
+        const body = route.request().postData() ?? "";
+        const fail =
+          body.includes("Retry.pdf") &&
+          !uploads.some((u) => u.includes("Retry.pdf"));
+        uploads.push(body);
+        await hold;
+        await route.fulfill({
+          status: fail ? 400 : 201,
+          json: fail ? { detail: "Check this file." } : { id: "saved" },
+        });
+        return true;
+      }
+    },
+    target as typeof profile,
+  );
+  await page.goto("/decks");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(button("Upload to class")).toHaveCount(0);
+  await button("Upload").click();
+  await button("Upload a folder").click();
+  await page.getByRole("checkbox", { name: /Use AI/ }).uncheck();
+  const event = page.waitForEvent("filechooser");
+  await button("Choose multiple files instead").click();
+  await (
+    await event
+  ).setFiles(
+    ["Saved", "Retry"].map((name) => ({
+      name: name + ".pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.7 " + name),
+    })),
+  );
+  await expect(page.getByText(/2 new curriculum sections/)).toBeVisible();
+  await button("Import 2 files").click();
+  await button("Continue in background").click();
+  await expect.poll(() => uploads.length).toBe(2);
+  release();
+  await page.getByRole("button", { name: /Import summary/ }).click();
+  await expect(page.getByText(/Check this file/)).toBeVisible();
+  await button("Retry 1 file").click();
+  await expect(page.getByText("2 saved", { exact: true })).toBeVisible();
+  expect(uploads).toHaveLength(3);
+  expect(uploads[2]).toContain("Retry.pdf");
+  expect(
+    uploads.every((row) => row.includes('"class_group":null')),
+  ).toBeTruthy();
+});

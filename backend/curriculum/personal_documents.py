@@ -123,14 +123,22 @@ class PersonalDocuments(PrivateMediaResponseMixin, viewsets.ViewSet):
             title = serializers.CharField(max_length=200)
             pages = serializers.IntegerField(min_value=1, max_value=2000)
 
-        if set(request.data) - {'file', 'title', 'pages', 'section', 'document_kind'}:
+        if set(request.data) - {'file', 'title', 'pages', 'section', 'document_kind', 'folder'}:
             raise ValidationError('A personal document cannot be assigned to a class or another owner.')
         form = Upload(data=request.data)
         form.is_valid(raise_exception=True)
         data = dict(form.validated_data)
-        data['section'] = self.placement(request.data.get('section'), data['document_kind'])
+        from .folder_import import Placement, file_digest
         file = data.pop('file')
         kind = validate_slide_file(file)
+        data['source_digest'] = file_digest(file)
+        placement = None
+        if 'folder' in request.data:
+            if 'section' in request.data:
+                raise ValidationError('Choose one destination.')
+            placement = Placement(request, 'personal', data['source_digest'], data['document_kind'])
+        else:
+            data['section'] = self.placement(request.data.get('section'), data['document_kind'])
         identity = f'emby/personal/{uuid.uuid4().hex}.{kind}'
         try:
             result = cloudinary.uploader.upload(file, public_id=identity, resource_type='raw',
@@ -143,6 +151,8 @@ class PersonalDocuments(PrivateMediaResponseMixin, viewsets.ViewSet):
         try:
             from .document_index import request_index
             with transaction.atomic():
+                if placement:
+                    data['section'] = placement.resolve()
                 row = PersonalDocument.objects.create(owner=request.user, file_type=kind,
                                                       size=file.size, public_id=identity, **data)
                 request_index(row, requested=True)

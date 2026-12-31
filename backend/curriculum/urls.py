@@ -1,6 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .personal_documents import PersonalDocuments, PersonalCurriculum
+from .folder_preview import FolderPreview
 from .integrated_cases import integrated_case
 from .views import (
     SubjectViewSet,
@@ -69,6 +70,7 @@ router.register(r'battles', BrainBattleViewSet, basename='battle')
 router.register(r'flashcards', FlashcardViewSet, basename='flashcard')
 
 urlpatterns = [
+    path('folder-import/preview/', FolderPreview.as_view(), name='folder-preview'),
     path('', include(router.urls)),
     path('upload/', upload_file, name='upload-file'),
     path('delete-file/', delete_file, name='delete-file'),
